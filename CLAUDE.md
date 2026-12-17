@@ -16,7 +16,7 @@ Solo owner. Educational only: no real money, no brokerage connection, no financi
 - **App:** Electron via electron-vite. Main process (trusted: data, engine, teacher, coach API calls, SQLite, key store), preload (explicit typed API only), renderer (React, sandboxed, strict CSP, no network). IPC channels are defined once in `src/shared/ipc/contract.ts` with zod schemas.
 - **Storage:** one embedded SQLite file in the user-data folder (`node:sqlite` or `better-sqlite3`, settled by the Phase 0 spike). The API key lives in an Electron `safeStorage` key store, never in the database.
 - **Libraries:** `lightweight-charts` v5, `@anthropic-ai/sdk`, zod; Vitest; Playwright `_electron` for end-to-end; electron-builder for the installer.
-- **Commands** (none exist until Phase 0 creates them): `npm run dev`, `npm run build`, `npm test`, `npm run typecheck`, `npm run lint`, `npm run guard`, `npm run deps:check`, `npm run lessons:check`, `npm run package`. Add each here the moment it exists.
+- **Commands:** `npm run dev`, `npm run build`, `npm test`, `npm run test:e2e` (builds first), `npm run typecheck`, `npm run lint`, `npm run lessons:check`, `npm run deps:check` (exits 2 until P0b). Listed but not working yet: `npm run guard` (from P0a-04), `npm run package` (from P0a-07). Add each new one here the moment it exists.
 
 **Start here in a new session:** read `planning/handoff.md` first. Planning ended on 2026-12-17 and building happens in a separate session.
 

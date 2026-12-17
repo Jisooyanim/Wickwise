@@ -9,6 +9,7 @@
     "skipLibCheck": true,
     "isolatedModules": true,
     "forceConsistentCasingInFileNames": true,
-    "types": []
+    "types": [],
+    "allowImportingTsExtensions": true
   }
 }

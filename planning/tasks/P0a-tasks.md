@@ -64,15 +64,17 @@ P0a-10.1 depends only on the toolchain, so it may run alongside S2 to S4.
 **Description:** A git repository whose stored bytes keep signed hashes.
 
 **Acceptance criteria:**
-- [ ] `git status --short` empty after the first commit
-- [ ] `git cat-file blob HEAD:planning/plan.html | sha256sum` equals the sign-off row
-- [ ] Fail closed: a different hash stops the phase
+- [x] `git status --short` empty after the first commit
+- [x] `git cat-file blob HEAD:planning/plan.html | sha256sum` equals the sign-off row
+- [x] Fail closed: a different hash stops the phase
+
+Review pending (with the S1 diff).
 
 **Verification:** the two commands
 **Dependencies:** P0a-00.1
 **Files likely touched:** `.gitignore`, `.gitattributes`
 **Size:** XS · **Session:** S1
-**Status:** todo · **Commit:** —
+**Status:** in progress (step 1 of 2) · **Commit:** —
 
 #### Checkpoint P0a-A (after 00.1, 01.1)
 - [ ] Tests and typecheck that exist are green; checked by hand (guard not yet on)
@@ -83,15 +85,17 @@ P0a-10.1 depends only on the toolchain, so it may run alongside S2 to S4.
 **Description:** Exact-pinned packages, TypeScript projects and the IPC contract.
 
 **Acceptance criteria:**
-- [ ] Install-script list written in this card before the first install
-- [ ] Versions exact; typecheck green
-- [ ] Contract unit test rejects a wrong shape
+- [x] Install-script list written in this card before the first install
+- [x] Versions exact; typecheck green
+- [x] Contract unit test rejects a wrong shape
+
+Install-script review (2026-12-18): no installed package declares a preinstall, install or postinstall script. Electron 45.8.1 downloads its program through `node node_modules/electron/install.js`, run by hand. Pinned TypeScript 6.0.3 (typescript-eslint does not accept 7). Review pending.
 
 **Verification:** `npm run typecheck`; `npm test`
 **Dependencies:** P0a-01.1
 **Files likely touched:** package.json, tsconfig*, electron.vite.config.ts, contract.ts
 **Size:** M · **Session:** S1
-**Status:** todo · **Commit:** —
+**Status:** in progress (step 1 of 2) · **Commit:** —
 
 ### P0a-02.2: Lock down the window and data folder
 
@@ -99,14 +103,16 @@ P0a-10.1 depends only on the toolchain, so it may run alongside S2 to S4.
 **Description:** Window factory, CSP, single instance, permissions, separate dev data folder.
 
 **Acceptance criteria:**
-- [ ] Unit tests: DevTools off when packaged, second instance focuses, data folder per DEC-50
-- [ ] Fail closed: a permission request returns false
+- [x] Unit tests: DevTools off when packaged, second instance focuses, data folder per DEC-50
+- [x] Fail closed: a permission request returns false
+
+Unit tests green. The fuse-list test moves to P0a-07.1. Review pending.
 
 **Verification:** `npm test`
 **Dependencies:** P0a-02.1
 **Files likely touched:** src/main/index.ts, window.ts, index.html, tests
 **Size:** M · **Session:** S1
-**Status:** todo · **Commit:** —
+**Status:** in progress (step 1 of 2) · **Commit:** —
 
 ### P0a-02.3: Wire the one channel and page
 
@@ -114,14 +120,16 @@ P0a-10.1 depends only on the toolchain, so it may run alongside S2 to S4.
 **Description:** Preload, handler wrapper and the placeholder page.
 
 **Acceptance criteria:**
-- [ ] The page shows name, version and disclaimer
-- [ ] Fail closed: bad payload, bad response and foreign frame rejected
+- [x] The page shows name, version and disclaimer
+- [x] Fail closed: bad payload, bad response and foreign frame rejected
+
+Unit tests green. Review pending.
 
 **Verification:** `npm test`; `npm run dev`
 **Dependencies:** P0a-02.2
 **Files likely touched:** ipc/register.ts, preload/index.ts, renderer, tests
 **Size:** M · **Session:** S1
-**Status:** todo · **Commit:** —
+**Status:** in progress (step 1 of 2) · **Commit:** —
 
 #### Checkpoint P0a-B (after 02.1–02.3)
 - [ ] Tests and typecheck that exist are green; checked by hand (guard not yet on)
@@ -135,11 +143,13 @@ P0a-10.1 depends only on the toolchain, so it may run alongside S2 to S4.
 - [ ] Every P0a-02 end-to-end case passes
 - [ ] Fail closed: if a local file can be read, stop for a DEC
 
+8 of 9 cases pass. A script from outside the app loads and runs under `file://`; XHR, image and frame are blocked. Waiting for the owner on DEC-52.
+
 **Verification:** `npm run test:e2e`
 **Dependencies:** P0a-02.3
 **Files likely touched:** tests/e2e/security.spec.ts, playwright.config.ts
 **Size:** S · **Session:** S1
-**Status:** todo · **Commit:** —
+**Status:** in progress (step 1 of 2) · **Commit:** —
 
 ### P0a-03.1: Add the npm scripts and check tools
 
@@ -151,11 +161,13 @@ P0a-10.1 depends only on the toolchain, so it may run alongside S2 to S4.
 - [ ] Commands listed in CLAUDE.md
 - [ ] Fail closed: `deps:check` exits 2
 
+All commands behave except `test:e2e`, which fails on the P0a-02.4 case. Review pending.
+
 **Verification:** each command
 **Dependencies:** P0a-02.4
 **Files likely touched:** package.json, scripts/tools/, src/shared/lessons/schema.ts, eslint.config.mjs, vitest.config.ts
 **Size:** M · **Session:** S1
-**Status:** todo · **Commit:** —
+**Status:** in progress (step 1 of 2) · **Commit:** —
 
 #### Checkpoint P0a-C (after 02.4, 03.1)
 - [ ] Tests and typecheck that exist are green; checked by hand (guard not yet on)
