@@ -8,7 +8,7 @@
 // Variant (DEC-53), added to the package command:
 //   -c.electronFuses.onlyLoadAppFromAsar=true -c.electronFuses.grantFileProtocolExtraPrivileges=false -c.directories.output=dist/spike-variant
 // Control for scripts/verify/fuses.mjs, on which the attacks succeed:
-//   -c.electronFuses.runAsNode=true -c.electronFuses.enableNodeOptionsEnvironmentVariable=true -c.electronFuses.enableNodeCliInspectArguments=true -c.electronFuses.enableEmbeddedAsarIntegrityValidation=false -c.directories.output=dist/spike-control
+//   -c.electronFuses.runAsNode=true -c.electronFuses.enableNodeOptionsEnvironmentVariable=true -c.electronFuses.enableNodeCliInspectArguments=true -c.electronFuses.enableEmbeddedAsarIntegrityValidation=false -c.electronFuses.onlyLoadAppFromAsar=false -c.electronFuses.grantFileProtocolExtraPrivileges=true -c.directories.output=dist/spike-control
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { maxHeaderSize } from 'node:http'
 import { join } from 'node:path'

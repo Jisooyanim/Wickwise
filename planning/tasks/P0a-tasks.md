@@ -318,7 +318,7 @@ Evidence: `docs/ref/platform.md`. 90 seconds, at least one closed candle, unpack
 - [x] L1, L5 and the chart row updated
 - [x] Fail closed: a CSP violation is a fail
 
-Evidence: `docs/ref/platform.md`, `market-data-and-libs.md` L1 and L5. The chart check FAILS under the app policy (the logo's style is blocked); recorded, with DEC-54 proposed.
+Evidence: `docs/ref/platform.md`, `market-data-and-libs.md` L1 and L5. The chart check FAILS under the app policy (the logo's style is blocked); recorded. DEC-54 (accepted) is applied in P1 with the chart.
 
 **Verification:** run the harness
 **Dependencies:** P0a-05.1
@@ -338,7 +338,7 @@ Evidence: `docs/ref/platform.md`, `market-data-and-libs.md` L1 and L5. The chart
 - [x] `npm run package` exits 0; packaged SQLite result recorded
 - [x] Fail closed: a test pins the fuse list; needing admin rights stops to ask
 
-`npm run package` exit 0 without administrator rights. Install-script review: `electron-winstaller@5.4.0` declares one (another installer format); it was not run. DEC-53 proposed (two more fuses). The WebSocket, SQLite and key-store checks pass packaged.
+`npm run package` exit 0 without administrator rights. Install-script review: `electron-winstaller@5.4.0` declares one (another installer format); it was not run. DEC-53 (accepted 2026-12-18) applied: six switches, the archive-replacement attack now fails. The WebSocket, SQLite and key-store checks pass packaged.
 
 **Verification:** `npm run package`; `npm test`
 **Dependencies:** P0a-05.2, P0a-06.1
