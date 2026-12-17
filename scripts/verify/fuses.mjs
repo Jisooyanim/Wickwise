@@ -8,6 +8,8 @@ import { _electron } from '@playwright/test'
 
 // Another packaged variant can be named on the command line.
 const built = resolve(process.argv[2] ?? join(import.meta.dirname, '../../dist/spike/win-unpacked'))
+// `-variant`, `-control`, taken from the folder name, so one build's results never overwrite another's.
+const label = /spike(-[a-z]+)/.exec(built.replaceAll('\\', '/'))?.[1] ?? ''
 const exe = 'Wickwise Spike.exe'
 const out = join(import.meta.dirname, 'out')
 const results = {}
@@ -22,12 +24,20 @@ function copy() {
 function start(dir, args = [], env = {}) {
   const reports = join(dir, 'reports')
   mkdirSync(reports, { recursive: true })
+  const report = join(reports, 'harness-packaged-safestorage.json')
   const run = spawnSync(join(dir, exe), args, {
     env: { ...process.env, WICKWISE_SPIKE: 'safestorage', WICKWISE_SPIKE_OUT: reports, ...env },
     encoding: 'utf8',
     timeout: 60_000
   })
-  return { status: run.status, ran: existsSync(join(reports, 'harness-packaged-safestorage.json')), stderr: run.stderr }
+  const ran = existsSync(report)
+  const headerSize = ran ? JSON.parse(readFileSync(report, 'utf8')).maxHeaderSize : null
+  return { status: run.status, ran, headerSize, stderr: run.stderr }
+}
+
+function save() {
+  mkdirSync(out, { recursive: true })
+  writeFileSync(join(out, `fuses${label}.json`), JSON.stringify(results, null, 2) + '\n')
 }
 
 function tried(name, work) {
@@ -38,24 +48,41 @@ function tried(name, work) {
     try {
       rmSync(dir, { recursive: true, force: true })
     } catch {
-      results[name].leftBehind = dir
+      console.error(`left behind: ${dir}`)
     }
+    save()
   }
 }
 
-// An untouched copy must run, or the other results mean nothing.
+/** A script that only creates `marker`, so its existence says the script ran. */
+function markerScript(path, marker, extra = '') {
+  writeFileSync(path, `require('fs').writeFileSync(${JSON.stringify(marker)}, 'ran'); ${extra}`)
+}
+
+// An untouched copy must run, or nothing below would mean anything.
 tried('untouched', (dir) => {
-  const { status, ran } = start(dir)
-  return { status, ran }
+  const { status, ran, headerSize } = start(dir)
+  return { status, ran, headerSize }
+})
+if (!results.untouched.ran) {
+  console.error('the untouched copy did not run: no result can be trusted')
+  process.exit(2)
+}
+
+// NODE_OPTIONS. Packaged apps refuse `--require` by themselves, so the option tried is one they
+// do accept; the control build shows it taking effect.
+tried('nodeOptions', (dir) => {
+  const { ran, headerSize } = start(dir, [], { NODE_OPTIONS: '--max-http-header-size=12345' })
+  return { honoured: headerSize === 12345, appRan: ran, headerSize }
 })
 
-// NODE_OPTIONS must not load extra code.
-tried('nodeOptions', (dir) => {
-  const marker = join(dir, 'injected.txt')
-  const script = join(dir, 'inject.js')
-  writeFileSync(script, `require('fs').writeFileSync(${JSON.stringify(marker)}, 'ran')`)
-  const { ran } = start(dir, [], { NODE_OPTIONS: `--require "${script.replaceAll('\\', '/')}"` })
-  return { injected: existsSync(marker), appRan: ran }
+// The program asked to behave as plain Node and run a script.
+tried('runAsNode', (dir) => {
+  const marker = join(dir, 'as-node.txt')
+  const script = join(dir, 'as-node.js')
+  markerScript(script, marker)
+  start(dir, [script], { ELECTRON_RUN_AS_NODE: '1' })
+  return { scriptRan: existsSync(marker) }
 })
 
 // One changed byte inside the sealed archive.
@@ -70,44 +97,31 @@ tried('changedArchive', (dir) => {
   return { status, ran, message: (/integrity[^\r\n]*/i.exec(stderr) ?? [''])[0].slice(0, 160) }
 })
 
-// A loose `app` folder placed next to the sealed archive.
-tried('plantedFolder', (dir) => {
+// A loose `app` folder placed next to the sealed archive, or in its place.
+function plant(dir) {
   const planted = join(dir, 'resources', 'app')
   const marker = join(dir, 'planted.txt')
   mkdirSync(planted)
   writeFileSync(join(planted, 'package.json'), JSON.stringify({ name: 'planted', main: 'index.js' }))
-  writeFileSync(
-    join(planted, 'index.js'),
-    `require('fs').writeFileSync(${JSON.stringify(marker)}, 'ran'); require('electron').app.exit(0)`
-  )
+  markerScript(join(planted, 'index.js'), marker, "require('electron').app.exit(0)")
+  return marker
+}
+
+tried('plantedFolder', (dir) => {
+  const marker = plant(dir)
   const { ran } = start(dir)
   return { plantedCodeRan: existsSync(marker), sealedAppRan: ran }
 })
 
-const save = () => {
-  mkdirSync(out, { recursive: true })
-  writeFileSync(join(out, process.argv[2] ? 'fuses-variant.json' : 'fuses.json'), JSON.stringify(results, null, 2))
-}
-save()
-
-// The sealed archive removed and a loose `app` folder put in its place.
 tried('replacedArchive', (dir) => {
-  const planted = join(dir, 'resources', 'app')
-  const marker = join(dir, 'planted.txt')
   rmSync(join(dir, 'resources', 'app.asar'))
-  mkdirSync(planted)
-  writeFileSync(join(planted, 'package.json'), JSON.stringify({ name: 'planted', main: 'index.js' }))
-  writeFileSync(
-    join(planted, 'index.js'),
-    `require('fs').writeFileSync(${JSON.stringify(marker)}, 'ran'); require('electron').app.exit(0)`
-  )
+  const marker = plant(dir)
   start(dir)
   return { plantedCodeRan: existsSync(marker) }
 })
-save()
 
-// Can Playwright drive a packaged build with the inspect fuse off?
-// Its failure also surfaces as an unhandled rejection, which must not end the run unrecorded.
+// Can Playwright drive this packaged build? Its failure also surfaces as an unhandled rejection,
+// which must not end the run unrecorded.
 process.on('unhandledRejection', (error) => {
   results.playwright ??= { drives: false, error: String(error.message).split('?')[0].slice(0, 160) }
   save()

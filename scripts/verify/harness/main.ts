@@ -1,6 +1,12 @@
 // P0a-05 and 06 spikes inside Electron. Which run is chosen by WICKWISE_SPIKE, results go to
 // WICKWISE_SPIKE_OUT. A check that throws or does not finish is a fail.
+//
+// Build:    npx electron-vite build --config scripts/verify/harness/electron.vite.config.ts
+// Run:      node_modules/electron/dist/electron.exe scripts/verify/harness/out/main/index.js
+// Package:  npx electron-builder --config scripts/verify/harness/electron-builder.yml --dir --publish never
+// Packaged: "dist/spike/win-unpacked/Wickwise Spike.exe"
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { maxHeaderSize } from 'node:http'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { app, safeStorage } from 'electron'
@@ -91,7 +97,8 @@ async function websocket(): Promise<Outcome> {
   const heldSeconds = Math.round((Date.now() - started) / 1000)
   socket.close()
   return {
-    pass: closedEarly === null && openedAfterMs !== null && messages > 0,
+    // 90 seconds always spans a candle close, so data that stops flowing is seen.
+    pass: closedEarly === null && openedAfterMs !== null && messages > 0 && closedCandles > 0,
     details: { url, openedAfterMs, heldSeconds, messages, closedCandles, klineFields: fields, closedEarly }
   }
 }
@@ -113,6 +120,9 @@ async function charts(): Promise<Outcome> {
   const underAppPolicy = await chartPage('index.html')
   const withLogoHash = await chartPage('hashed.html')
   const clean = (report: Record<string, unknown>) =>
+    // The app's policy really is on the page, and something was drawn.
+    String(report['policy']).includes("default-src 'none'") &&
+    (report['canvases'] as number) > 0 &&
     report['panes'] === 2 &&
     report['markers'] === 1 &&
     report['logo'] === true &&
@@ -135,6 +145,8 @@ void app.whenReady().then(async () => {
   const report: Record<string, unknown> = {
     at: new Date().toISOString(),
     packaged: app.isPackaged,
+    // Changes only when NODE_OPTIONS is honoured; read by scripts/verify/fuses.mjs.
+    maxHeaderSize,
     versions: { electron: process.versions.electron, node: process.versions.node, chrome: process.versions.chrome }
   }
   let failed = false

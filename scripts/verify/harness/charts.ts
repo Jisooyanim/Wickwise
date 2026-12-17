@@ -14,6 +14,7 @@ interface ChartReport {
   logo: boolean
   logoStyled: boolean
   logoLink: string
+  policy: string
   violations: string[]
 }
 
@@ -49,6 +50,7 @@ async function draw(): Promise<ChartReport> {
     logo: logo !== null,
     logoStyled: logo !== null && getComputedStyle(logo).position === 'absolute',
     logoLink: logo?.href ?? '',
+    policy: document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content') ?? '',
     violations
   }
 }

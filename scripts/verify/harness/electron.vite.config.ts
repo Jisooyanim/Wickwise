@@ -27,6 +27,7 @@ const logoHash = `'sha256-${createHash('sha256').update(logoStyle).digest('base6
 const injectPolicy: Plugin = {
   name: 'harness-app-policy',
   transformIndexHtml: (html, context) => {
+    if (!html.includes('<!-- app-policy -->')) throw new Error(`${context.filename} has no place for the policy`)
     const policy = context.filename.endsWith('hashed.html')
       ? appPolicy.replace("style-src 'self'", `style-src 'self' ${logoHash}`)
       : appPolicy
