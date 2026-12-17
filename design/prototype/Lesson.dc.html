@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lesson 6: Trend</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/e11fe03024250ffe882443fdd87faa9a">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="app" data-theme="{{ theme }}">
+<dc-import name="TitleBar" active="learn" theme="{{ theme }}" hint-size="100%,70px"></dc-import>
+<main style="flex: 1; display: flex; flex-wrap: wrap; gap: 0">
+<article style="flex: 999 1 600px; min-width: 0; padding: 28px 40px; display: flex; flex-direction: column; gap: 16px; max-width: 900px">
+<a href="Learn.dc.html" class="faint" style="font-size: 12.5px; text-decoration: none">← Curriculum</a>
+<span class="faint" style="font-size: 12.5px">Lesson 6 of 16 · about 12 minutes · unlocks EMA cross, Price vs EMA, Trend up</span>
+<h1 style="margin: 0; font-size: 26px; font-weight: 600">Trend: are buyers or sellers in control?</h1>
+<p class="muted" style="margin: 0; line-height: 1.7">A trend is a run of higher highs and higher lows (an uptrend), or lower highs and lower lows (a downtrend). Moving averages smooth out the noise: the 20 EMA reacts quickly, the 50 EMA slowly. When the 20 sits above the 50 and both point up, buyers have been in control.</p>
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 8px">
+<div role="img" aria-label="Example chart: price rising, 20 EMA crossing above 50 EMA, marked with an arrow" class="card" style="position: relative; height: 240px; overflow: hidden">
+<div style="position: absolute; left: 16px; right: 16px; top: 16px; bottom: 16px">
+<sc-for list="{{ candles }}" as="c" hint-placeholder-count="48">
+<div style="position: absolute; left: {{ c.wx }}%; top: {{ c.wt }}%; height: {{ c.wh }}%; width: 1px; background: {{ c.col }}"></div>
+<div style="position: absolute; left: {{ c.bx }}%; width: 1.3%; top: {{ c.bt }}%; height: {{ c.bh }}%; border: 1px solid {{ c.col }}; background: {{ c.fill }}"></div>
+</sc-for>
+<svg aria-hidden="true" viewBox="0 0 1000 100" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%"><polyline points="{{ e20 }}" fill="none" stroke="var(--dd-fg)" stroke-width="1.5" vector-effect="non-scaling-stroke"></polyline><polyline points="{{ e50 }}" fill="none" stroke="var(--dd-faint)" stroke-width="1.5" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"></polyline></svg>
+<div style="position: absolute; left: {{ crossX }}%; top: {{ crossY }}%; transform: translate(-50%, 8px); display: flex; flex-direction: column; align-items: center; font-size: 11px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V4M5 11l7-7 7 7"></path></svg><span style="padding: 2px 6px; border-radius: 4px; background: var(--dd-raised); white-space: nowrap">20 EMA crosses above 50</span></div>
+</div>
+</div>
+<figcaption class="faint" style="font-size: 12px">Annotations are placed by the app's own signal detector on real data, so they are never hand-picked. Solid line: 20 EMA. Dashed line: 50 EMA.</figcaption>
+</figure>
+<p class="muted" style="margin: 0; line-height: 1.7">Trading with the trend puts the market's push on your side. Buying against it is possible, but only with a verified reason (lesson 9, RSI) and a smaller position. The grader won't tag that as counter-trend when the reason checks out.</p>
+<section aria-label="Quiz" class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 12px"><span class="lbl" style="flex: 1">Quiz · question {{ qn }} of {{ qTotal }}</span><span class="faint" style="font-size: 12px">Score {{ score }} / {{ qTotal }} · pass at 80%</span></div>
+<sc-if value="{{ inQuiz }}" hint-placeholder-val="{{ true }}">
+<span style="font-weight: 600; line-height: 1.5">{{ q.text }}</span>
+<sc-for list="{{ q.opts }}" as="o" hint-placeholder-count="3">
+<button type="button" onClick="{{ o.pick }}" disabled="{{ o.locked }}" style="text-align: left; min-height: 42px; padding: 8px 12px; border: 1px solid {{ o.border }}; border-radius: 6px; background: {{ o.bg }}; font-size: 13px">{{ o.text }}</button>
+</sc-for>
+<sc-if value="{{ answered }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; font-size: 13px; line-height: 1.5; color: {{ fbColor }}">{{ feedback }}</p>
+<button type="button" class="btn" onClick="{{ next }}" style="align-self: flex-start">{{ nextLabel }}</button>
+</sc-if>
+</sc-if>
+<sc-if value="{{ finished }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; font-size: 14px; font-weight: 600; color: {{ resColor }}">{{ resultText }}</p>
+<p class="muted" style="margin: 0; font-size: 13px; line-height: 1.5">{{ resultSub }}</p>
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><button type="button" class="btn" onClick="{{ retry }}">Try the quiz again</button><a href="NewSession.dc.html" class="btn-p">Start the trend drill</a></div>
+</sc-if>
+</section>
+</article>
+<aside aria-label="Lesson contents" style="flex: 1 1 260px; max-width: 320px; border-left: 1px solid var(--dd-line); background: var(--dd-surface)">
+<h2 class="ph">In this lesson</h2>
+<ol class="muted" style="margin: 0; padding: 16px 16px 16px 36px; font-size: 13px; line-height: 2">
+<li>What a trend is</li><li>Moving averages (EMA 20/50/200)</li><li>Crossovers</li><li>Trading with the trend</li><li>Quiz and blind drill</li>
+</ol>
+<h2 class="ph" style="border-top: 1px solid var(--dd-line)">Glossary</h2>
+<dl style="margin: 0; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 13px">
+<div><dt style="font-weight: 600">EMA</dt><dd class="muted" style="margin: 2px 0 0">Exponential moving average: an average of recent closes that weighs the newest most.</dd></div>
+<div><dt style="font-weight: 600">Higher high</dt><dd class="muted" style="margin: 2px 0 0">A swing top above the previous swing top.</dd></div>
+<div><dt style="font-weight: 600">Counter-trend</dt><dd class="muted" style="margin: 2px 0 0">Buying while the trend points down. Allowed only with a verified reason.</dd></div>
+</dl>
+</aside>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light","slate"],"default":"dark"},"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { i: 0, pick: null, score: 0, done: false };
+    let s = 5; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647 - 0.5; };
+    const out = []; let c = 100;
+    for (let i = 0; i < 48; i++) { const d = i < 18 ? -0.004 : 0.0055; const o = c * (1 + r() * 0.002); const cl = o * (1 + d + r() * 0.01); out.push({ o, c: cl, h: Math.max(o, cl) * (1 + Math.abs(r()) * 0.006), l: Math.min(o, cl) * (1 - Math.abs(r()) * 0.006) }); c = cl; }
+    const ema = (n) => { const k = 2 / (n + 1); let e = out[0].c; return out.map((b) => (e = b.c * k + e * (1 - k))); };
+    this.bars = out; this.e20 = ema(10); this.e50 = ema(24);
+  }
+  renderVals() {
+    const st = this.state, B = this.bars, n = B.length;
+    const hi = Math.max(...B.map((b) => b.h)) * 1.01, lo = Math.min(...B.map((b) => b.l)) * 0.99, y = (v) => ((hi - v) / (hi - lo)) * 100;
+    const candles = B.map((b, j) => { const up = b.c >= b.o, col = up ? 'var(--dd-ok)' : 'var(--dd-danger)', x = (j + 0.5) / n * 100, t = y(Math.max(b.o, b.c)); return { wx: x.toFixed(2), wt: y(b.h).toFixed(2), wh: (y(b.l) - y(b.h)).toFixed(2), bx: (x - 0.65).toFixed(2), bt: t.toFixed(2), bh: Math.max(0.6, y(Math.min(b.o, b.c)) - t).toFixed(2), col, fill: up ? 'var(--dd-surface)' : col }; });
+    const pts = (arr) => arr.map((v, j) => ((j + 0.5) / n * 1000).toFixed(1) + ',' + y(v).toFixed(2)).join(' ');
+    let cross = n - 1; for (let j = 1; j < n; j++) { if (this.e20[j - 1] <= this.e50[j - 1] && this.e20[j] > this.e50[j]) { cross = j; break; } }
+    const Q = [
+      ['The 20 EMA is above the 50 EMA and both are rising. What does that usually suggest?', ['Buyers have been in control: an uptrend', 'Sellers have been in control: a downtrend', 'It tells you nothing on its own'], 0, 'When the fast average sits above the slow one and both rise, buyers have been in control.'],
+      ['Which run of swing points describes a downtrend?', ['Higher highs and higher lows', 'Lower highs and lower lows', 'Equal highs and equal lows'], 1, 'Lower highs and lower lows: each bounce fails earlier.'],
+      ['Why does the 20 EMA react faster than the 50 EMA?', ['It uses more candles', 'It weighs the recent candles more, over a shorter window', 'It only uses green candles'], 1, 'A shorter window means each new close moves it more.'],
+      ['You want to buy while the 50 EMA is falling. What does the app expect?', ['Nothing: any entry is fine', 'A verified mean-reversion reason and a smaller size', 'You must short instead'], 1, 'Counter-trend entries need a verified reason (lesson 9), otherwise they are tagged.'],
+      ['A trade followed the trend perfectly but lost. What was it?', ['A mistake: trends should always win', 'Possibly just variance: good process can still lose', 'Proof that trends don’t work'], 1, 'A sound trade can lose. That is why the app grades process, not outcome.']
+    ];
+    const q = Q[st.i], answered = st.pick !== null, right = answered && st.pick === q[2];
+    const opts = q[1].map((t, k) => { const isPick = st.pick === k, isRight = k === q[2]; return { text: t, locked: answered, border: answered && isRight ? 'var(--dd-ok)' : isPick ? 'var(--dd-danger)' : 'var(--dd-strong)', bg: answered && isRight ? 'var(--dd-ok-soft)' : isPick ? 'var(--dd-danger-soft)' : 'transparent', pick: () => { if (st.pick === null) this.setState({ pick: k, score: st.score + (k === q[2] ? 1 : 0) }); } }; });
+    const passed = st.score / Q.length >= 0.8, last = st.i === Q.length - 1;
+    return {
+      theme: this.props.theme ?? 'dark', candles, e20: pts(this.e20), e50: pts(this.e50), crossX: ((cross + 0.5) / n * 100).toFixed(1), crossY: y(B[cross].l).toFixed(1),
+      qn: st.done ? Q.length : st.i + 1, qTotal: Q.length, score: st.score, inQuiz: !st.done, finished: st.done,
+      q: { text: q[0], opts }, answered, feedback: (right ? 'Correct. ' : 'Not quite. ') + q[3], fbColor: right ? 'var(--dd-ok)' : 'var(--dd-danger)',
+      nextLabel: last ? 'See result' : 'Next question',
+      next: () => (last ? this.setState({ done: true }) : this.setState({ i: st.i + 1, pick: null })),
+      resultText: passed ? 'Passed: ' + st.score + ' of ' + Q.length + '. Trend signals are unlocked.' : 'Not yet: ' + st.score + ' of ' + Q.length + '. You need 4 to pass.',
+      resColor: passed ? 'var(--dd-ok)' : 'var(--dd-warn)',
+      resultSub: passed ? 'Your Trend mastery goes up. One step left to complete the lesson: the blind trend drill (5 trades, no counter-trend entries).' : 'Re-read the sections on crossovers, then try again. Wrong answers lower your Trend mastery a little; it recovers as you improve.',
+      retry: () => this.setState({ i: 0, pick: null, score: 0, done: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

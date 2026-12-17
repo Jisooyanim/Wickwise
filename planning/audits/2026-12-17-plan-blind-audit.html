@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wickwise plan: final blind audit, 2026-12-17</title>
+<style>
+  :root { --bg:#fff; --fg:#1d1d1f; --mut:#5f6368; --line:#d9dce1; --head:#f3f4f6; --crit:#b42318; --high:#b54708; --med:#175cd3; --low:#475467; --ok:#067647; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#16181c; --fg:#e8eaed; --mut:#9aa0a6; --line:#33373d; --head:#202328; --crit:#f97066; --high:#fdb022; --med:#84adff; --low:#b0b7c3; --ok:#47cd89; } }
+  body { background:var(--bg); color:var(--fg); font:15px/1.55 "Segoe UI", system-ui, sans-serif; max-width:1100px; margin:2rem auto; padding:0 1.25rem; }
+  h1 { font-size:1.6rem; margin-bottom:.25rem; } h2 { margin-top:2.2rem; border-bottom:1px solid var(--line); padding-bottom:.3rem; } h3 { margin-top:1.4rem; }
+  .meta { color:var(--mut); } code { font-family:Consolas, monospace; font-size:.9em; background:var(--head); padding:0 .25em; border-radius:3px; }
+  table { border-collapse:collapse; width:100%; margin:.75rem 0; font-size:.92rem; } th, td { border:1px solid var(--line); padding:.4rem .55rem; vertical-align:top; text-align:left; } th { background:var(--head); }
+  .sev { font-weight:600; white-space:nowrap; } .c { color:var(--crit); } .h { color:var(--high); } .m { color:var(--med); } .l { color:var(--low); } .ok { color:var(--ok); font-weight:600; }
+  .verdict { border-left:4px solid var(--ok); background:var(--head); padding:.75rem 1rem; }
+</style>
+</head>
+<body>
+<h1>Wickwise plan: final blind audit</h1>
+<p class="meta">2026-12-17 · Target: the plan set (<code>planning/plan.html</code> rev 5, <code>planning/decisions.md</code>, <code>docs/requirements.md</code>, <code>CLAUDE.md</code>, <code>CONSTRAINTS.md</code>, <code>AGENTS.md</code>, <code>docs/ref/*</code>, <code>planning/status.md</code>) · Fixes: plan rev 6 (AM-08), DEC-31..DEC-36 · Report also at <code>C:\Users\USER\Desktop\reports\wickwise-plan\2026-12-17-blind-audit.html</code></p>
+
+<div class="verdict">
+<p><strong>Verdict.</strong> The audit used three agents running in parallel:</p>
+<ul>
+  <li>a ground-truth agent that turned the owner's own messages, and nothing else, into a 68-item contract;</li>
+  <li>a ground-truth agent that checked external facts against official documentation (Electron, Node, Binance, Anthropic, Playwright, lightweight-charts, and the grading sources);</li>
+  <li>a context-blind reviewer that read only the plan files on disk.</li>
+</ul>
+<p>Every reviewer finding was checked against the two contracts and the files before it was fixed. The plan's direction held up. "Code decides", the single replay gate, the key handling and the separation of process from outcome were all confirmed as strengths.</p>
+<p>The details did not hold up. The weighted grading still let a chased trade with a 0.54 reward-to-risk score a B. Blind mode leaked the real price through Total ÷ Amount. Fills were specified for buys only, the 6% rule could be dodged with a new account, and the phase order had steps that depended on later phases.</p>
+<p><strong>Round 1 (32 findings):</strong> all fixed. B11's far-take-profit loophole, first backlogged, was closed in round 2 (V11). The deferred facts behind B21, GT3 and GT7 were checked in round 2. <strong>Round 2 (a fresh blind re-review of revision 6.2, 29 findings, none critical):</strong> 28 fixed in revision 7; V16 (R12's "live" hands-on) was settled by the owner's answer to Q-R5: "A real practice trade". B18's requirements confirmation also waits for the owner. Fixes that change behaviour are DEC-31..DEC-40, accepted under the owner's "fix them all" / "fix all" instructions, and listed for review.</p>
+</div>
+
+<h2>Findings</h2>
+<p>B = blind reviewer; GT = promoted from the ground-truth contracts (a fact the plan got wrong or left unverified). Severity: Critical = would build the wrong or an unsafe thing; High = a class of bugs or an unmet requirement; Medium = ambiguity or fragility; Low = stale text or wording.</p>
+<table>
+<tr><th>#</th><th>Sev</th><th>Finding</th><th>Failure scenario</th><th>Disposition</th></tr>
+<tr><td>B1</td><td class="sev c">Critical</td><td>The weighted model didn't fix design finding PF-1, and the model's own claim that it did was wrong. 2.4 = 0 costs 6.25 points and 3.1 = 0 costs 7.5.</td><td>A chased trade with R:R 0.54 scores 86.25 (B), so the beginner gets the "variance" interview for a bad trade.</td><td class="ok">FIXED: caps for core method failures (one → at most C, two or more → at most D). PF-1 is now 69 = D. Examples recomputed and checked by script (DEC-31, grading-model.md).</td></tr>
+<tr><td>B2</td><td class="sev c">Critical</td><td>Blind mode rebased prices only. Amount, volume and tick/lot steps stayed real.</td><td>Total ÷ Amount on the ticket reveals the real USDT price, so the coin and era are recognisable, and the leak sweep still passes.</td><td class="ok">FIXED: amounts in rebased units, relative volume, fixed rebased steps; the leak sweep asserts that no field or ratio recovers the price (DEC-33, plan §2, Verification).</td></tr>
+<tr><td>B3</td><td class="sev h">High</td><td>When "real risk" is measured was undefined (confirm vs fill).</td><td>The trade shows 0.98% at confirm, a gap fills it at 1.03%, and two implementations grade it differently. A gap can trip the 3% cap on a correctly sized trade.</td><td class="ok">FIXED: graded at confirm; risk at fill stored and shown (DEC-31, §4).</td></tr>
+<tr><td>B4</td><td class="sev h">High</td><td>Fill rules were written for buys only. There was no take-profit gap rule and no rule for exits in the entry candle.</td><td>A sell limit fills below its limit; the "entry and SL in one candle" test has no oracle.</td><td class="ok">FIXED: both sides, a TP gap fills at the open, entry-candle and entry-1m rules, missing 1m data → SL first and flagged (DEC-32, §4, Verification).</td></tr>
+<tr><td>B5</td><td class="sev h">High</td><td>Slippage presets had no numbers. C03 guarded undefined defaults.</td><td>Two developers ship different R and different grades.</td><td class="ok">FIXED: Realistic, High and Off defined; no slippage on limit fills (DEC-32).</td></tr>
+<tr><td>B6</td><td class="sev h">High</td><td>Phase order was broken: Phase 2 needed the Phase 3 registry, 4.3 needed the Phase 5 rule cards, and the Phase 4 first run needed the Phase 5 key store. The Journal, About, backups, disclaimer and timezone toggle were in no phase.</td><td>A phase can't finish, or a required screen is never built.</td><td class="ok">FIXED: phases reordered (starter registry in P2, detectors and snapshots in P3, Journal and Trade detail in P3, About, disclaimer, timezone and backups in P1, the key step in P5).</td></tr>
+<tr><td>B7</td><td class="sev h">High</td><td>The coach reply schema had no <code>category</code>, yet categories were validated.</td><td>The "category mismatch" test can't be written.</td><td class="ok">FIXED: <code>lesson.category</code> enum (tag ids, <code>variance</code>, <code>fees</code>) (DEC-34, §7).</td></tr>
+<tr><td>B8</td><td class="sev h">High</td><td>The 6% rule had no scope (month, accounts, equity base, when checked).</td><td>A new sandbox account escapes the block.</td><td class="ok">FIXED: refused at entry across all sessions per UTC calendar month; an account reset doesn't clear it; hands-on and assessments are never refused; 1.4 scores headroom (DEC-31).</td></tr>
+<tr><td>B9</td><td class="sev h">High</td><td>The spend cap couldn't price models from the live list. Timed-out calls went uncounted. Request parameters differ by model family.</td><td>Picking a new model bypasses the cap; Haiku calls fail with a 400.</td><td class="ok">FIXED: only priced models can be chosen; worst-case pre-check; timeouts counted at worst case; per-family parameters and a spike per family (DEC-34).</td></tr>
+<tr><td>B10</td><td class="sev h">High</td><td>Mandatory fields contradicted the scoring levels (invalidation required vs "thesis only → 50"). "TP/SL required while learning" was undefined.</td><td>Worked example 3 is impossible; an optional SL breaks 1R.</td><td class="ok">FIXED: thesis required, invalidation optional and scored; TP/SL always required (DEC-31, §4, §5).</td></tr>
+<tr><td>B11</td><td class="sev m">Medium</td><td>Ways to game the grade: self-reported signals beat partly verified ones, tiny risk scored 100, never accepting rule cards scored 100, and a card double-penalised its own parameter. A far take profit inflated 2.4.</td><td>The learner learns to avoid checkable signals.</td><td class="ok">FIXED: 2.2 scored by share verified (self-reported only → 60); under 0.25% risk → 70, and trades under 0.5% don't count toward levels; 4.3 counts only cards with their own condition. The far-take-profit loophole was closed in round 2 (V11, DEC-37).</td></tr>
+<tr><td>B12</td><td class="sev m">Medium</td><td>Points two developers would implement differently: rounding, whether caps clamp the number, not-applicable weights, tag names, signed chasing distance, ATR timeframe, "rising EMA50", 4.1, 4.2 and 4.3 definitions.</td><td>Different grades for the same trade.</td><td class="ok">FIXED: every point defined in grading-model.md; tests for rounding, clamping and weight sharing.</td></tr>
+<tr><td>B13</td><td class="sev m">Medium</td><td>Replay data gaps: 1m fetching and offline handling, higher-timeframe warm-up, the baseline running on an open session, live fill evaluation.</td><td>An EMA200 on a higher timeframe has too little history; the baseline hints at the direction.</td><td class="ok">FIXED: 1m only for ambiguous candles, cached; per-timeframe warm-up; baseline only on finished sessions; live checks on every kline update (DEC-32, DEC-33).</td></tr>
+<tr><td>B14</td><td class="sev m">Medium</td><td>One fixed assessment set would be memorised; "level-up" was ambiguous; the Practitioner baseline was unnamed.</td><td>Assessment scores measure memory, not skill.</td><td class="ok">FIXED: three rotating sets after levels 4, 8 and 12; baseline = the first 30 trades (DEC-36).</td></tr>
+<tr><td>B15</td><td class="sev m">Medium</td><td>Electron hardening gaps: no single-instance lock, fuses, permission handler or DevTools rule; the attribution link was dead; dev vs production CSP unspecified; <code>handsOn</code> as code; C14 vs the key handler.</td><td>Two instances double-fill; a lesson file executes code in main.</td><td class="ok">FIXED (DEC-35, §Tech stack, C14, security tests).</td></tr>
+<tr><td>B16</td><td class="sev m">Medium</td><td>The C05 secrets rule (32+ hex characters) blocks sha256 sign-off rows.</td><td>The first sign-off commit fails, and the guard is loosened on the spot.</td><td class="ok">FIXED: 64-hex values on a <code>sha256</code> line are allowed (CONSTRAINTS C05).</td></tr>
+<tr><td>B17</td><td class="sev m">Medium</td><td>A file copy of a WAL database; no backup before migrations; JSON import could inject grades.</td><td>Torn backups; grades set by import, which bypasses "code decides".</td><td class="ok">FIXED: <code>VACUUM INTO</code>, a backup before each migration, raw-record import with recomputation (DEC-35).</td></tr>
+<tr><td>B18</td><td class="sev m">Medium</td><td>Status and authority drift: status.md at rev 4 with old phase names; grading-model and curriculum-sources still "Proposed"; the architecture model missing from the authority order.</td><td>An agent treats accepted rules as optional, or follows stale phase scopes.</td><td class="ok">FIXED: status.md, both refs marked Accepted, CLAUDE.md authority order. <strong>Not fixed:</strong> <code>docs/requirements.md</code> stays "Draft, owner to confirm"; only the owner can confirm it.</td></tr>
+<tr><td>B19</td><td class="sev m">Medium</td><td>R12 says "live hands on" but the plan used blind replay only. Level 1 hands-on needed full trade plans before orders were taught. Q-R1 was mislabelled.</td><td>A beginner is blocked at lesson 1.</td><td class="ok">FIXED: blind by default with a live option; a guided ticket for levels 1–3; Q-R1 split (DEC-36, requirements.md).</td></tr>
+<tr><td>B20</td><td class="sev m">Medium</td><td>"One open order" conflicted with OCO; no rejected state; no Stop Limit validation; fee asset unspecified (100% button vs fees); historical exchangeInfo.</td><td>An exit fails with "Insufficient balance".</td><td class="ok">FIXED: one position plus one pending entry, states and validation, fees in USDT, the 100% formula, current filters as a stated simplification (DEC-32).</td></tr>
+<tr><td>B21</td><td class="sev m">Medium</td><td>Rules resting on unverified facts: the trading-signals cross-check, <code>serverShutdown</code>, API credits.</td><td>The indicator test fails on a convention difference, not a bug.</td><td class="ok">FIXED (rules no longer depend on them): cross-check only after a Phase 0 spike; D8 rechecked; A3 reworded as [S]. The facts themselves stay unverified until Phase 0.</td></tr>
+<tr><td>B22</td><td class="sev m">Medium</td><td>The statistics display rule contradicted itself across three places.</td><td>Stats hidden on one screen and shown on another.</td><td class="ok">FIXED: one rule (DEC-36) used in plan §6.1, §8 and grading-model.md.</td></tr>
+<tr><td>B23</td><td class="sev l">Low</td><td>Web-server leftovers in DEC wording; DEC-01 and DEC-04 still marked Accepted.</td><td>An agent reads "server" literally.</td><td class="ok">FIXED: statuses marked superseded; DEC-17's path updated; DEC-35 maps server → main process and browser → renderer.</td></tr>
+<tr><td>B24</td><td class="sev l">Low</td><td>The rename corrupted a citation (<em>The Daily Wickwise</em>).</td><td>Content review checks lessons against a book that doesn't exist.</td><td class="ok">FIXED: <em>The Daily Trading Coach</em>.</td></tr>
+<tr><td>B25</td><td class="sev l">Low</td><td>Small inconsistencies: scripts missing <code>deps:check</code> and <code>lessons:check</code>, GLOSSARY.md location, a stale "Decision for you" pointer, L3 irrelevant, a typo, an undefined "mistakes script", the docs/ref list.</td><td>Broken references.</td><td class="ok">FIXED in each file.</td></tr>
+<tr><td>GT1</td><td class="sev h">High</td><td>The synchronous <code>safeStorage</code> API is removed in Electron 46 (Electron docs, main branch).</td><td>The key store fails to build on a current Electron.</td><td class="ok">FIXED: async API after <code>ready</code>; the spike pins the version (DEC-35).</td></tr>
+<tr><td>GT2</td><td class="sev m">Medium</td><td>Binance attaches TP/SL to limit orders only; the plan allowed it on every type without saying so.</td><td>The ticket claims to mirror Binance but doesn't.</td><td class="ok">FIXED: stated as a teaching simplification (DEC-32, §4).</td></tr>
+<tr><td>GT3</td><td class="sev m">Medium</td><td>No Anthropic page states the Models API list call is free.</td><td>Test key quietly costs money.</td><td class="ok">FIXED (deferred check): marked [S]; Phase 0 checks the Console (A14, §Coach).</td></tr>
+<tr><td>GT4</td><td class="sev l">Low</td><td>The lightweight-charts licence asks for the NOTICE text and a link to tradingview.com.</td><td>Licence not met.</td><td class="ok">FIXED: About screen with link via the external-link allowlist (L1, DEC-35).</td></tr>
+<tr><td>GT5</td><td class="sev m">Medium</td><td>Anthropic's spend-limit errors (429 <code>enforced_spend_limit_reached</code>; a 400 for an organisation limit) weren't handled.</td><td>The app retries a call that can never succeed.</td><td class="ok">FIXED: own banner, never retried (A16, DEC-34).</td></tr>
+<tr><td>GT6</td><td class="sev l">Low</td><td>The owner asked for Coach settings to be simpler ("shouldn't it just be the api key"); the plan listed six controls.</td><td>A cluttered settings card.</td><td class="ok">FIXED: key, Test key and model shown; the rest under More options (DEC-34, §9).</td></tr>
+<tr><td>GT7</td><td class="sev l">Low</td><td>Installer facts unverified: uninstall keeping user data, SmartScreen on an unsigned installer, Playwright's Electron support being experimental.</td><td>Uninstall deletes the owner's history.</td><td class="ok">FIXED (deferred check): marked [S] with a Phase 0 check; <code>productName</code> Wickwise (§Tech stack).</td></tr>
+</table>
+
+<h2>Round 2: blind re-review of revision 6.2 (findings V1–V29)</h2>
+<p>A fresh context-blind reviewer read the fixed plan set (not this report). It found no critical issues; it confirmed the worked examples and brute-forced the weight arithmetic. Its 29 findings were checked against the files and fixed as revision 7 (AM-11, DEC-37..DEC-40), except R16, which only the owner can decide. A second fact check verified the deferred facts: uninstall keeps user data (electron-builder source), the unsigned installer gets a SmartScreen warning (Microsoft docs), and the trading-signals conventions (its EMA is seeded with the first price, so the cross-check compares only candles 1500 onward). Whether the Models API list call is billed is documented nowhere; it generates no tokens.</p>
+<table>
+<tr><th>#</th><th>Sev</th><th>Finding</th><th>Failure scenario</th><th>Disposition</th></tr>
+<tr><td>V1</td><td class="sev h">High</td><td>The Phase 0 gate was circular: the architecture model (a P0 deliverable) needed spike results, and C15 needed the model.</td><td>P0 stalls, or the model guesses the SQLite driver.</td><td class="ok">FIXED: P0a/P0b split; C15 switched on after P0b (DEC-40).</td></tr>
+<tr><td>V2</td><td class="sev h">High</td><td>Self-reported signals were a safe harbour (60, no cap), and "support" let counter-trend trades escape the cap.</td><td>Learners stop naming the checkable signals the curriculum teaches.</td><td class="ok">FIXED: self-reported only → 30 once checkable signals unlock; self-reported support → 30; share defined over mixed lists; starter signals classified (DEC-37).</td></tr>
+<tr><td>V3</td><td class="sev h">High</td><td>Risk scoring contradicted the lessons (1–2% taught, 0.5–1.5% hands-on, tagged above 1%); sizing and grading formulas differed.</td><td>A correct hands-on trade is tagged oversized; rounding lands at 1.00004%.</td><td class="ok">FIXED: 1–1.5% → 80 (no tag); lesson range 0.5–1%; one riskAtConfirm(); round down (DEC-37, DEC-38).</td></tr>
+<tr><td>V4</td><td class="sev h">High</td><td>Rule cards graded by 4.3 had no condition language, so free coach text could drive a score.</td><td>Claude's wording decides a grade, breaking DEC-06.</td><td class="ok">FIXED: declarative condition templates checked by code; the coach suggests only a template id (DEC-39).</td></tr>
+<tr><td>V5</td><td class="sev h">High</td><td>A fill could spend more than the cash (gap above a market buy; Stop Limit up to its limit).</td><td>Negative cash, i.e. hidden leverage.</td><td class="ok">FIXED: limit and Stop Limit reserve cash at the limit; market buys are cut to the cash and flagged (DEC-38).</td></tr>
+<tr><td>V6</td><td class="sev m">Medium</td><td>The 6% rule ignored pending entries; its arithmetic and the above-6% score were undefined.</td><td>Four pending 2% orders fill to 8% open risk.</td><td class="ok">FIXED: pending entries count; net losses in % of each account's equity; > 6% → 0; UTC rollover test (DEC-37).</td></tr>
+<tr><td>V7</td><td class="sev m">Medium</td><td>Blind mode leaked through fill-size quantisation, per-coin spread and famous gaps.</td><td>Fill sizes reveal the rebase factor, hence the price.</td><td class="ok">FIXED: engine rounds with rebased steps; one spread; gap-free blind windows; multi-fill leak test (DEC-38).</td></tr>
+<tr><td>V8</td><td class="sev m">Medium</td><td>The worst-case cap ignored SDK retries and the parse retry; 16k tokens in 60 s timed out.</td><td>One press bills about 6× the estimate.</td><td class="ok">FIXED: maxRetries 0, 8000 tokens, 180 s, the app retry re-checks the cap, local token estimate, UTC month (DEC-39).</td></tr>
+<tr><td>V9</td><td class="sev m">Medium</td><td>Revenge rule too broad (no window on size) and dodged by a new session.</td><td>False tags, or revenge never detected.</td><td class="ok">FIXED: any account, inside a 10-minute window (DEC-37).</td></tr>
+<tr><td>V10</td><td class="sev m">Medium</td><td>Overtrading ambiguous and user-editable; fee setting unbounded.</td><td>Raising the setting removes the parameter.</td><td class="ok">FIXED: rolling 100-candle window; the setting can only lower it; fee clamped 0.075–0.2% (DEC-37).</td></tr>
+<tr><td>V11</td><td class="sev m">Medium</td><td>Take-profit edits and leaving a session gamed 2.4 and 3.2 (includes round 1's B11 backlog).</td><td>Set 5R, move the target close, exit "at target".</td><td class="ok">FIXED: 2.4 credits ≤ 6 ATR; exits judged against the original plan; leaving early is "other" (DEC-37).</td></tr>
+<tr><td>V12</td><td class="sev m">Medium</td><td>Import couldn't recompute grades from the records it accepted.</td><td>Grades change after export and re-import.</td><td class="ok">FIXED: orders, sessions, snapshots, rule cards and candle ranges exported; replace after backup; round-trip test (DEC-40).</td></tr>
+<tr><td>V13</td><td class="sev m">Medium</td><td>No restore and no migration-failure rule.</td><td>A failed migration leaves an unusable database.</td><td class="ok">FIXED: transactional migrations, the pre-migration backup kept, Restore (DEC-40).</td></tr>
+<tr><td>V14</td><td class="sev m">Medium</td><td>Live fill semantics undefined (last price vs high/low, spikes, slippage).</td><td>Fills on moves before the order existed; missed stops.</td><td class="ok">FIXED: price segments plus closed-1m checks for orders active the whole minute (DEC-38).</td></tr>
+<tr><td>V15</td><td class="sev m">Medium</td><td>Sell-side Stop Limit undefined; the stop loss isn't exchange-like.</td><td>The ticket offers an order type with no rule.</td><td class="ok">FIXED: Sell tab offers Market and Limit only; simplification stated (DEC-38).</td></tr>
+<tr><td>V16</td><td class="sev m">Medium</td><td>R12 says "live" hands-on; the plan made blind replay the default without asking.</td><td>Builds a requirement the owner didn't ask for.</td><td class="ok">FIXED by the owner's answer (Q-R5, 2026-12-17): "A real practice trade". R12 clarified; the blind-replay default stands.</td></tr>
+<tr><td>V17</td><td class="sev m">Medium</td><td>Home and the app shell were in no phase.</td><td>Screens built with no navigation.</td><td class="ok">FIXED: shell, navigation and Home in Phase 1; spend chip in Phase 5.</td></tr>
+<tr><td>V18</td><td class="sev m">Medium</td><td>Coach rules ambiguous: "failed parameter", fees-only loss, free-text related_lesson, queue vs "only on press".</td><td>Claude invents lesson links; queued calls fire unseen.</td><td class="ok">FIXED: below 70; gross ≥ 0 and net &lt; 0; lesson-id enum; queue never auto-sends (DEC-39).</td></tr>
+<tr><td>V19</td><td class="sev l">Low</td><td>"Chasing" vs 3.1 = 0 as the core failure; "count as 0" read as a score.</td><td>Caps applied at the tag.</td><td class="ok">FIXED: wording in plan and model.</td></tr>
+<tr><td>V20</td><td class="sev l">Low</td><td>A zero-argument SDK client would read ANTHROPIC_API_KEY or an ant profile.</td><td>"No key" banner never shows on a dev machine.</td><td class="ok">FIXED: explicit apiKey only; A1, A2 and A4 marked historical; test.</td></tr>
+<tr><td>V21</td><td class="sev l">Low</td><td>No rule for the default model being retired.</td><td>The fallback has nothing to fall back to.</td><td class="ok">FIXED (DEC-39).</td></tr>
+<tr><td>V22</td><td class="sev l">Low</td><td>2.3's 50-candle not-applicable case could never fire.</td><td>Dead rule.</td><td class="ok">FIXED: removed.</td></tr>
+<tr><td>V23</td><td class="sev l">Low</td><td>Rotating sets confounded progress; skipped scenarios undefined.</td><td>"Improvement" compares different tests.</td><td class="ok">FIXED: A, B, C, A order; skipped = F (DEC-40).</td></tr>
+<tr><td>V24</td><td class="sev l">Low</td><td>DEC-26 says 12 parameters and a 6% cap.</td><td>Stale count.</td><td class="ok">FIXED: DEC-37 restates 13 parameters and the entry refusal.</td></tr>
+<tr><td>V25</td><td class="sev l">Low</td><td>status.md said rev 6.</td><td>Stale status.</td><td class="ok">FIXED: rev 7, P0a/P0b rows.</td></tr>
+<tr><td>V26</td><td class="sev l">Low</td><td>coach/prices.ts "changes only by DEC" but C03 didn't check it.</td><td>Prices change silently.</td><td class="ok">FIXED: C03 covers it.</td></tr>
+<tr><td>V27</td><td class="sev l">Low</td><td>The mock-site update lived in the artifact; agents read the file.</td><td>Agents build from a stale mock.</td><td class="ok">FIXED: the file is kept identical (DEC-40).</td></tr>
+<tr><td>V28</td><td class="sev l">Low</td><td>"Two agents never write the same file" vs shared contract, migrations and config.</td><td>Merge conflicts between parallel builders.</td><td class="ok">FIXED: the coordinator owns the shared files (context-engineering, DEC-40).</td></tr>
+<tr><td>V29</td><td class="sev l">Low</td><td>engine → teacher/config plus teacher → engine made a folder cycle.</td><td>The dependency check fails.</td><td class="ok">FIXED: config moved to src/main/config/rules.ts everywhere (DEC-40).</td></tr>
+</table>
+
+<h2>Ground-truth corrections folded into the docs</h2>
+<ul>
+  <li><code>docs/ref/claude-api.md</code>: A14–A18 added: Models API fields and no prices, error mapping, spend-limit errors, stable <code>messages.parse</code>, caching limits. A3 reworded.</li>
+  <li><code>docs/ref/market-data-and-libs.md</code>: D8 updated (<code>serverShutdown</code>, stream limit); D12–D14 added (WebSocket auto-pong, forming last row, order types and TP/SL rules); L1 notice requirement; L3 marked historical; L5 cross-check gated.</li>
+  <li><code>docs/ref/grading-model.md</code>: rewritten as Accepted: 13 parameters with tags, definitions, the 6% rule at entry, caps, four checked worked examples.</li>
+  <li><code>docs/ref/curriculum-sources.md</code>: marked Accepted; citation fixed.</li>
+  <li>Electron and Electron-wording sweep across CLAUDE.md, CONSTRAINTS.md (C11, C14–C16), the agents and 15 skills ("route" → IPC channel, HTTP envelope → <code>{ok, data | error}</code>).</li>
+</ul>
+
+<h2>Strengths confirmed (keep)</h2>
+<ol>
+  <li>"Code decides, Claude explains" is enforced mechanically: C03, C08, one config, boundary-triplet tests.</li>
+  <li>A single replay gate (<code>getVisible</code>), partial higher-timeframe candles, a closed-only cache, and a ratcheted leak sweep.</li>
+  <li>Key handling: <code>safeStorage</code> with no plaintext fallback, no IPC response carries the key, and a static import scan.</li>
+  <li>Process grade and outcome statistics kept apart, with an honest note that no standard sets the weights; reweighting only by DEC after calibration.</li>
+  <li>Verified-facts discipline: [S] markers and a Phase 0 spike per platform unknown.</li>
+</ol>
+
+<h2>Verification (actual results)</h2>
+<ul>
+  <li>Grading worked examples recomputed by script (<code>grade_check.py</code>): ex1 100 → A; ex2 raw 84.625 → capped 79 → C; ex3 61 → D; PF-1 raw 86.25 → capped 69 → D; a session-end exit treated as not applicable → 100. <strong>ALL OK.</strong></li>
+  <li><code>planning/plan.html</code> tag balance: no unclosed or mismatched tags. The contents sidebar lists every section.</li>
+  <li>Stale-text sweep across the plan set (Fastify, 127.0.0.1, Host/Origin, the old curriculum and grade wording, <code>server/</code> and <code>web/</code> paths, HTTP routes): no hits outside text marked historical or superseded.</li>
+  <li>Decision log: DEC-31..DEC-36 and AM-07..AM-10 present; next ids DEC-37 and AM-11.</li>
+  <li>Not verifiable yet (no code exists): every test named in the plan's Verification section. Those run in their phases.</li>
+  <li>Round 2 blind re-review of revision 6.2: done; 29 findings, none critical (table above).</li>
+  <li>Revision 7 grading examples recomputed by script: row 1 100 → A; row 2 raw 82.375 → capped 79 → C; row 3 58.75 → 59 → F; PF-1 86.25 → capped 69 → D; 1.4% risk 96.8 → 97 → A, no tag. <strong>ALL OK.</strong> Weights sum to 100 in every category. plan.html tag balance clean.</li>
+  <li>Not done: a third blind review of revision 7.</li>
+</ul>
+
+<h2>Open for the owner</h2>
+<ul>
+  <li>Review DEC-31..DEC-40. They change behaviour (grade caps, the 6% refusal, blind units, model pricing, hardening, assessments) and were accepted under "fix them all"; any of them can be overruled.</li>
+  <li>Confirm <code>docs/requirements.md</code>, which is still "Draft, owner to confirm".</li>
+  <li>Q-R1 (build hours) and Q-R2 (coach during a trade) are still open.</li>
+  <li>Master plan sign-off: type "sign off master plan".</li>
+</ul>
+
+FINDINGS_COUNT: 61 (blocker=2 major=14 minor=45 backlog=0)
+</body>
+</html>

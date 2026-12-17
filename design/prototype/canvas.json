@@ -1,0 +1,20 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-17T10:00:00Z"},"title":"Trading Coach prototype","launch":{"view":"canvas"},"pages":[],"boards":{
+"Welcome.dc.html":{"x":0,"y":0,"w":1440,"h":920,"title":"1 Welcome (first run)","expand":"fill","is_interactive":true},
+"Main.dc.html":{"x":1520,"y":0,"w":1440,"h":920,"title":"2 Home","expand":"fill","is_interactive":true},
+"Learn.dc.html":{"x":3040,"y":0,"w":1440,"h":920,"title":"3 Learn: curriculum and path","expand":"fill","is_interactive":true},
+"Lesson.dc.html":{"x":4560,"y":0,"w":1440,"h":1080,"title":"4 Lesson 6 with quiz","expand":"fill","is_interactive":true},
+"NewSession.dc.html":{"x":0,"y":1440,"w":1440,"h":920,"title":"5 New session","expand":"fill","is_interactive":true},
+"Trade.dc.html":{"x":1520,"y":1440,"w":1440,"h":980,"title":"6 Trade + coach","expand":"fill","is_interactive":true},
+"Journal.dc.html":{"x":3040,"y":1440,"w":1440,"h":920,"title":"7 Journal","expand":"fill","is_interactive":true},
+"TradeDetail.dc.html":{"x":4560,"y":1440,"w":1440,"h":1100,"title":"8 Trade detail","expand":"fill","is_interactive":true},
+"Progress.dc.html":{"x":0,"y":3040,"w":1440,"h":920,"title":"9 Progress","expand":"fill","is_interactive":true},
+"Settings.dc.html":{"x":1520,"y":3040,"w":1440,"h":1220,"title":"10 Settings","expand":"fill","is_interactive":true},
+"TitleBar.dc.html":{"x":3040,"y":3040,"w":1440,"h":70,"title":"Shared: title bar","is_interactive":true}},
+"order":["Welcome.dc.html","Main.dc.html","Learn.dc.html","Lesson.dc.html","NewSession.dc.html","Trade.dc.html","Journal.dc.html","TradeDetail.dc.html","Progress.dc.html","Settings.dc.html","TitleBar.dc.html"],
+"notes":{
+"row1":{"x":0,"y":-300,"text":"Start and learn","kind":"title1","maxW":6000},
+"row2":{"x":0,"y":1140,"text":"Trade and review","kind":"title1","maxW":6000},
+"row3":{"x":0,"y":2740,"text":"Progress, settings and shared parts","kind":"title1","maxW":6000},
+"howto":{"x":6080,"y":0,"w":380,"text":"Clickable prototype: made-up data, scripted coach replies, no real prices or Claude calls.\n\nPress Play on any screen, then use the title bar and buttons to move between screens, like a Figma prototype.\n\nMain flow: Welcome → Home → New session → Trade (tick a signal, write a thesis, Place trade, Step until the stop hits, answer the coach) → Journal → Trade detail.\n\nTheme (dark / light / slate) is in each screen's Tweaks."},
+"keynote":{"x":6080,"y":1440,"w":380,"text":"Settings → Coach shows the API key options. The key box here is fake: anything typed is discarded, never saved or sent. Don't paste a real key."}},
+"designSystems":[]}

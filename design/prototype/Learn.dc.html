@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Learn</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/e11fe03024250ffe882443fdd87faa9a">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="app" data-theme="{{ theme }}">
+<dc-import name="TitleBar" active="learn" theme="{{ theme }}" hint-size="100%,70px"></dc-import>
+<main style="flex: 1; display: flex; flex-wrap: wrap">
+<nav aria-label="Curriculum" style="flex: 1 1 260px; max-width: 320px; background: var(--dd-surface); border-right: 1px solid var(--dd-line)">
+<h2 class="ph">Curriculum · 16 lessons · 5 done</h2>
+<ol style="list-style: none; margin: 0; padding: 8px; display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{ lessons }}" as="l" hint-placeholder-count="16">
+<li><button type="button" onClick="{{ l.pick }}" aria-current="{{ l.current }}" style="width: 100%; display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 6px 8px; border: none; border-radius: 6px; text-align: left; background: {{ l.bg }}; color: {{ l.fg }}"><span class="faint" style="width: 20px; font-variant-numeric: tabular-nums">{{ l.n }}</span><span style="flex: 1">{{ l.title }}</span><span style="font-size: 11px; color: {{ l.stColor }}">{{ l.status }}</span></button></li>
+</sc-for>
+</ol>
+</nav>
+<section aria-label="Lesson summary" style="flex: 999 1 480px; min-width: 0; padding: 28px 32px; display: flex; flex-direction: column; gap: 14px; max-width: 760px">
+<span class="faint" style="font-size: 12.5px">Lesson {{ sel.n }} · {{ sel.status }}</span>
+<h1 style="margin: 0; font-size: 24px; font-weight: 600">{{ sel.title }}</h1>
+<p class="muted" style="margin: 0; line-height: 1.65">{{ sel.about }}</p>
+<div class="card" style="padding: 14px 16px; display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 8px 16px; font-size: 13px">
+<span class="faint">Skills</span><span>{{ sel.skills }}</span>
+<span class="faint">Unlocks signals</span><span>{{ sel.unlocks }}</span>
+<span class="faint">Complete when</span><span>Quiz at 80% or better, and the drill passed</span>
+</div>
+<sc-if value="{{ sel.open }}" hint-placeholder-val="{{ true }}"><a href="Lesson.dc.html" class="btn-p" style="align-self: flex-start">{{ sel.cta }}</a></sc-if>
+<sc-if value="{{ sel.locked }}" hint-placeholder-val="{{ false }}"><p class="faint" style="margin: 0; font-size: 13px">Locked. Finish lesson {{ sel.prev }} first. Lessons build on each other: risk comes before signals on purpose.</p></sc-if>
+</section>
+<aside aria-label="Your learning path" style="flex: 1 1 300px; max-width: 380px; border-left: 1px solid var(--dd-line); background: var(--dd-surface)">
+<h2 class="ph">Your path · 3 active assignments</h2>
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{ assignments }}" as="a" hint-placeholder-count="3">
+<div style="padding: 12px; border: 1px solid var(--dd-line); border-radius: 8px; background: var(--dd-canvas); display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+<span class="faint" style="font-size: 11.5px">{{ a.kind }}</span>
+<span style="line-height: 1.45">{{ a.text }}</span>
+<div style="height: 6px; border-radius: 3px; background: var(--dd-raised)"><div style="height: 6px; border-radius: 3px; width: {{ a.pct }}%; background: var(--dd-fg)"></div></div>
+<span class="faint" style="font-size: 12px">{{ a.progress }} · why: {{ a.why }}</span>
+<a href="{{ a.href }}" class="btn" style="align-self: flex-start; min-height: 30px">{{ a.cta }}</a>
+</div>
+</sc-for>
+<p class="faint" style="margin: 0; font-size: 12px; line-height: 1.5">The app picks assignments from your weakest skills and most frequent tags, and ticks them off itself. A slot refills only when one is passed or expires.</p>
+<button type="button" class="btn" onClick="{{ reviewMe }}">Review me · one Claude call ≈ $0.03</button>
+<sc-if value="{{ showNote }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; padding: 12px; border-radius: 8px; background: var(--dd-raised); font-size: 13px; line-height: 1.55">Teacher's note (scripted in this prototype): You size well and you write clear theses. What's costing you is stop placement: three of your last five stops sat inside normal candle noise. Your first goal fixes exactly that, and lesson 4 is a quick refresher on why.</p>
+</sc-if>
+</div>
+</aside>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light","slate"],"default":"dark"},"$preview":{"width":1440,"height":920}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { sel: 5, note: false }; }
+  renderVals() {
+    const st = this.state;
+    const L = [
+      ['What crypto markets are', 'Exchanges, spot, stablecoins, 24/7 markets, custody risk, and why this app is practice only.', 'Market basics', 'Planned level, Candle direction'],
+      ['Candles and timeframes', 'How a candle is drawn, timeframes, UTC, bid and ask, and the spread.', 'Candles', '—'],
+      ['Orders, fees, slippage', 'Market, limit and stop orders, stop-loss and take-profit, fees, slippage and gaps.', 'Orders and execution', '—'],
+      ['Risk and position size', 'Risk 1% per trade, R-multiples, why tight stops cost more in fees, and the cash cap.', 'Position sizing, Stop placement', '—'],
+      ['Probability and expectancy', 'Expectancy, variance and sample size: why a good trade can lose. Plus journaling and emotions.', 'Discipline', '—'],
+      ['Trend', 'Higher highs and lows, the 20/50/200 EMA, crossovers, and trading with the trend.', 'Trend', 'EMA cross, Price vs EMA, Trend up'],
+      ['Support and resistance', 'Levels, breakouts and fakeouts.', 'Support and resistance', 'Breakout, Support level'],
+      ['Volume', 'Volume as confirmation and as a warning.', 'Volume', 'Volume spike'],
+      ['RSI', 'Overbought, oversold and divergence.', 'RSI', 'RSI oversold, RSI overbought'],
+      ['MACD', 'Momentum and signal-line crosses.', 'MACD', 'MACD cross'],
+      ['Bollinger Bands and ATR', 'Volatility, squeezes, and using ATR to place stops.', 'Volatility', 'Band touch, Squeeze'],
+      ['Candlestick patterns', 'Engulfing, hammer and doji.', 'Candle patterns', 'Engulfing, Hammer, Doji'],
+      ['Confluence', 'Combining signals, why correlated indicators are not independent, multiple timeframes.', 'Confluence', 'Multi-timeframe'],
+      ['Leverage: why we don’t', 'Margin, liquidation, perpetuals and funding, with a simulated liquidation on a wick.', 'Discipline', '—'],
+      ['Altcoin risks', 'Thin liquidity, pump-and-dumps, correlation with BTC, survivorship bias, depegs.', 'Market basics', '—'],
+      ['Psychology', 'FOMO, revenge trading, overtrading and screen time.', 'Discipline', '—']
+    ];
+    const status = (i) => (i < 5 ? 'Done' : i === 5 ? 'Current' : 'Locked');
+    const lessons = L.map((l, i) => ({ n: i + 1, title: l[0], status: status(i), stColor: i < 5 ? 'var(--dd-ok)' : 'var(--dd-faint)', bg: st.sel === i ? 'var(--dd-strong)' : 'transparent', fg: i > 5 ? 'var(--dd-faint)' : 'var(--dd-fg)', current: st.sel === i ? 'true' : undefined, pick: () => this.setState({ sel: i }) }));
+    const s = L[st.sel];
+    return {
+      theme: this.props.theme ?? 'dark', lessons,
+      sel: { n: st.sel + 1, title: s[0], about: s[1], skills: s[2], unlocks: s[3], status: status(st.sel), open: st.sel <= 5, locked: st.sel > 5, prev: st.sel, cta: st.sel < 5 ? 'Review this lesson' : 'Continue lesson' },
+      assignments: [
+        { kind: 'Goal · checked by the app', text: 'Next 10 qualifying trades: stop at least 1 ATR from entry.', pct: 30, progress: '3 of 10', why: 'stop placement is your weakest skill', href: 'NewSession.dc.html', cta: 'Practise' },
+        { kind: 'Lesson to revisit', text: 'Lesson 4: Risk and position size. Pass the quiz again.', pct: 0, progress: 'not started', why: 'oversized on trade #3', href: 'Lesson.dc.html', cta: 'Open lesson' },
+        { kind: 'Blind drill', text: 'Trend drill: 5 trades, no counter-trend entries.', pct: 40, progress: '2 of 5', why: 'prepares lesson 6', href: 'NewSession.dc.html', cta: 'Start drill' }
+      ],
+      showNote: st.note, reviewMe: () => this.setState({ note: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

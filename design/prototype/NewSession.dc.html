@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New session</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/e11fe03024250ffe882443fdd87faa9a">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="app" data-theme="{{ theme }}">
+<dc-import name="TitleBar" active="trade" theme="{{ theme }}" hint-size="100%,70px"></dc-import>
+<main style="flex: 1; padding: 28px 32px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; max-width: 1280px; width: 100%; margin: 0 auto">
+<section aria-label="Session type" style="flex: 2 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 600">Start a session</h1>
+<div role="radiogroup" aria-label="Session type" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px">
+<sc-for list="{{ modes }}" as="m" hint-placeholder-count="5">
+<button type="button" role="radio" aria-checked="{{ m.on }}" onClick="{{ m.pick }}" style="text-align: left; padding: 14px; border-radius: 8px; border: 1px solid {{ m.border }}; background: {{ m.bg }}; display: flex; flex-direction: column; gap: 6px; min-height: 110px">
+<span style="font-weight: 600; font-size: 14px">{{ m.name }}</span>
+<span class="muted" style="font-size: 12.5px; line-height: 1.5">{{ m.desc }}</span>
+<span class="faint" style="font-size: 11.5px">{{ m.tag }}</span>
+</button>
+</sc-for>
+</div>
+<div class="card" style="padding: 16px; display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px 16px; align-items: center; font-size: 13px">
+<label for="coin" class="muted">Coin</label>
+<select id="coin" class="in" style="max-width: 280px" value="{{ coin }}" onChange="{{ onCoin }}" disabled="{{ coinLocked }}"><option value="hidden">Hidden: random liquid pair</option><option value="BTCUSDT">BTC / USDT</option><option value="ETHUSDT">ETH / USDT</option><option value="SOLUSDT">SOL / USDT</option></select>
+<label for="tf" class="muted">Timeframe</label>
+<select id="tf" class="in" style="max-width: 280px" value="{{ tf }}" onChange="{{ onTf }}"><option value="1h">1 hour (recommended)</option><option value="4h">4 hours</option><option value="15m">15 minutes</option><option value="1m">1 minute</option></select>
+<label for="len" class="muted">Length</label>
+<select id="len" class="in" style="max-width: 280px" value="{{ len }}" onChange="{{ onLen }}" disabled="{{ isLive }}"><option value="150">150 candles</option><option value="300">300 candles</option><option value="500">500 candles</option></select>
+<span class="muted">Blind mode</span>
+<label style="display: flex; gap: 8px; align-items: center"><input type="checkbox" checked="{{ blind }}" onChange="{{ toggleBlind }}" disabled="{{ blindLocked }}"><span>Hide dates, rebase prices to 100, hide the coin</span></label>
+<span class="muted">Account</span><span>{{ account }}</span>
+</div>
+<sc-for list="{{ notes }}" as="n" hint-placeholder-count="1">
+<p class="note-w" style="margin: 0">{{ n.text }}</p>
+</sc-for>
+</section>
+<aside aria-label="Summary" class="card" style="flex: 1 1 300px; min-width: 280px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<span class="lbl">Summary</span>
+<span style="font-size: 18px; font-weight: 600">{{ summaryTitle }}</span>
+<dl style="margin: 0; display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px; font-size: 13px">
+<dt class="faint">Market</dt><dd style="margin: 0">{{ market }}</dd>
+<dt class="faint">Start</dt><dd style="margin: 0">{{ start }}</dd>
+<dt class="faint">Counts for</dt><dd style="margin: 0">{{ counts }}</dd>
+</dl>
+<a href="Trade.dc.html" class="btn-p" style="margin-top: 4px">Start session</a>
+<span class="faint" style="font-size: 12px; line-height: 1.5">300 warm-up candles load before the start so indicators are ready. Nothing after the cursor is ever sent to the screen.</span>
+</aside>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light","slate"],"default":"dark"},"$preview":{"width":1440,"height":920}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { mode: 'replay', coin: 'hidden', tf: '1h', len: '300', blind: true }; }
+  renderVals() {
+    const st = this.state;
+    const M = [
+      ['replay', 'Blind replay', 'A random period on a random liquid coin. The best way to practise without remembering what happened.', 'Default for practice'],
+      ['chosen', 'Replay a chosen period', 'Pick the coin and the start yourself. Not blind, so it counts less as skill evidence.', 'Counts as practice only'],
+      ['drill', 'Drill', 'Trend drill from your path: 5 trades, no counter-trend entries.', 'From your assignments'],
+      ['assess', 'Assessment', 'The fixed set of 10 blind scenarios. Taken at the start and at each level-up.', 'Measures progress'],
+      ['live', 'Live', 'Real-time Binance prices. Suggested after lesson 6 and your first assessment.', 'Never locked']
+    ];
+    const modes = M.map(([k, name, desc, tag]) => ({ name, desc, tag, on: st.mode === k, border: st.mode === k ? 'var(--dd-fg)' : 'var(--dd-line)', bg: st.mode === k ? 'var(--dd-raised)' : 'var(--dd-surface)', pick: () => this.setState({ mode: k, blind: k === 'chosen' || k === 'live' ? false : true, coin: k === 'chosen' || k === 'live' ? 'BTCUSDT' : 'hidden' }) }));
+    const forcedBlind = st.mode === 'drill' || st.mode === 'assess', noBlind = st.mode === 'live';
+    const notes = [];
+    if (st.mode === 'live') notes.push({ text: 'Live is suggested after lesson 6 and your first assessment. You can still start it. Crypto never closes, so set yourself a session length.' });
+    if (st.tf === '1m') notes.push({ text: '1-minute candles are mostly noise and invite overtrading. 1h is recommended while you learn.' });
+    if (st.mode === 'chosen') notes.push({ text: 'You may recognise a famous period. Chosen periods count as practice only, not as skill evidence.' });
+    const name = M.find((m) => m[0] === st.mode)[1];
+    return {
+      theme: this.props.theme ?? 'dark', modes, notes,
+      coin: st.coin, onCoin: (e) => this.setState({ coin: e.target.value }), coinLocked: st.blind,
+      tf: st.tf, onTf: (e) => this.setState({ tf: e.target.value }), len: st.len, onLen: (e) => this.setState({ len: e.target.value }), isLive: st.mode === 'live',
+      blind: st.blind && !noBlind, toggleBlind: () => this.setState({ blind: !st.blind, coin: st.blind ? 'BTCUSDT' : 'hidden' }), blindLocked: forcedBlind || noBlind,
+      account: st.mode === 'live' ? 'Your live practice account: $10,000 virtual' : 'A new $10,000 sandbox account just for this session',
+      summaryTitle: name + ' · ' + st.tf,
+      market: st.blind && !noBlind ? 'Coin A (hidden), prices rebased to 100' : st.coin.replace('USDT', ' / USDT'),
+      start: st.mode === 'live' ? 'Now' : st.blind ? 'Random, dates hidden' : 'You choose on the chart',
+      counts: st.mode === 'assess' ? 'Your assessment score' : st.mode === 'chosen' ? 'Practice only' : st.mode === 'drill' ? 'Trend drill (2 of 5 done)' : 'Skill map and path'
+    };
+  }
+}
+</script>
+</body>
+</html>

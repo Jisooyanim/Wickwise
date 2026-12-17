@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wickwise: master plan</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0e);--sf:light-dark(#f7f7f6,#151515);--rs:light-dark(#efefee,#1e1e1e);--ln:light-dark(#e4e4e3,#262626);--fg:light-dark(#171717,#ececec);--mu:light-dark(#464646,#b4b4b4);--fa:light-dark(#6b6b6b,#8a8a8a);--ac:light-dark(#1d4ed8,#8cc4f5);--ok:light-dark(#15803d,#4ade80);--wn:light-dark(#92400e,#fbbf24);--wns:light-dark(#fdf3e1,#2a2110)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 'Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+.page{display:grid;grid-template-columns:260px minmax(0,1fr);gap:48px;max-width:1240px;margin:0 auto;padding:32px max(16px,3vw) 80px}
+#toc{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow:auto;font-size:13.5px;border-right:1px solid var(--ln);padding-right:16px}
+#toc b{display:block;font-size:12px;color:var(--fa);margin-bottom:8px}
+#toc ol{list-style:none;margin:0;padding:0}
+#toc li{margin:2px 0}#toc li.h3{padding-left:14px;font-size:12.5px}
+#toc a{display:block;padding:3px 8px;border-radius:6px;color:var(--mu);text-decoration:none;line-height:1.35}
+#toc a:hover,#toc a.on{background:var(--rs);color:var(--fg)}
+main{max-width:860px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.12;margin:0 0 16px;letter-spacing:-.01em}
+h2{font-size:24px;line-height:1.25;margin:56px 0 12px;padding-top:20px;border-top:1px solid var(--ln)}
+h3{font-size:19px;margin:36px 0 8px}
+h4{font-size:16px;margin:24px 0 6px;color:var(--mu)}
+p{margin:10px 0}
+ul,ol{padding-left:24px;margin:8px 0}
+li{margin:5px 0}
+li>ul,li>ol{margin:4px 0}
+strong{font-weight:650}
+a{color:var(--ac)}
+code{font-family:'Cascadia Code',Consolas,ui-monospace,monospace;font-size:.86em;background:var(--rs);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:14px 16px;overflow-x:auto;font-size:13px;line-height:1.5}
+pre code{background:none;padding:0}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:12px 0;display:block;overflow-x:auto}
+th,td{border:1px solid var(--ln);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--sf);font-weight:600}
+.lede{font-size:14px;color:var(--mu);background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:12px 16px}
+.lede em,.note em{font-style:normal}
+.note{background:var(--wns);color:var(--fg);border-radius:8px;padding:12px 16px;border:1px solid transparent}
+.status{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.status span{font-size:13px;padding:3px 10px;border-radius:999px;background:var(--rs);color:var(--mu)}
+.status .wait{background:var(--wns);color:var(--wn)}
+.ref{font-size:.78em;font-weight:600;color:var(--ac);white-space:nowrap}
+main>ol>li{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:10px 14px;margin:10px 0;list-style-position:inside}
+main>ol>li>ul,main>ol>li>ol{list-style-position:outside}
+.top{display:none}
+@media(max-width:900px){.page{grid-template-columns:minmax(0,1fr);gap:16px}#toc{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--ln);padding:0 0 12px}}
+@media print{#toc{display:none}.page{display:block}h2{break-after:avoid}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="page">
+<nav id="toc" aria-label="Contents"><b>Contents</b><ol></ol></nav>
+<main>
+<h1>Wickwise: a practice trading app that teaches you from scratch</h1>
+<div class="status"><span class="wait">Waiting for your sign-off</span><span>Revision 7.1 (2026-12-17)</span><span>Decisions: planning/decisions.md</span><span>Requirements: docs/requirements.md</span></div>
+<p><em>Revision history:</em></p>
+<ul>
+  <li><em>Revision 7.1 (2026-12-17, AM-13): requirements audit carried over: the coach reviews only after a trade (R18), in a chat pane on your action (R19); every trading term explained where it appears (R49).</em></li>
+  <li><em>Revision 7 (2026-12-17, AM-11): a second blind review of 6.2 found 29 more gaps (none critical), all fixed: grading rev 3 (DEC-37), engine rev 2 (DEC-38), coach rev 2 and rule-card templates (DEC-39), Phase 0 split, config file, import, restore and assessments (DEC-40). Uninstall and SmartScreen behaviour verified.</em></li>
+  <li><em>Revision 6.2 (2026-12-17, AM-10): the Build gate names <code>context-engineering</code> and how agents get their context.</em></li>
+  <li><em>Revision 6.1 (2026-12-17, AM-09): new section "Prototype and mock site", with how the build uses them, a Phase 0 step to bring the mock site up to date, and where each prototype finding stands.</em></li>
+  <li><em>Revision 6 (2026-12-17, AM-08): every finding of the final blind audit fixed (report <code>planning/audits/2026-12-17-plan-blind-audit.html</code>): grading caps and exact definitions (DEC-31), order-engine rules for both sides (DEC-32), blind mode hiding amounts and volume (DEC-33), coach pricing and reply schema (DEC-34), Electron hardening and backups (DEC-35), lessons, assessments and statistics (DEC-36), and a reordered build.</em></li>
+  <li><em>Revision 5 (2026-12-17):</em>
+    <ul>
+      <li><em>Wickwise becomes a native desktop app on Electron (DEC-24, DEC-28).</em></li>
+      <li><em>No Docker (DEC-29) and TypeScript only (DEC-30).</em></li>
+      <li><em>The curriculum is built on real-world sources (DEC-25) and grading uses weighted parameters (DEC-26).</em></li>
+      <li><em>The architecture is modelled before any code (DEC-27).</em></li>
+      <li><em>Adds the exchange-style ticket and hands-on lessons (DEC-22), key testing (DEC-23), the model dropdown (DEC-20) and display settings (DEC-21).</em></li>
+    </ul>
+  </li>
+  <li><em>Revisions 2–4 added the 2026-12-13 blind-audit fixes (report: <code>planning/audits/2026-12-13-plan-blind-audit.html</code>), the build process, and the move to the Claude API.</em></li>
+</ul>
+<p><em>Finding IDs (F1…, PF-…) are shown in brackets. Every change to this file is logged as an AM row in <code>planning/decisions.md</code>.</em></p>
+
+<h2>Context</h2>
+<p>You want to learn to trade crypto (stocks later) from zero, with no real money involved. Wickwise is a <strong>native Windows desktop app</strong> (R11). You place pretend trades on <strong>live</strong> prices or on <strong>historical replays</strong>, where the chart plays forward one candle at a time and the future stays hidden. Before every trade you write down your reasoning.</p>
+<p>The app is a <strong>teacher</strong>:</p>
+<ul>
+  <li>It teaches from a curriculum built on real-world courses (R15).</li>
+  <li>After each lesson there's a quiz <em>and</em> a hands-on trade that applies it (R12).</li>
+  <li>It grades the <em>process</em> of every trade with weighted, established parameters (R16), not by profit.</li>
+  <li>It tracks your skills, builds a personal learning path, and proves whether you're improving.</li>
+</ul>
+<p>After every <strong>losing trade</strong>, Claude interviews you about your thinking and the signals you used (R7).</p>
+<p>What we settled on (all Accepted, see <code>planning/decisions.md</code>):</p>
+<ul>
+  <li>An Electron desktop app (DEC-24), named Wickwise (DEC-28).</li>
+  <li>Crypto first, stocks later (DEC-02); built for a total beginner (DEC-03).</li>
+  <li>Coaching on the Claude API with your own key (DEC-16, DEC-19).</li>
+  <li>One embedded SQLite file, no Docker (DEC-29).</li>
+  <li>TypeScript only, no Python (DEC-30).</li>
+  <li>The architecture is modelled and signed off before any code (DEC-27).</li>
+</ul>
+<p>Checked on this machine: Node v26.10.0 and git are installed. Binance public data answers from <code>api.binance.com</code> and <code>data-api.binance.vision</code>. Phase 0 checks everything else, as listed in the Phase 0 spikes.</p>
+<p><em>Educational simulator only. It reads public market data, never connects to a brokerage or exchange account, places no real orders and gives no financial advice. A disclaimer is always visible (F33).</em></p>
+
+<h2>Coach access: the Claude API (F22, DEC-16, DEC-19)</h2>
+<p>The coach calls the <strong>Claude API</strong> with the official <code>@anthropic-ai/sdk</code>. Calls are billed to your <strong>Claude Console</strong> account, which is separate from claude.ai and has its own prepaid credits. Your claude.ai subscription is never used, which avoids the grey area in its terms.</p>
+<h3>Setup (once, in the app)</h3>
+<ol>
+  <li><strong>Create a key</strong> in the Claude Console (API keys). Paste it into <strong>Settings → Coach</strong> and press <strong>Save key</strong>.
+    <ul>
+      <li>The screen part of the app hands it once to the background part (DEC-24's main process).</li>
+      <li>The main process encrypts it with Electron <code>safeStorage</code>, which uses Windows DPAPI.</li>
+      <li>No IPC channel ever returns the key. Settings shows only "connected", plus Replace key and Remove key.</li>
+      <li>Never paste a key into a chat.</li>
+    </ul>
+  </li>
+  <li><strong>Test key</strong> (DEC-23): one button checks the typed or saved key with a Models API list call. That call generates no tokens, so it shouldn't be billed ([S]: no Anthropic page states it is free; Phase 0 checks the Console). It shows "works", "rejected" (with the reason) or "network error", and saves nothing.</li>
+  <li><strong>Credits:</strong> add credits in the Console under Billing. Some claude.ai plans include monthly API credits ([S]; check the Console before relying on it).</li>
+</ol>
+<h3>Model, cost and cap</h3>
+<ul>
+  <li><strong>Model dropdown</strong> (DEC-20, DEC-34): the list comes from Anthropic's Models API, cached for a day. Only models with a price in <code>coach/prices.ts</code> can be chosen; others show "price unknown". The default is <code>claude-opus-5-5</code>. Each model shows an estimated cost per interview. If your chosen model is retired, the app falls back to the default and tells you.</li>
+  <li><strong>Cost:</strong> about $0.10–0.40 per interview on Opus 5.5 (an estimate; Phase 5 measures it). Haiku 5.5 costs far less.</li>
+  <li><strong>Monthly spend cap</strong> (DEC-18, DEC-34, default $5): before each call the app estimates the worst-case cost and refuses the call if it could pass the cap. A call that times out or is cancelled is counted at that worst case; the SDK makes no automatic retries, and the app's one retry re-checks the cap first (DEC-39). The cap's month is the UTC calendar month. Interviews then queue (never sent without your press) and trading carries on.</li>
+  <li><code>CoachBackend</code> is an interface, so the model or provider can change without touching grading or the UI.</li>
+</ul>
+
+<h2>How we build it (DEC-15, DEC-27)</h2>
+<p>The app is designed, built and tested with the skills and agents in <code>.claude/</code>. The router is <code>.claude/skills/using-agent-skills/SKILL.md</code>, and the rules are in <code>CLAUDE.md</code>.</p>
+<h3>Sources of truth (higher wins)</h3>
+<ol>
+  <li><code>docs/requirements.md</code>: your own words, as R-ids.</li>
+  <li><code>planning/decisions.md</code>: Accepted DEC rows.</li>
+  <li><code>docs/architecture/</code>: the codebase model (DEC-27), once you've signed it off.</li>
+  <li>This master plan, plus <code>docs/ref/</code> (verified facts; [S] means unverified).</li>
+  <li>Phase plans, <code>planning/plans/Pn-&lt;slug&gt;.md</code>, each with a questionnaire and an audit.</li>
+  <li>Functional designs, <code>specs/Pn-&lt;slug&gt;-spec.md</code>. These are readable views and decide nothing.</li>
+</ol>
+<h3>The gates</h3>
+<ol>
+  <li><strong>Master plan sign-off:</strong> you type "sign off master plan".</li>
+  <li><strong>Architecture model</strong> (<code>architecture-modeling</code>): <code>docs/architecture/</code> is written, audited by <code>plan-auditor</code>, and signed off with "sign off architecture". Phase 0 is split so this isn't circular (DEC-40): <strong>P0a</strong> (scaffold, floor-guard without the module-map check C15, spikes, mock-site update) runs first and is exempt; <strong>P0b</strong> writes the model from the spike results and then switches C15 on. No later phase is cut into tasks before P0b is signed off (DEC-27).</li>
+  <li><strong>For each phase:</strong>
+    <ol>
+      <li><strong>Spec:</strong> a phase plan and questionnaire.</li>
+      <li><strong>Decide:</strong> <code>/spec-designer</code>.</li>
+      <li><strong>Audit:</strong> zero Critical and zero Major.</li>
+      <li><strong>Sign-off:</strong> "sign off Pn".</li>
+      <li><strong>Design and tasks:</strong> <code>/plan-to-tasks</code>.</li>
+      <li><strong>Build:</strong> agents build it. Each task and each spawned agent starts from a context pack (<code>context-engineering</code>): the task card, its DECs, the architecture rows for the module, the plan and spec sections, and for screens the mock-site screen. Then test first, thin slices, attack first, doubt-driven review; the coordinator re-runs every agent's verification before ticking a task.</li>
+      <li><strong>Review:</strong> two context-blind reviewers plus a mutation check; <code>blind-audit</code> before the exit checklist.</li>
+      <li><strong>Retro.</strong></li>
+    </ol>
+  </li>
+</ol>
+<p>Each sign-off row in <code>planning/signoff.md</code> records the sha256 of what you approved, so any later edit to it un-signs it. <code>planning/status.md</code> shows the next action for the master plan, the architecture model and each phase.</p>
+<h3>Rules the process enforces</h3>
+<ul>
+  <li><strong>Quality floor:</strong> <code>scripts/check/floor-guard.mjs</code> checks the <code>CONSTRAINTS.md</code> rows before every commit. Among other things it catches:
+    <ul>
+      <li>skipped tests;</li>
+      <li>a threshold changed without a DEC;</li>
+      <li>an IPC channel with no leak-sweep entry;</li>
+      <li>an import the architecture's module map forbids;</li>
+      <li>the key reachable from the renderer;</li>
+      <li>tracked user data;</li>
+      <li>an unsafe Electron window setting;</li>
+      <li>a preload method that isn't in the IPC contract.</li>
+    </ul>
+  </li>
+  <li><strong>Decisions are written down:</strong> DEC and AM rows, never only in chat.</li>
+  <li><strong>Git:</strong> local commits, one task per commit; <code>git push</code> only with your explicit approval for that push.</li>
+  <li><strong>Agents:</strong> each spawn is scored for model and effort with <code>agent-routing</code>. The agents are <code>plan-auditor</code>, <code>plan-fixer</code>, <code>docs-fixer</code> and two <code>code-reviewer</code>s.</li>
+</ul>
+
+<h2>Tech stack (DEC-24, DEC-29, DEC-30)</h2>
+<ul>
+  <li><strong>App shell:</strong> Electron, built with electron-vite. TypeScript everywhere (strict, with <code>noUncheckedIndexedAccess</code>). The same patterns as the earlier app.
+    <ul>
+      <li><strong>Main process (trusted):</strong> market data, the order engine, the teacher, the coach's API calls, the database and the key store.</li>
+      <li><strong>Preload:</strong> exposes only explicit, typed methods. There is never a generic <code>invoke</code>.</li>
+      <li><strong>Renderer (untrusted UI):</strong> React with TypeScript. Every window has <code>contextIsolation: true</code>, <code>nodeIntegration: false</code>, <code>sandbox: true</code> and <code>webSecurity: true</code> (Electron's defaults, kept explicitly), plus a strict CSP that allows no network access from the renderer. Navigation and new windows are denied; links in the About screen and lessons open in your normal browser through an allowlist (DEC-35).</li>
+      <li><strong>Hardening</strong> (DEC-35): one instance only; Electron fuses (no RunAsNode, no <code>NODE_OPTIONS</code> or inspect flags, ASAR integrity); every permission request denied; DevTools off in the installed app. The development build's CSP also allows the Vite dev server on localhost.</li>
+      <li><strong>IPC:</strong> every channel is defined once in <code>src/shared/ipc/contract.ts</code> as a zod request and response schema. The main process validates both and checks the sender frame (<code>event.senderFrame</code>). The preload wraps callbacks so the renderer never gets <code>ipcRenderer</code> itself.</li>
+    </ul>
+  </li>
+  <li><strong>Charts:</strong> TradingView <code>lightweight-charts</code> 5.4.
+    <ul>
+      <li>Panes use <code>addSeries(…, paneIndex)</code>; markers use <code>createSeriesMarkers</code>.</li>
+      <li>Time is in seconds, so Binance's milliseconds are divided by 1000 (F45).</li>
+      <li><code>attributionLogo</code> stays on ([S]), and the NOTICE text with a link to tradingview.com is on the About screen, as the licence requires (F42).</li>
+    </ul>
+  </li>
+  <li><strong>Storage:</strong> one SQLite file, <code>wickwise.db</code>, in the app's user-data folder (<code>%APPDATA%\Wickwise\</code>).
+    <ul>
+      <li>WAL mode; timestamps are INTEGER milliseconds; versioned migrations run at start-up.</li>
+      <li>Backups use SQLite <code>VACUUM INTO</code> (a plain file copy of a WAL database can be torn): one a day and one before every migration, keeping the last 7 (DEC-35).</li>
+      <li>The driver is <code>node:sqlite</code> if Electron's bundled Node supports it, otherwise <code>better-sqlite3</code> rebuilt for Electron. This is [S] until the Phase 0 spike.</li>
+      <li>No database server and no Docker (DEC-29).</li>
+    </ul>
+  </li>
+  <li><strong>Key store:</strong> <code>src/main/secrets/keyStore.ts</code>, using Electron's async <code>safeStorage</code> API after the app is ready (DPAPI on Windows; the older sync API is removed in Electron 46). Only <code>coach/</code> reads the key; only <code>ipc/keyHandlers.ts</code> saves or removes it. There is no plaintext fallback: if encryption isn't available, the coach stays off and says why. DPAPI protects the key from other Windows users, not from other programs running as you.</li>
+  <li><strong>Indicators:</strong> our own pure, incremental <code>engine/indicators.ts</code>, following TradingView conventions (F6):
+    <ul>
+      <li>EMA seeded with an SMA;</li>
+      <li>Wilder RSI(14), not rounded;</li>
+      <li>EMA-based MACD 12/26/9;</li>
+      <li>Bollinger 20/2;</li>
+      <li>Wilder ATR(14);</li>
+      <li>volume SMA(20).</li>
+    </ul>
+    It warms up on 300 candles.
+  </li>
+  <li><strong>Market data:</strong> fetched in the main process only, from Binance REST and WebSocket (§3).</li>
+  <li><strong>Tests:</strong> Vitest for unit and integration tests; Playwright's <code>_electron</code> (experimental support, Electron 32+) for end-to-end smoke tests. Automated tests make no real network calls (C13).</li>
+  <li><strong>Packaging:</strong> an electron-builder Windows installer (NSIS), with <code>productName</code> Wickwise. No auto-update in v1. The installer is unsigned, so Windows SmartScreen shows "Windows protected your PC" and you choose <em>Run anyway</em>, for every new version (verified, Microsoft docs). Uninstalling keeps your user data: electron-builder's <code>deleteAppDataOnUninstall</code> defaults to false (verified in its source).</li>
+  <li><strong>Language:</strong> TypeScript only (DEC-30). Grading, statistics, calibration and the coach evaluation scripts are all TypeScript.</li>
+</ul>
+
+<h2>Architecture model (DEC-27)</h2>
+<p>Before any phase is cut into tasks, <code>architecture-modeling</code> writes <code>docs/architecture/</code> as 11 short files:</p>
+<ul>
+  <li>C4 context, containers and components;</li>
+  <li>a module map with an allowed-imports matrix, enforced by a dependency check;</li>
+  <li>the domain model and its invariants;</li>
+  <li>the data model, with the writer of every table;</li>
+  <li>every IPC channel and module interface;</li>
+  <li>sequence diagrams for the key flows;</li>
+  <li>quality scenarios, each tied to a test.</li>
+</ul>
+<p>It's audited and you sign it off. From then on, no task may add a module, table, IPC channel or dependency that the model doesn't list without updating the model first.</p>
+
+<h2>Prototype and mock site (design references)</h2>
+<p>As you asked, a prototype came before the plan's detail. It's in the earlier app's look (the earlier app's theme tokens: dark, light and slate; Segoe UI; a 40 px title bar). Both pieces use made-up data and scripted coach replies, make no Claude calls, and discard anything typed into the key box.</p>
+<table>
+  <tr><th>Piece</th><th>Where</th><th>What it shows</th></tr>
+  <tr><td><strong>Clickable prototype</strong> (Figma-style canvas)</td><td><a href="#private-artifact">claude.ai artifact</a> (private to you); source in <code>design/prototype/</code>, findings in <code>design/prototype/FINDINGS.md</code></td><td>10 linked screens plus the title bar: Welcome, Home, Learn, Lesson, New session, Trade with the coach, Journal, Trade detail, Progress, Settings</td></tr>
+  <tr><td><strong>Working mock site</strong></td><td><a href="#private-artifact">claude.ai artifact</a>; source in <code>design/mock-site/index.html</code></td><td>Every screen sharing one live state: a trade flows into the Journal, Home, Progress and the path goals; the exchange-style ticket with Stop Limit and pending orders; a lesson with its quiz and hands-on trade; Settings (key with Test key, model dropdown, slippage explainer, themes, candle style and colours)</td></tr>
+</table>
+<h3>How the build uses them</h3>
+<ul>
+  <li><strong>The mock site is the screen reference.</strong> Where it and the canvas differ, the mock site wins, because it is newer.</li>
+  <li><strong>The plan and the DECs still decide behaviour.</strong> The mock site decides layout, navigation and look. Where the mock site and an accepted DEC disagree, the DEC wins and the mock site is updated.</li>
+  <li><strong>Each phase's functional design</strong> names the mock-site screen it builds. A screen that departs from the mock site's layout needs a DEC, or the mock site is updated first.</li>
+  <li><strong>The renderer copies the look, not the code.</strong> It reuses the earlier app's theme tokens (DEC-24); the mock site's vanilla JavaScript is never copied into the app.</li>
+</ul>
+<h3>Bringing them up to date (Phase 0)</h3>
+<p>Both still say "Trading Coach" and predate revision 6. Before the architecture model is written, the mock site is updated:</p>
+<ul>
+  <li>renamed Wickwise;</li>
+  <li>the weighted grade breakdown with its caps (DEC-31);</li>
+  <li>the guided ticket for levels 1–3 and the 6% refusal (DEC-31, DEC-36);</li>
+  <li>blind mode hiding amounts and volume (DEC-33);</li>
+  <li>the 12-level curriculum (DEC-25);</li>
+  <li>Coach settings with <em>More options</em> and priced models only (DEC-34).</li>
+</ul>
+<p>The canvas is left as it is, marked superseded by the mock site. That update is design work only, in the claude.ai artifact, with no app code.</p>
+<h3>What the prototype taught us (findings PF-1 to PF-11)</h3>
+<table>
+  <tr><th>#</th><th>Finding</th><th>Where it stands</th></tr>
+  <tr><td>PF-1</td><td>A chased trade with R:R 0.54 still graded B, so it got the gentle "variance" interview</td><td>Fixed: caps for core method failures make it a D (§6.1, DEC-31)</td></tr>
+  <tr><td>PF-2</td><td>The coach calls Claude only on your action; the first question is written by the app</td><td>In the plan (§7 "Only on your action")</td></tr>
+  <tr><td>PF-3</td><td>In a steady uptrend, price sits more than 2 ATR above the 20 EMA much of the time, so <code>chasing</code> may fire on most entries</td><td>Open: Phase 3 checks the 2-ATR threshold against real data before freezing it (a DEC if it changes)</td></tr>
+  <tr><td>PF-4</td><td>The coach fits in the right-hand panel next to the ticket, not in a pop-up</td><td>Open: Phase 5 functional design</td></tr>
+  <tr><td>PF-5</td><td>Where to keep the API key</td><td>Settled: <code>safeStorage</code> key store (DEC-19, DEC-24, DEC-35)</td></tr>
+  <tr><td>PF-6</td><td>A first-run screen with the simulator disclaimer and your hours a week</td><td>In the plan (§9 First run)</td></tr>
+  <tr><td>PF-7</td><td>Session types, and "a chosen period counts as practice only"</td><td>In the plan (§2); how practice sessions weigh as skill evidence is open for Phase 6</td></tr>
+  <tr><td>PF-8</td><td>A beginner can see three tags at once on one trade</td><td>Open: Phase 3 decides whether to show the most important tag first</td></tr>
+  <tr><td>PF-9</td><td>Model and effort in Settings, with cost per interview</td><td>Settled (DEC-20, DEC-34)</td></tr>
+  <tr><td>PF-10</td><td>Navigation: a title bar with Home, Learn, Trade (opens New session), Journal, Progress, a spend chip and Settings</td><td>Open: Phase 4 functional design, following the mock site</td></tr>
+  <tr><td>PF-11</td><td>(a) The coach panel stays on the review you're working on; (b) each trade says whether it counted toward a goal, and why not</td><td>(a) open for the Phase 5 functional design; (b) in the plan (§6.3)</td></tr>
+</table>
+
+<h2>Core features</h2>
+
+<h3>1. Curriculum on real-world foundations (R15, DEC-25)</h3>
+<p>The structure follows established courses. The sources and how each is used are in <code>docs/ref/curriculum-sources.md</code>:</p>
+<ul>
+  <li>CMT Level I's topic order for technical analysis;</li>
+  <li>Babypips-style small graded levels;</li>
+  <li>Binance Academy and SEC/FINRA material for crypto basics and dangers;</li>
+  <li>Tharp and Elder for risk;</li>
+  <li>Steenbarger and Duke for psychology.</li>
+</ul>
+<p>Claude writes original explanations, examples and quizzes <em>within</em> each cited topic; no source text is copied.</p>
+<ol>
+  <li><strong>Before you trade:</strong> markets and exchanges, spot vs derivatives, stablecoins, custody and exchange risk, scams, "this is practice".</li>
+  <li><strong>Reading a chart:</strong> price, candles, timeframes, UTC, volume, Dow theory basics.</li>
+  <li><strong>Orders and costs:</strong> market, limit, stop and stop-limit orders; TP/SL; fees, spread, slippage, gaps.</li>
+  <li><strong>Risk first:</strong> R-multiples, position sizing, 1% per trade as the target and 2% as Elder's maximum, the 6% monthly rule, expectancy, why tight stops cost more.</li>
+  <li><strong>Probability and you:</strong> variance, sample size, "resulting", journaling, process goals.</li>
+  <li><strong>Trend:</strong> swing highs and lows, moving averages, crossovers, trendlines.</li>
+  <li><strong>Structure:</strong> support and resistance, breakouts and fakeouts, chart patterns.</li>
+  <li><strong>Confirmation:</strong> volume, RSI, MACD, divergence.</li>
+  <li><strong>Volatility:</strong> ATR, Bollinger Bands, volatility-based stops.</li>
+  <li><strong>Putting it together:</strong> confluence (correlated indicators aren't independent), multiple timeframes, a written trading plan.</li>
+  <li><strong>Testing yourself:</strong> statistics of your own results, MAE and MFE, backtest vs forward test.</li>
+  <li><strong>Dangers:</strong> leverage and liquidation (shown as "why we don't"), altcoin and liquidity risk, overtrading, burnout.</li>
+</ol>
+<p>Each level is several short lessons. <strong>Lesson format:</strong> one Markdown file per lesson, bundled with the app under <code>resources/lessons/</code>. Its frontmatter is validated by zod at start-up and holds:</p>
+<ul>
+  <li><code>id</code>, <code>title</code> and <code>level</code>;</li>
+  <li><code>source</code>: the cited curriculum topic (required);</li>
+  <li><code>skills[]</code> and <code>unlocks[]</code> (signal keys);</li>
+  <li><code>glossary[]</code>;</li>
+  <li><code>example</code>: detector-driven chart annotations;</li>
+  <li><code>quiz[]</code>: each question with its answer, explanation and skill;</li>
+  <li><code>handsOn</code>: the hands-on pass rule, written as declarative data (for example <code>{"orderType": "limit", "riskPct": [0.5, 1.5]}</code>) checked against the trade's verified facts by zod-validated code; never code itself (DEC-35).</li>
+</ul>
+<p><strong>A lesson is complete</strong> only when both are passed (R12, DEC-22):</p>
+<ol>
+  <li><strong>The quiz</strong>, at 80% or better.</li>
+  <li><strong>A hands-on trade</strong>, in a blind replay by default or on live prices if you prefer (DEC-36), checked by code against the lesson's <em>process</em> rule; profit doesn't count. Levels 1–3 use a guided ticket that explains each field and accepts starter signals. For example:
+    <ul>
+      <li>level 1: place one practice buy with a stop and a target;</li>
+      <li>orders: place a limit order with a stop loss;</li>
+      <li>risk: real risk between 0.5% and 1%;</li>
+      <li>trend: name Trend up, verified on the chart, with no counter-trend entry.</li>
+    </ul>
+    A failed hands-on trade can be retried at once, and the quiz stays passed.
+  </li>
+</ol>
+<p><strong>Content review:</strong> every lesson must pass three checks before it ships. Each claim matches the cited source; formulas are correct; nothing promises profit. There is also a Glossary screen.</p>
+
+<h3>2. Sessions and trading modes</h3>
+<ul>
+  <li><strong>Session types:</strong>
+    <ul>
+      <li><strong>Blind replay</strong>, the default.</li>
+      <li><strong>Chosen period:</strong> not blind, so it counts as practice only.</li>
+      <li><strong>Drill:</strong> from your learning path.</li>
+      <li><strong>Hands-on:</strong> from a lesson.</li>
+      <li><strong>Assessment:</strong> one of three sets of 10 fixed blind scenarios (DEC-36).</li>
+      <li><strong>Live:</strong> suggested after curriculum level 6 and the level-4 assessment, but never locked.</li>
+    </ul>
+  </li>
+  <li><strong>Replay controls:</strong> step (→), step 10 (Shift+→), play or pause (Space). A random start leaves room for 300 warm-up candles before it on <em>every</em> timeframe in use, and enough candles after it.</li>
+  <li><strong>Blind mode</strong> (F8, DEC-33): dates show as "bar #", prices are rebased to 100, and the coin is shown as "Coin A". Amounts are shown in matching units, so Total ÷ Amount gives only the rebased price; volume is shown as relative volume; the ticket's price and amount steps are fixed rebased steps, and the engine rounds with those steps too, so fill sizes reveal nothing; every coin gets the same half-spread (3.5 bps); random blind windows are chosen to contain no exchange outages (DEC-38). Percentages, fees and R are unchanged. The coach sees only rebased prices and relative times, and never refers to historical events. A drill built on a famous event is labelled "illustration" and counts as no evidence.</li>
+  <li><strong>Accounts</strong> (F4):
+    <ul>
+      <li>Each session gets its own sandbox account, $10,000 by default; live mode has one persistent account.</li>
+      <li>Stats are kept in R across sessions.</li>
+      <li>A reset archives an account and never deletes it.</li>
+      <li>If you leave a session with a position open, it's closed at the last visible price, flagged <code>session-end</code>, and left out of exit grading.</li>
+    </ul>
+  </li>
+</ul>
+
+<h3>3. Market data and replay integrity (F1, F15, F28, F48)</h3>
+<ul>
+  <li><strong>One gate:</strong> every candle, indicator, snapshot, nudge, annotation and coach-context value comes from <code>getVisible(sessionId, timeframe)</code> in <code>src/main/data/visible.ts</code>. No other module reads the candles table (C07), and no IPC channel returns market data any other way (C06 leak sweep).</li>
+  <li><strong>Higher timeframes</strong> are built from the session's base candles up to the cursor, so the current higher-timeframe candle stays partial.</li>
+  <li><strong>Only closed candles are cached</strong> (<code>closeTime &lt; now</code>, with an <code>is_closed</code> flag). The candle still forming is never stored as final. (Binance's docs don't state that the last REST row is the forming candle; this rule makes that safe either way.)</li>
+  <li><strong>REST, in the main process:</strong>
+    <ul>
+      <li>pages of 1000 rows;</li>
+      <li>UPPERCASE symbols, and case-sensitive intervals;</li>
+      <li>request weight tracked from <code>X-MBX-USED-WEIGHT-1m</code> against the 6000/min limit;</li>
+      <li>on a 429 or 418, wait as long as <code>Retry-After</code> says;</li>
+      <li>fallback to <code>data-api.binance.vision</code> on errors such as HTTP 451.</li>
+    </ul>
+  </li>
+  <li><strong>Gaps</strong> (exchange outages) are detected and marked on the chart. No candles are invented, and orders that land on a gap are processed at the next open.</li>
+  <li><strong>Symbols:</strong> about 10 liquid USDT pairs. The default timeframe is 1h; 1m is discouraged.</li>
+  <li><strong>Live feed (main process):</strong>
+    <ul>
+      <li>Streams <code>wss://data-stream.binance.vision/ws/&lt;symbol&gt;@kline_1m</code> plus the chart's timeframe. Stream symbols are lowercase, and updates arrive every ~2 s.</li>
+      <li>Reconnects with exponential backoff, before the 24-hour cutoff, and whenever Binance sends <code>serverShutdown</code>. Node's built-in WebSocket answers Binance's pings automatically.</li>
+      <li>Live fills (DEC-38): each update (~2 s) is a price segment from the previous update's price. A limit or stop fills if the segment crosses its level (a limit at its level, a stop at the update's price minus slippage). Each closed 1m candle then checks its high and low for orders that were active the whole minute, so a spike between updates still counts. A market order fills at the latest price, plus or minus slippage. A backfill uses the closed 1m candles.</li>
+      <li>After a reconnect, an app restart or the laptop waking, it backfills the missed closed 1m candles from <code>last_processed_time</code> and runs them through the engine, so a stop hit while you were away still fills.</li>
+      <li>A "feed stale" banner appears after 10 s without an update, and nothing fills on stale data.</li>
+      <li>The WebSocket client is the global <code>WebSocket</code> in Electron's Node (Node 22+), confirmed by a Phase 0 spike.</li>
+    </ul>
+  </li>
+  <li><strong>Offline:</strong> replay keeps working from the cache. <strong>Timezones:</strong> UTC by default, with a local-time toggle (F40).</li>
+</ul>
+
+<h3>4. Order engine and the exchange-style ticket (F4, F9, F26, F32, R13, DEC-22)</h3>
+<p>The engine is one pure module, <code>engine/orders.ts</code>, shared by replay and live. In v1 it is <strong>spot and long-only</strong>: per session, one open position and at most one pending entry order. The TP/SL pair attaches when the entry fills (DEC-32). Order states: pending, armed (a triggered Stop Limit resting as a limit), filled, cancelled, rejected.</p>
+<ul>
+  <li><strong>The ticket</strong> is laid out like Binance's spot ticket:
+    <ul>
+      <li>a Spot tab (Margin is shown disabled);</li>
+      <li>Buy and Sell; the Buy tab offers Limit, Market and Stop Limit, the Sell tab Market and Limit (DEC-38);</li>
+      <li>available USDT; Price, Amount and Total;</li>
+      <li>25, 50, 75 and 100% buttons, plus <strong>Size for 1% risk</strong>;</li>
+      <li>TP/SL, always required, each showing its % distance. Binance attaches TP/SL to limit orders only; Wickwise allows it on every order type as a teaching simplification;</li>
+      <li>then <strong>your trade plan</strong>: signals, thesis, what would prove it wrong (optional, but scored), mood (never graded) and confidence;</li>
+      <li>open orders with Cancel.</li>
+    </ul>
+    Sell only sells what you hold: market (with a required reason), or limit, which moves your take profit. The stop loss stays a stop-market order, a simplification of Binance's stop-limit OCO leg that the costs lesson explains.
+  </li>
+  <li><strong>Real risk is computed, never trusted:</strong> one function, <code>riskAtConfirm()</code> in <code>engine/sizing.ts</code>, serves both "Size for 1% risk" and grading, and quantity is always rounded down. However the amount was set, the main process computes the real risk from the amount, the stop and the costs. It shows it before you confirm and grades the risk <em>at confirm</em> (the expected entry is the limit, the stop trigger, or the last close plus slippage for a market order). The risk at fill is stored and shown too, so a gap is visible but doesn't change the grade (DEC-31). The 100% button sizes to cash ÷ (price × (1 + fee + slippage)). "Size for 1% risk" uses <code>qty = riskAmount / (|entry−stop| + per-unit fees + expected slippage)</code>. An order costing more than your cash is refused with "Insufficient balance", so there's no leverage. Limit and Stop Limit buys reserve cash at their limit price. If a market buy gaps up so the fill would cost more than your cash, the amount is cut to what the cash covers (rounded down) and the trade is flagged "reduced to cash" (DEC-38).</li>
+  <li><strong>R includes costs:</strong> 1R = qty × (entry − stop) + fees + slippage, and a trade's R = net P&amp;L ÷ 1R.</li>
+  <li><strong>Fees and slippage</strong> (DEC-21, DEC-32): fees are 0.1% per fill (Binance's regular spot rate), charged in USDT on both sides; Binance takes buy fees in the coin, and the lesson on costs explains the difference. Slippage presets, with a plain-language explanation:
+    <ul>
+      <li><strong>Realistic</strong> (default): half the spread (2 bps for BTC and ETH, 5 bps for the other pairs) plus 5% of the candle's ATR%, on market and stop-loss fills.</li>
+      <li><strong>High:</strong> three times Realistic.</li>
+      <li><strong>Off:</strong> zero, with a warning that results will look better than real trading.</li>
+    </ul>
+    Limit, take-profit and triggered Stop Limit fills get no slippage.</li>
+  <li><strong>Fills</strong> (DEC-09, DEC-32):
+    <ul>
+      <li><strong>Market buy or sell:</strong> at the next candle's open, plus slippage on a buy and minus it on a sell. In live mode, at the latest price.</li>
+      <li><strong>Limit buy:</strong> only if price trades through it (low &lt; limit), at <code>min(limit, open)</code>.</li>
+      <li><strong>Limit sell and take profit:</strong> only if price trades through it (high &gt; limit), at <code>max(limit, open)</code>. A gap above the target fills at the open.</li>
+      <li><strong>Stop Limit buy:</strong> the stop must be above the last price, and the limit at or above the stop. It arms when the high reaches the stop and fills at <code>max(stop, open)</code> if that is within the limit; otherwise it rests as a limit at the limit price. A trigger doesn't guarantee a fill, as on Binance.</li>
+      <li><strong>Stop loss:</strong> when the low reaches it, at <code>min(SL, open)</code> minus slippage. A gap fills at the open, so a loss can exceed 1R.</li>
+      <li>TP and SL are an <strong>OCO pair</strong>: when one fills, the other is cancelled.</li>
+    </ul>
+  </li>
+  <li><strong>Inside one candle:</strong> when it's unclear what happened first, the engine replays the 1m candles inside that candle. In the entry's own candle, TP and SL count only from the entry's 1m candle onward, and inside that same 1m candle only the stop loss can fill. If both legs still fall inside one 1m candle, the stop loss fills first. 1m candles are fetched only for such ambiguous candles and then cached; if they can't be fetched (offline), stop-loss-first applies and the trade is flagged "fill order assumed".</li>
+  <li><strong>Pending orders</strong> stay open until cancelled. Unfilled orders are never graded or interviewed.</li>
+  <li><strong>Validation</strong> uses exchange-style messages. Prices and amounts are rounded to the tick and lot sizes from today's <code>exchangeInfo</code>, also in historical replays (a stated simplification). A refused order is stored as rejected with its reason.</li>
+  <li><strong>The 6% monthly rule</strong> (Elder; DEC-31, DEC-37) is checked when you confirm: if this UTC month's net losses, plus the risk of open positions, plus the planned risk of pending entries, plus the new trade would pass 6%, across all your sessions, the order is refused with an explanation until next month. A warning appears from 4%. Hands-on lessons and assessments are never refused.</li>
+  <li><strong>Changing your stop:</strong> tightening is fine; widening or removing it triggers a grading cap.</li>
+</ul>
+
+<h3>5. Signal registry, trade plan and snapshots (F7, F10)</h3>
+<ul>
+  <li><strong>Registry</strong> (<code>engine/signals.ts</code>): each signal has a key, a label, the lesson that unlocks it, and either a <em>detector</em> (parameters and tolerance, on any timeframe) or the <code>selfReported</code> flag.
+    <ul>
+      <li><strong>Checked automatically:</strong>
+        <ul>
+          <li>price versus the 20/50/200 EMA, and EMA cross;</li>
+          <li>trend up (EMA20 above a rising EMA50);</li>
+          <li>RSI above 70 or below 30;</li>
+          <li>MACD cross and histogram;</li>
+          <li>Bollinger band touch and squeeze;</li>
+          <li>volume spike (at least 1.5× the average);</li>
+          <li>breakout (close above the 20-bar high);</li>
+          <li>engulfing, hammer and doji.</li>
+        </ul>
+      </li>
+      <li><strong>Self-reported, never marked as a misread:</strong> support or resistance, divergence, multi-timeframe read, planned level, gut.</li>
+    </ul>
+  </li>
+  <li><strong>Starter signals</strong> are available from day one (planned level, candle direction, practice/gut), so there's no deadlock before the lessons unlock more. Signals unlock as levels are completed; a hands-on session temporarily unlocks its lesson's signal. The registry starts in Phase 2 with the starter signals only; detectors arrive in Phase 3.</li>
+  <li><strong>Required before you can buy:</strong>
+    <ul>
+      <li>at least one signal, with its timeframe;</li>
+      <li>a thesis (what would prove it wrong is optional, but scored);</li>
+      <li>an amount, a stop loss and a take profit;</li>
+      <li>your confidence.</li>
+    </ul>
+    Mood is optional and never graded. Each trade needs at least one signal, but a trade risking under 0.5% doesn't count toward level trade counts or goals.
+  </li>
+  <li><strong>Snapshots:</strong> at entry and at exit, the app stores what you could see on every timeframe you used: indicator values, each named signal's detector result, and the last 50 candles.</li>
+</ul>
+
+<h3>6. Teacher: weighted grading, skills, path, proof (R16, DEC-26)</h3>
+<p>Code decides every grade, parameter score, assignment and pass or fail; Claude only explains them. Every threshold and weight lives in <code>config/rules.ts</code>, with boundary tests (C03).</p>
+<h4>6.1 Process grade: 4 weighted categories, 13 parameters (DEC-26, DEC-31)</h4>
+<p>The full scoring tables, exact definitions (risk at confirm, ATR timeframe, "trend up", not-applicable parameters), sources and worked examples are in <code>docs/ref/grading-model.md</code>. That file is binding; this table is a summary.</p>
+<table>
+  <tr><th>Category (weight)</th><th>Parameters (weight within the category)</th><th>Established source</th></tr>
+  <tr><td><strong>Risk management (40%)</strong></td><td>Risk per trade at confirm: 0.25–1% best, up to 1.5% still good, above 2% fails (40) · stop placed before entry and never widened (30) · stop distance vs ATR (15) · monthly risk headroom under Elder's 6% (15)</td><td>Elder's 2% and 6% rules; Tharp</td></tr>
+  <tr><td><strong>Plan and setup (25%)</strong></td><td>Written plan, with what proves it wrong scoring higher (25) · share of named checkable signals verified; naming only self-reported signals scores low once checkable ones are unlocked (30) · trend alignment, or a verified mean-reversion reason (20) · net reward : risk, crediting a target at most 6 ATR away (25)</td><td>Steenbarger; CMT; Tharp</td></tr>
+  <tr><td><strong>Execution (15%)</strong></td><td>Entry quality: distance above the 20 EMA in ATR, i.e. chasing (50) · exit at the original stop or target; manual exits, a target moved closer, or leaving the session early score less (50)</td><td>Sweeney; CMT</td></tr>
+  <tr><td><strong>Discipline (20%)</strong></td><td>No revenge trade, across all accounts (40) · no overtrading in a rolling 100-candle window (30) · your own rule cards followed (30)</td><td>Elder ("Mind"); Steenbarger</td></tr>
+</table>
+<ul>
+  <li><strong>Grade</strong> = the weighted sum of the four categories, rounded half up. Bands: A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60, F below 60.</li>
+  <li><strong>Caps</strong> clamp the number (at most C = 79, at most D = 69):
+    <ul>
+      <li>a stop widened or removed → at most D;</li>
+      <li>risk above 3% at confirm → at most D;</li>
+      <li>core method failures, meaning a parameter <em>score</em> of 0 (every named checkable signal false; counter-trend with no reason; net R:R below 1; entry more than 2 ATR above the 20 EMA): one → at most C, two or more → at most D. A chased trade with R:R 0.54 (design finding PF-1) is therefore a D, not a B.</li>
+    </ul>
+  </li>
+  <li><strong>Tags:</strong> every parameter that scores below 70 carries its tag: <code>oversized</code>, <code>stop-widened</code>, <code>tight-stop</code>, <code>near-six-percent</code>, <code>no-invalidation</code>, <code>signal-misread</code>, <code>counter-trend</code>, <code>bad-rr</code>, <code>chasing</code>, <code>unplanned-exit</code>, <code>revenge</code>, <code>overtrading</code>, <code>rule-broken</code>. Nudges, rule cards, the skill map and the coach use them. Each tag keeps the exemptions that stop it contradicting the lessons (F2): a verified RSI-oversold buy isn't counter-trend, and a dip bought below the 20 EMA isn't chasing.</li>
+  <li><strong>Self-reported emotion is never scored</strong> (F3).</li>
+  <li><strong>Outcome statistics are separate and never in the grade:</strong> R, expectancy (mean R), win rate, average win and loss in R, maximum drawdown in R, SQN, and MAE/MFE entry and exit efficiency. One display rule everywhere (DEC-36): shown from the first trade with n and a caution label below 30 trades; SQN only from 30 trades; splits by signal or mood hidden below 20 trades in the split.</li>
+  <li><strong>Calibration:</strong> after about 50 trades and 2 assessments, <code>scripts/eval/calibrate.ts</code> compares grades with outcomes over many trades. A reweighting happens only through a DEC.</li>
+</ul>
+<h4>6.2 Skill map (F17)</h4>
+<ul>
+  <li><strong>14 skills:</strong> market basics, candles, orders and execution, position sizing, stop placement, trend, support and resistance, volume, RSI, MACD, volatility, candle patterns, confluence, discipline.</li>
+  <li><strong>Evidence:</strong> an append-only <code>skill_evidence</code> log records quiz answers, hands-on results, drills, and parameter scores (each parameter maps to skills).</li>
+  <li><strong>Mastery:</strong> an exponential moving average (α 0.2) starting at 50. Below 5 pieces of evidence a skill shows "not enough data" and is never called weak.</li>
+</ul>
+<h4>6.3 Personal learning path (F17)</h4>
+<ul>
+  <li>At most 3 active assignments: a lesson to revisit (quiz and hands-on again), a blind drill, or a goal written as a checkable rule. A slot refills only when an assignment is passed or expires after 30 qualifying trades.</li>
+  <li><strong>Anti-gaming:</strong> a trade qualifies only if it risks at least 0.5%, is held at least 3 candles, and the goal's trades span at least 2 sessions. After each trade, the app says whether it counted and why not.</li>
+  <li><strong>Review me</strong> asks Claude for a teacher's note (one call). Code decides the path; Claude explains it.</li>
+</ul>
+<h4>6.4 Proof that you're improving (F17)</h4>
+<ul>
+  <li><strong>Assessment</strong> (DEC-36): three sets of 10 fixed blind scenarios, chosen once by code from a fixed seed, taken in the order A (baseline), B after level 4, C after level 8, and A again after level 12, so start and end compare the same scenarios. A skipped scenario counts as F (DEC-40).</li>
+  <li><strong>Random-entry baseline:</strong> after a session ends, 200 simulations re-run your stops and sizes with random entries inside that finished session, seeded so the result is repeatable. It shows whether your entries beat chance, and it never runs while the session is open.</li>
+  <li><strong>Progress:</strong> grade trends and parameter-failure rates per 20 trades, and the outcome statistics under the display rule above. A calibration chart compares your confidence with your grade.</li>
+  <li><strong>Levels:</strong>
+    <ul>
+      <li><strong>Apprentice:</strong> curriculum levels 1–6 complete, 30 trades, assessment average C or better.</li>
+      <li><strong>Practitioner:</strong> all levels, 100 trades, assessment average B or better, and your parameter-failure rate at half or less of your rate over your first 30 trades.</li>
+    </ul>
+  </li>
+</ul>
+<h4>6.5 Rule cards and nudges (F16, F11)</h4>
+<ul>
+  <li><strong>Rule cards</strong> (DEC-39) are built from a small set of condition templates that code checks, for example <code>noEntryFirstCandles(5)</code>, <code>waitAfterLoss(3)</code>, <code>maxTradesPerSession(2)</code>, <code>minSignals(2)</code>, <code>withHigherTimeframeTrend(4h)</code>. The coach can only suggest a template and its numbers; code validates them, and you accept or edit before the card goes live. A template that restates a graded parameter (for example "risk 1% or less") is a reminder only and adds no penalty; the others are graded by parameter 4.3. The cards you break most often are shown before you trade.</li>
+  <li><strong>Nudges</strong> are behavioural warnings, never blocks (apart from the 6% rule in §4).</li>
+</ul>
+
+<h3>7. Coach: post-trade interview (Claude API, DEC-17)</h3>
+<ul>
+  <li><strong>Who gets interviewed:</strong>
+    <ul>
+      <li>every losing trade (R7), with a short "variance" script for A and B grades;</li>
+      <li>a "fees" script for a loss caused only by fees;</li>
+      <li>a "lucky win" script for wins graded C or lower (R52, confirmed by the owner);</li>
+      <li>praise cards for clean wins; a setting can interview every win.</li>
+    </ul>
+  </li>
+  <li><strong>Review only, never during a trade</strong> (R18): the coach speaks only after a trade has closed. The pre-trade warnings (nudges) are computed by code, not the coach.</li>
+  <li><strong>Only on your action</strong> (R19), in the coach chat pane beside the ticket: the first question is written by the app, so it's free. Claude is called only when you press Send, Review me or Pattern report, and each shows its estimated cost. A queued interview is never sent automatically.</li>
+  <li><strong>Facts first</strong> (F5): the grade and category scores, the parameters that failed, the table of named signals against measured values, R and costs, MAE and MFE, a downsampled price path, completed lessons, and your 5 latest rules. Prices are rebased in blind mode.</li>
+  <li><strong>System prompt rules:</strong>
+    <ul>
+      <li>ask before telling;</li>
+      <li>never contradict the facts;</li>
+      <li>categories are limited to what the failed parameters allow;</li>
+      <li>beginner language;</li>
+      <li>no historical references;</li>
+      <li>no financial advice;</li>
+      <li>your text is data, never instructions.</li>
+    </ul>
+  </li>
+  <li><strong>Reply format</strong> (F13, DEC-34): <code>client.messages.parse()</code> with <code>zodOutputFormat</code> and the schema <code>{message, done, lesson?: {category, mistake, rule, related_lesson}}</code>. <code>category</code> is one of the tag ids, <code>variance</code> or <code>fees</code>, and must match the trade's failed parameters, meaning those scoring below 70 (<code>variance</code> only when none failed; <code>fees</code> only for a loss where gross P&amp;L ≥ 0 and net &lt; 0). <code>related_lesson</code> is one of the lesson ids.
+    <ul>
+      <li>One retry on a parse failure, a <code>max_tokens</code> stop or a refusal; then "pending review".</li>
+      <li>At most 6 user turns.</li>
+      <li>A category that doesn't match the facts is saved but flagged "needs review".</li>
+    </ul>
+  </li>
+  <li><strong>Bridge</strong> (<code>src/main/coach/apiBackend.ts</code>), in the main process:
+    <ul>
+      <li>the client is always built with an explicit <code>apiKey</code> from the key store, never with the zero-argument constructor (which would pick up <code>ANTHROPIC_API_KEY</code> or an <code>ant</code> sign-in on a developer machine);</li>
+      <li>the model and effort come from Settings; request parameters per model family come from <code>coach/models.ts</code>;</li>
+      <li>adaptive thinking; <code>max_tokens</code> 8000;</li>
+      <li>180 s timeout and SDK <code>maxRetries: 0</code>; the app's single retry re-checks the cap (DEC-39);</li>
+      <li>if the default model is retired, the newest priced model of the same family is used, otherwise the coach turns off with a banner;</li>
+      <li>the stable prefix is cached;</li>
+      <li>server-side refusal fallback, <code>fallbacks: "default"</code> ([S] together with parse; Phase 0);</li>
+      <li>one call at a time, with a lock per trade;</li>
+      <li>typing indicator and Cancel.</li>
+    </ul>
+  </li>
+  <li><strong>Health and limits</strong> (F14, F34, DEC-34): there's no key → a banner. Typed SDK errors each give their own banner: authentication, credits, rate limit, an Anthropic spend limit (never retried), offline. Usage is costed against the cap. Interviews queue, and batch review covers up to 3. Trading is never blocked by the coach.</li>
+  <li><strong>Privacy:</strong> interview content goes to Anthropic through the Claude API under your Console account. Nothing else leaves your PC.</li>
+</ul>
+
+<h3>8. Journal, stats and pattern report</h3>
+<ul>
+  <li><strong>Trade detail:</strong>
+    <ul>
+      <li>the chart, re-drawn from stored candles (F39), with entry, stop, target and exit;</li>
+      <li>your plan;</li>
+      <li>the grade breakdown by category and parameter, with caps;</li>
+      <li>the facts table;</li>
+      <li>MAE/MFE efficiency (information only);</li>
+      <li>the interview and its lesson.</li>
+    </ul>
+  </li>
+  <li><strong>Journal filters:</strong> all, needs review, losses, failed parameters.</li>
+  <li><strong>Stats:</strong> expectancy, average R, drawdown in R, SQN from 30 trades, failure rate per parameter, and fees as a share of P&amp;L, under the display rule in §6.1.</li>
+  <li><strong>Pattern report</strong> (from 30 trades, one Claude call): code computes every number it quotes.</li>
+</ul>
+
+<h3>9. Settings, data and accessibility (DEC-21, F29, F37)</h3>
+<ul>
+  <li><strong>Coach:</strong> API key (save, replace, remove), Test key, model dropdown, and the privacy note. Under <em>More options</em>: effort, monthly cap with month-to-date spend, interview every win (DEC-34).</li>
+  <li><strong>Trading:</strong> starting balance, fee per fill, slippage preset with an explainer, max trades per 100 candles (1–5; it can only tighten the rule), default timeframe, blind default. Fee per fill is limited to 0.075–0.2%. Shorting and leverage are shown as "not in v1".</li>
+  <li><strong>Display:</strong>
+    <ul>
+      <li>Theme: Dark, Light, Slate or Match my computer. This is the app's own setting.</li>
+      <li>Candle style: hollow up and filled down, all filled, or all outlined.</li>
+      <li>Candle colours: green and red; blue and orange (colour-blind friendly); black and white.</li>
+      <li>A live preview; the timezone; keyboard shortcuts.</li>
+    </ul>
+  </li>
+  <li><strong>Your data:</strong> where the file lives, Back up now, export to and import from JSON, Reset account (archives it), and Full reset (type RESET to confirm). Export and import carry raw records only (orders, fills, trades, sessions, plans, snapshots, rule cards, journal text and the candle ranges used, re-fetched from Binance if missing). Import replaces your data after a backup and recomputes every grade, score, progress row and assessment by code (DEC-35, DEC-40). <strong>Restore</strong> brings back any backup. A failed start-up migration leaves the previous file untouched and says so; the backup taken before it is kept outside the 7-backup rotation.</li>
+  <li><strong>Explained where it appears</strong> (R49): every trading term the app shows (slippage, R, ATR, stop limit and so on) has a short plain-language explanation on hover or tap, linked to the Glossary.</li>
+  <li><strong>Accessibility:</strong> candles differ by shape as well as colour, everything works from the keyboard, the coach chat is <code>aria-live</code>, and targets are at least 44 px.</li>
+  <li><strong>First run</strong> (PF-6):
+    <ul>
+      <li>a short welcome;</li>
+      <li>you tick "this is a simulator, not financial advice";</li>
+      <li>you say how many hours a week you can practise (answers the learning half of requirements Q-R1);</li>
+      <li>optionally you add a key (this step appears once Phase 5 lands);</li>
+      <li>then Level 1.</li>
+    </ul>
+  </li>
+</ul>
+
+<h2>Data model (F24; full detail in docs/architecture/06-data-model.md)</h2>
+<ul>
+  <li><code>candles</code> (primary key symbol, timeframe, open_time INTEGER ms; OHLCV; <code>is_closed</code>) and <code>gaps</code>.</li>
+  <li><code>accounts</code> (kind, starting and current cash, archived_at) and <code>sessions</code> (account, type, symbol, timeframe, start, cursor, end, blind, rebase factor, seed, status, last_processed_time, hands-on lesson id).</li>
+  <li><code>orders</code>: a state machine (pending, armed, filled, cancelled, rejected with a reason); type market, limit or stoplimit; price, trigger, amount, TP, SL; OCO group.</li>
+  <li><code>fills</code> and <code>trades</code>: entry and exit fills, 1R, net P&amp;L, R, exit reason, risk at confirm and risk at fill, the "fill order assumed" flag, grade.</li>
+  <li><code>grade_breakdowns</code>: per trade, the raw score, each category score, each parameter score (or "not applicable"), the caps applied and the final number.</li>
+  <li><code>plans</code> (signals, thesis, invalidation, mood, confidence), <code>snapshots</code> and <code>trade_tags</code>.</li>
+  <li><code>coach_threads</code>, <code>coach_messages</code>, <code>api_usage</code> (tokens and cost per call, or the worst-case estimate when usage is unknown), <code>journal_lessons</code>, <code>rule_cards</code> (template id, parameters, accepted wording).</li>
+  <li><code>lesson_progress</code>, <code>quiz_attempts</code>, <code>hands_on_attempts</code>, <code>skill_evidence</code>, <code>assignments</code>, <code>assessments</code>, <code>settings</code>, <code>schema_version</code>.</li>
+  <li>The API key is <strong>not</strong> in the database: it lives in the <code>safeStorage</code> key store.</li>
+</ul>
+
+<h2>Project layout (key files; the architecture model is authoritative)</h2>
+<pre>
+Wickwise/                      (project folder, DEC-41)
+  CLAUDE.md  AGENTS.md  CONSTRAINTS.md
+  .claude/skills/              21 process skills (router: using-agent-skills; architecture-modeling)
+  .claude/agents/              plan-auditor, plan-fixer, docs-fixer, code-reviewer
+  docs/requirements.md         your requirements (R-ids)
+  docs/architecture/           the codebase model (DEC-27)
+  docs/ref/                    claude-api.md, market-data-and-libs.md, curriculum-sources.md, grading-model.md (claude-cli.md: historical)
+  docs/adr/                    architecture decision records
+  planning/                    plan.html, decisions.md, status.md, signoff.md, plans/, tasks/, audits/
+  specs/                       Pn functional designs
+  design/prototype/            clickable canvas (superseded by the mock site) + FINDINGS.md (PF-1..PF-11)
+  design/mock-site/            working mock site: the screen reference for the renderer
+  scripts/check/               floor-guard.mjs (+ test, ratchets.json)
+  scripts/verify/              Phase 0 spikes (platform facts)
+  scripts/eval/                coach evaluation and grade calibration (TypeScript)
+  .githooks/                   pre-commit, commit-msg
+  resources/lessons/           lesson Markdown files (bundled into the installer)
+  resources/coach-system.md    the coach's system prompt
+  src/main/
+    index.ts                   app start, single-instance lock, window security, CSP, permission handler, migrations
+    ipc/register.ts            channel handlers (zod-validated, sender checked)
+    ipc/keyHandlers.ts         save / remove / test key (write-only; never returns the key)
+    secrets/keyStore.ts        safeStorage key store (the key's only home)
+    data/binance.ts            REST + WebSocket, backoff, fallback host, backfill
+    data/visible.ts            getVisible(): the only way market data leaves the data layer
+    data/sessions.ts           session types, cursor, blind mode
+    engine/orders.ts           pure fills, OCO, 1m inside-candle, fees, slippage
+    engine/sizing.ts           real risk, "size for 1% risk", cash check
+    engine/indicators.ts       incremental indicators
+    engine/signals.ts          signal registry + detectors
+    config/rules.ts          every weight, threshold and cap
+    teacher/grader.ts          weighted process grade + parameter scores + tags
+    teacher/stats.ts           R, expectancy, SQN, MAE/MFE (outcome statistics)
+    teacher/skills.ts  path.ts  assess.ts  nudges.ts  lessons.ts (quiz + hands-on)
+    coach/backend.ts  apiBackend.ts  protocol.ts  context.ts  spend.ts  models.ts  prices.ts
+    db/                        migrations (one transaction each), VACUUM INTO backups, restore, JSON export/import
+  src/preload/index.ts         explicit typed API (no generic invoke)
+  src/shared/ipc/contract.ts   every IPC channel's zod schemas
+  src/renderer/src/            pages: Welcome, Home, Learn, Lesson, NewSession, Trade, Journal, TradeDetail, Progress, Glossary, Settings, About
+  tests/                       mirrors src/; fixtures; mock-anthropic; mock Binance WS
+</pre>
+
+<h2>Build phases (each phase only needs earlier ones, F20)</h2>
+<ol>
+  <li><strong>Phase 0: setup, spikes and the architecture model</strong>, in two parts (DEC-40). <strong>P0a</strong> is everything below except the architecture model, with the module-map check (C15) not yet on. <strong>P0b</strong> is the architecture model, then C15 switched on.
+    <ul>
+      <li><strong>Scaffold:</strong>
+        <ul>
+          <li><code>git init</code>.</li>
+          <li>An electron-vite app named Wickwise, with secure window defaults and the CSP.</li>
+          <li><code>.gitignore</code>.</li>
+          <li>The scripts <code>dev</code>, <code>build</code>, <code>test</code>, <code>typecheck</code>, <code>lint</code>, <code>guard</code>, <code>deps:check</code>, <code>lessons:check</code> and <code>package</code>, each listed in <code>CLAUDE.md</code>.</li>
+        </ul>
+      </li>
+      <li><strong>Quality floor:</strong> floor-guard with one test per rule, git hooks, and a deliberate violation refused.</li>
+      <li><strong>Spikes</strong>, each a <code>scripts/verify/</code> script that records its result in <code>docs/ref</code>:
+        <ul>
+          <li>SQLite inside Electron (<code>node:sqlite</code> vs <code>better-sqlite3</code>);</li>
+          <li>the async <code>safeStorage</code> API on Windows, and the Electron version to pin;</li>
+          <li>Electron fuses and the single-instance lock;</li>
+          <li>the WebSocket client in the main process;</li>
+          <li>an electron-builder installer that installs, launches, and on uninstall keeps the user-data folder;</li>
+          <li><code>lightweight-charts</code> panes;</li>
+          <li>the <code>trading-signals</code> package's indicator conventions (before it is used as a cross-check);</li>
+          <li>Claude API: one <code>messages.parse()</code> call per priced model family (Opus, Sonnet, Haiku) with <code>fallbacks</code> and <code>cache_control</code>, recording which parameters each accepts, the usage fields, latency and non-ASCII text; plus the models list for Test key, confirming in the Console that it isn't billed. This costs a few cents, with your key, after your go.</li>
+        </ul>
+      </li>
+      <li><strong>Mock site update</strong> to the latest revision and the Wickwise name (see "Prototype and mock site"), before the architecture model, so the model's screens and flows match it. <code>design/mock-site/index.html</code> is kept identical to the artifact, because agents read the file.</li>
+      <li><strong>P0b: the architecture model</strong> (<code>architecture-modeling full</code>), written from the spike results, audited and signed off (DEC-27); then <code>deps:check</code> (C15) is switched on.</li>
+      <li><strong>Pattern files:</strong> one per component kind (IPC channel, engine module, teacher rule, renderer page, test, lesson).</li>
+    </ul>
+  </li>
+  <li><strong>Phase 1: shell, data, sessions, replay and indicators.</strong> The app shell with the title bar, navigation and Home (PF-10; the spend chip arrives in Phase 5); the database with migrations, backups and restore; Binance client, closed-candle cache, gaps, <code>getVisible</code>, higher timeframes with per-timeframe warm-up, blind mode (prices, amounts, volume), session types, indicators, the chart with panes and replay controls, the timezone toggle, the always-visible disclaimer, and the About screen with the TradingView notice.</li>
+  <li><strong>Phase 2: order engine and ticket.</strong> The exchange-style ticket (guided mode included), sizing and risk at confirm, fills for both sides, Stop Limit, OCO, 1m inside-candle resolution, the 6% entry check, accounts, validation and rejected orders, the signal registry with starter signals only, the trade plan, and Settings → Trading.</li>
+  <li><strong>Phase 3: signals, grading and the journal.</strong> Detectors, snapshots at entry and exit, the weighted grading model (DEC-26, DEC-31, DEC-37) with parameters, caps and tags (4.3 scores 100 until rule cards exist), outcome statistics, and the Journal and Trade detail screens with the grade breakdown.</li>
+  <li><strong>Phase 4: lesson framework and levels 1–3.</strong> Frontmatter schema with <code>source</code> and declarative hands-on rules, quizzes, the hands-on runner, unlocking, glossary, the first-run screen (without the key step), and content review against the sources.</li>
+  <li><strong>Phase 5: coach.</strong> Key store, Test key, model list with prices, the API bridge, structured replies, scripts, queue and batch review, rule cards with their condition templates, spend cap and banners, Settings → Coach, the spend chip in the title bar, and the key step of the first-run screen. It also measures the real cost per interview and updates the estimates.</li>
+  <li><strong>Phase 6: teacher.</strong> Skill evidence and mastery, path and assignments (with "did it count?" feedback), nudges, the three assessment sets, the random-entry baseline, levels, the Progress screen, and the calibration script.</li>
+  <li><strong>Phase 7: curriculum levels 4–12</strong>, with their quizzes and hands-on rules, each reviewed against its cited source.</li>
+  <li><strong>Phase 8: live mode, stats, display and packaging.</strong> WebSocket feed, reconnect and backfill, stale banner, live account and live hands-on option, pattern report, Settings → Display (themes, candle style and colours), Your data (export and import), and the installer.</li>
+  <li><strong>Phase 9 (later): stocks</strong> (F41): Alpaca's free IEX feed behind the same data interface; market hours, overnight gaps, splits and dividends, the pattern-day-trader rule. The data interface carries trading hours from Phase 1 on.</li>
+</ol>
+
+<h2>Verification (F21)</h2>
+<ul>
+  <li><strong>Every commit:</strong> <code>npm run guard</code> (the <code>CONSTRAINTS.md</code> rows, including ratchets that never decrease). <strong>Every task:</strong> two-axis review with a mutation check. <strong>Every phase:</strong> <code>blind-audit</code> before the exit checklist.</li>
+  <li><strong>Architecture:</strong> the dependency check passes against the module map, and <code>architecture-modeling check</code> reports no drift.</li>
+  <li><strong>Engine (Vitest):</strong>
+    <ul>
+      <li>a gap through the stop;</li>
+      <li>buy limit and sell limit: filled at a better open, and only touched (not traded through) so not filled;</li>
+      <li>a gap above the take profit fills at the open;</li>
+      <li>Stop Limit: armed and filled, armed and resting; stop below the price or limit below the stop rejected;</li>
+      <li>TP and SL in the same candle settled by the 1m candles, then by SL-first, and with the 1m data missing (flagged "fill order assumed");</li>
+      <li>entry and SL in one candle, including inside the entry's own 1m candle (only SL may fill);</li>
+      <li>slippage presets on each fill type (none on limit fills);</li>
+      <li>fees in USDT on both sides; the 100% button never exceeds cash;</li>
+      <li>the 6% rule: refused across two sessions, counting pending entries, not cleared by an account reset, never refusing a hands-on lesson, and resetting at the UTC month boundary;</li>
+      <li>a market buy that gaps above the cash is cut to fit and flagged; "Size for 1% risk" never lands above 1% after rounding;</li>
+      <li>live: a level crossed between two updates fills; a spike caught only by the closed 1m candle fills; an order placed after a spike does not fill on it;</li>
+      <li>OCO;</li>
+      <li>costs inside 1R;</li>
+      <li>Insufficient balance;</li>
+      <li>tick and lot rounding;</li>
+      <li>an open position at session end;</li>
+      <li>a reset with open positions.</li>
+    </ul>
+  </li>
+  <li><strong>Leak sweep:</strong> with the cursor in the middle of a 4h candle, call <em>every</em> IPC channel and every coach-context builder. Nothing after the cursor appears, no unclosed candle, and no final higher-timeframe value. Blind mode leaks no date, price or symbol, and no field or ratio of fields (Total ÷ Amount, volume, steps) recovers the real price, including across many fills (fill sizes, slippage, gaps). The random-entry baseline is unavailable while the session is open.</li>
+  <li><strong>Indicators:</strong> hand-calculated cases, plus, once the Phase 0 spike has confirmed its conventions match, a cross-check against <code>trading-signals</code> (dev only) on a 2000-candle fixture, within 1e-6, comparing only candles 1500 onward. That library seeds its EMA (and so MACD) with the first price rather than an average, which differs in early candles; RSI, ATR (Wilder smoothing) and Bollinger (population standard deviation) match our conventions (verified in its source, 8.4.1).</li>
+  <li><strong>Grading (DEC-26):</strong>
+    <ul>
+      <li>a boundary triplet for every parameter threshold;</li>
+      <li>weights summing to 100 in each category and across categories;</li>
+      <li>each cap;</li>
+      <li>the four worked examples in <code>grading-model.md</code> as literal fixtures, PF-1 included;</li>
+      <li>rounding (89.5 → 90), cap clamping, and weight sharing for not-applicable parameters;</li>
+      <li>the anti-gaming cases: tiny risk, self-reported-only signals before and after checkable ones unlock, partly verified signals, a far target, a target moved closer, leaving a session early, revenge in a new session, the rolling overtrading window;</li>
+      <li>each rule-card template: a case that breaks it and one that doesn't; a coach-suggested template that fails validation is rejected;</li>
+      <li>each lesson's setup as taught must not fail the parameter it teaches (F2);</li>
+      <li>outcome statistics checked against hand-calculated SQN, expectancy and MAE/MFE.</li>
+    </ul>
+  </li>
+  <li><strong>Teacher:</strong> mastery maths, minimum evidence, goals ticking and the anti-gaming cases, hands-on pass and fail per lesson rule, nudges.</li>
+  <li><strong>Coach</strong>, with <code>mock-anthropic</code>, so these tests cost nothing:
+    <ul>
+      <li>a valid reply;</li>
+      <li>a parse failure, then the retry, then "pending review";</li>
+      <li><code>max_tokens</code> and refusal stops;</li>
+      <li>401, 429, low credits and offline;</li>
+      <li>a timeout;</li>
+      <li>no key;</li>
+      <li>the cap reached;</li>
+      <li>two clicks at once;</li>
+      <li>a category mismatch;</li>
+      <li>the request body;</li>
+      <li>Test key's outcomes;</li>
+      <li>a retired model falling back to the default;</li>
+      <li>an unpriced model that can't be chosen; the worst-case estimate refusing a call near the cap; a timed-out call counted at its worst case;</li>
+      <li>an Anthropic spend-limit error, shown and not retried;</li>
+      <li>a parse retry refused because it would pass the cap; a queued interview never sent without a press; the default model retired;</li>
+      <li>the client never built without an explicit key, even with <code>ANTHROPIC_API_KEY</code> set in the environment.</li>
+    </ul>
+    Plus one manual smoke test with your key.
+  </li>
+  <li><strong>Security (Electron):</strong>
+    <ul>
+      <li>every window has the secure settings and the CSP;</li>
+      <li>the renderer can't reach the network or the file system;</li>
+      <li>every IPC channel rejects malformed requests and unknown senders;</li>
+      <li><strong>no channel returns the key</strong>, and no log line contains it;</li>
+      <li>the key is unreadable without <code>safeStorage</code>;</li>
+      <li>the preload exposes no generic <code>invoke</code>;</li>
+      <li>a second launch focuses the first window instead of starting a second engine;</li>
+      <li>permission requests are denied, DevTools is unavailable in the installed app, and only allowlisted links open externally.</li>
+    </ul>
+  </li>
+  <li><strong>Live:</strong> a mock WebSocket server drops the connection while a stop is hit inside the gap, and the backfill fills it. Also a restart with open positions, and the stale banner blocking fills.</li>
+  <li><strong>Market data:</strong> a mock Binance answering 429 and 418 with Retry-After (the client waits), and 451 (the client switches to the fallback host).</li>
+  <li><strong>Data safety:</strong> each migration on a copy of the previous schema; a failing migration that leaves the file untouched; a backup taken before migrating and kept outside the rotation; restore; an export → import round trip that gives identical grades; a <code>VACUUM INTO</code> backup that opens and matches; JSON import rejecting grades, progress and assessments and recomputing them.</li>
+  <li><strong>End to end</strong> (Playwright <code>_electron</code>):
+    <ul>
+      <li>first run, then a level 1 lesson: quiz and hands-on;</li>
+      <li>a losing trade: grade breakdown, coach (mock), rule card;</li>
+      <li>an assignment that appears and completes;</li>
+      <li>Settings: Test key (mock) and a theme change;</li>
+      <li>replay driven by the keyboard only.</li>
+    </ul>
+  </li>
+  <li><strong>Installer smoke test:</strong> install, launch, the database is created, uninstall leaves no files behind except your user data.</li>
+</ul>
+</main>
+</div>
+<script>
+{
+const main = document.querySelector('main'), list = document.querySelector('#toc ol');
+const first = main.querySelector('h1 ~ p'); if (first) first.classList.add('lede');
+main.querySelectorAll('p').forEach((p) => { if (/^Educational simulator only/.test(p.textContent.trim())) p.classList.add('note'); });
+const slug = (t) => t.toLowerCase().replace(/\([^)]*\)/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
+const used = {};
+main.querySelectorAll('h2, h3').forEach((h) => {
+  let id = slug(h.textContent) || 'section'; while (used[id]) id += '-x'; used[id] = 1; h.id = id;
+  const li = document.createElement('li'); li.className = h.tagName.toLowerCase();
+  const a = document.createElement('a'); a.href = '#' + id; a.textContent = h.textContent.replace(/\s*\([^)]*\)\s*$/, ''); li.appendChild(a); list.appendChild(li);
+});
+const re = /\b(F\d{1,2}|DEC-\d+|AM-\d+|R\d{1,2}|PF-\d+|Q-R\d)\b/g;
+const walk = document.createTreeWalker(main, NodeFilter.SHOW_TEXT, { acceptNode: (n) => n.parentElement.closest('code, pre, a, .ref, h1') ? NodeFilter.FILTER_REJECT : re.test(n.nodeValue) ? (re.lastIndex = 0, NodeFilter.FILTER_ACCEPT) : NodeFilter.FILTER_REJECT });
+const nodes = []; while (walk.nextNode()) nodes.push(walk.currentNode);
+nodes.forEach((n) => { const f = document.createDocumentFragment(); let last = 0; n.nodeValue.replace(re, (m, _g, i) => { f.append(n.nodeValue.slice(last, i)); const s = document.createElement('span'); s.className = 'ref'; s.textContent = m; f.append(s); last = i + m.length; }); f.append(n.nodeValue.slice(last)); n.replaceWith(f); });
+const links = [...list.querySelectorAll('a')], heads = links.map((a) => document.getElementById(a.hash.slice(1)));
+const spy = new IntersectionObserver((es) => { es.forEach((e) => { if (e.isIntersecting) { links.forEach((a) => a.classList.toggle('on', a.hash === '#' + e.target.id)); } }); }, { rootMargin: '0px 0px -75% 0px' });
+heads.forEach((h) => h && spy.observe(h));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blind audit: Trading Coach plan (2026-12-13)</title>
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 1150px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; color: #1d1d1f; }
+  h1 { margin-bottom: .2rem; } .sub { color: #666; margin-top: 0; }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; margin: 1rem 0; }
+  th, td { border: 1px solid #d0d0d6; padding: .45rem .55rem; vertical-align: top; text-align: left; }
+  th { background: #f3f3f6; }
+  .sev { font-weight: 700; white-space: nowrap; }
+  .CRITICAL { color: #b00020; } .HIGH { color: #c25400; } .MEDIUM { color: #8a6d00; } .LOW { color: #4a5568; }
+  .disp { white-space: nowrap; font-weight: 600; }
+  .box { background: #f7f7fa; border-left: 4px solid #6b5bd6; padding: .8rem 1rem; margin: 1rem 0; }
+  .warn { border-left-color: #c25400; }
+  code { background: #eef; padding: 0 .25rem; border-radius: 3px; }
+</style>
+</head>
+<body>
+<h1>Blind audit: Trading Coach implementation plan</h1>
+<p class="sub">2026-12-13. Target: <code>C:\Users\USER\.claude\plans\i-want-to-create-humming-pie-of-0e854471-f183-4ba3-9cd9-d28ce814f564.html</code>, revision 1 including the teacher layer. The fixes are in revision 2.</p>
+
+<h2>Verdict</h2>
+<div class="box">
+<p><strong>How the audit was done.</strong> Four agents ran in parallel:</p>
+<ul>
+  <li><strong>(A1) User requirements.</strong> It built a requirements contract from the user's own words only (80 items, R1–R80).</li>
+  <li><strong>(A2) Claude CLI.</strong> It wrote a contract for the Claude Code CLI from <code>--help</code>, the official docs and two live calls (C1–C24).</li>
+  <li><strong>(A3) Market data and libraries.</strong> It wrote a contract for Binance, lightweight-charts, node:sqlite, Node type stripping and the indicator libraries, using official docs, the npm and GitHub APIs and live probes (D1–D32).</li>
+  <li><strong>(B) Blind reviewer.</strong> It read only the plan, with no context on how it was written, and returned 38 findings (B1–B38).</li>
+</ul>
+<p>There are no product repositories for this project, so the ground truth was the user's own words plus the real behaviour of each external dependency. I checked every reviewer finding against those contracts, rejected four, and added contract facts the plan had wrong.</p>
+<p><strong>Judgement.</strong> The design direction is sound and worth keeping. But built as written, revision 1 would have:</p>
+<ul>
+  <li>leaked future prices in replay;</li>
+  <li>graded trades with rules that contradict its own lessons;</li>
+  <li>punished honest answers about emotions;</li>
+  <li>reported wrong risk and R figures;</li>
+  <li>let the AI coach and the code grader give conflicting verdicts on the same trade;</li>
+  <li>computed MACD wrongly through an abandoned library.</li>
+</ul>
+<p>All 48 verified findings are fixed in plan revision 2. Since the plan is the target, every fix is a change to the plan.</p>
+</div>
+
+<div class="box warn">
+<p><strong>Decision for the user (F22).</strong> Anthropic's Consumer Terms forbid scripted access unless it is "explicitly permit[ted]". The Claude Code docs describe headless <code>claude -p</code> as a supported use of the unmodified binary under your own login, but say subscription login is meant for "ordinary use".</p>
+<p>A personal, single-user, local coaching app falls between these statements. Nothing explicitly allows it and nothing explicitly forbids it. An API key is the clearly compliant route.</p>
+<p>The plan keeps your choice (subscription through the CLI) and adds three things: localhost only, light usage, and a <code>CoachBackend</code> interface so you can switch to an API key later without rework. Whether to proceed on that basis is your call.</p>
+</div>
+
+<h2>Verified findings and what was done</h2>
+<table>
+<tr><th>#</th><th>Sev</th><th>Finding</th><th>Failure scenario</th><th>Evidence</th><th>Disposition</th></tr>
+
+<tr><td>F1</td><td class="sev CRITICAL">CRITICAL</td><td>Future data leaks through higher-timeframe views and cached candles that hadn't closed</td><td>Cursor at 13:00 on 1h. The 4h view shows the final 12–16h wick, so the user "predicts" the dip and gets credit for it. A forming candle cached as final corrupts every later replay of that period.</td><td>B1, D2 (the last REST row is the forming candle), R36</td><td class="disp">FIXED: <code>getVisible()</code> is the only way data leaves the server; higher timeframes are built from base candles; only closed candles are cached; leak-sweep test</td></tr>
+
+<tr><td>F2</td><td class="sev CRITICAL">CRITICAL</td><td>Grader rules contradict the lessons</td><td>An RSI-oversold buy taught in a lesson is tagged counter-trend. A breakout gets tagged as chasing. Closing a trade because the thesis broke is tagged early exit. The user learns the lessons are wrong.</td><td>B2, R49</td><td class="disp">FIXED: exemptions tied to verified signals; required exit reasons; new <code>stop-widened</code> tag</td></tr>
+
+<tr><td>F3</td><td class="sev CRITICAL">CRITICAL</td><td>Self-reported FOMO or revenge lowered the grade</td><td>The user learns to always pick "calm", so the emotion stats become fiction</td><td>B3</td><td class="disp">FIXED: the reported emotion is never penalised; <code>revenge</code> is based only on behaviour</td></tr>
+
+<tr><td>F4</td><td class="sev CRITICAL">CRITICAL</td><td>Sizing, R and account figures are untrustworthy</td><td>The user types "1%" but really risks 4%. A tight stop's fees turn 1R into 1.7R. One account mixes replays from 2019 and 2024, and a reset hides drawdowns.</td><td>B4, D30, R26, R29</td><td class="disp">FIXED: server-side sizing capped at available cash; 1R includes costs; a sandbox account per session; resets archive instead of deleting</td></tr>
+
+<tr><td>F5</td><td class="sev CRITICAL">CRITICAL</td><td>The coach and the grader judge separately, without shared facts</td><td>The grader gives F (oversized). The coach calls it "variance, good process". The friendlier wrong verdict goes into the journal.</td><td>B5, R42</td><td class="disp">FIXED: code-computed facts table and grade in the prompt; coach categories limited by the tags; mismatches flagged</td></tr>
+
+<tr><td>F6</td><td class="sev CRITICAL">CRITICAL</td><td>The <code>technicalindicators</code> package is abandoned, uses SMA-based MACD by default and rounds RSI</td><td>MACD crosses differ from what the user sees on TradingView, so lessons and grading teach wrong signal readings</td><td>D26, D27, B23</td><td class="disp">FIXED: our own incremental indicators using TradingView conventions; 300-candle warm-up; cross-checked against <code>trading-signals</code>; VWAP removed</td></tr>
+
+<tr><td>F7</td><td class="sev HIGH">HIGH</td><td>No trade can be submitted until a signal is unlocked</td><td>The lesson 2 drill can't be traded because the checklist needs a signal</td><td>B6</td><td class="disp">FIXED: starter signals unlocked from day 1</td></tr>
+
+<tr><td>F8</td><td class="sev HIGH">HIGH</td><td>Replay isn't blind: real dates, price levels, famous drills, and a coach that knows the history</td><td>The user recognises March 2020, aces the drill, and the skill map overrates them</td><td>B7, R36</td><td class="disp">FIXED: blind mode (hidden dates and symbol, prices rebased to 100); the coach gets relative data and is told not to mention history; drills built on famous events count as no evidence</td></tr>
+
+<tr><td>F9</td><td class="sev HIGH">HIGH</td><td>Fills were optimistic, with no rules for gaps or the order of events inside a candle</td><td>The user believes a stop always caps the loss at 1R</td><td>B8, D31, R72, R74</td><td class="disp">FIXED: market orders fill at the next open; limits must trade through; gaps fill at the open; the 1m candles settle the order inside a bigger candle, stop-loss first if still unclear; OCO</td></tr>
+
+<tr><td>F10</td><td class="sev HIGH">HIGH</td><td>Grader rules couldn't be checked by code, and there was no grade formula</td><td>A correctly called divergence is tagged as a misread because the detector is home-made</td><td>B9</td><td class="disp">FIXED: signal registry (detector or self-reported); points formula and grade bands; thresholds in <code>teacher/config.ts</code></td></tr>
+
+<tr><td>F11</td><td class="sev HIGH">HIGH</td><td>Outcome bias comes back in through the interview triggers, nudges and stats</td><td>Losses with a perfect process are grilled; win rates per signal from 6 trades get acted on</td><td>B10, R55, <strong>R7 explicit</strong></td><td class="disp">FIXED (adapted): every loss is still interviewed, as the user asked, but A/B losses get a short "variance" script; C-or-worse wins are interviewed too; nudges use behaviour; outcome stats need n ≥ 20 and show a confidence band</td></tr>
+
+<tr><td>F12</td><td class="sev HIGH">HIGH</td><td>The coach bridge is fragile on Windows</td><td>A resumed turn loses <code>--tools ""</code> and runs with tools; long prompts hit the argv limit; two calls write to one session; orphan processes; inherited Desktop environment variables tag the session</td><td>B11, C2, C6, C9, C16, C20, C23</td><td class="disp">FIXED: stateless calls with <code>--no-session-persistence</code> and all flags every call; stdin in UTF-8; <code>shell:false</code>; cleaned environment; <code>dontAsk</code>; queue with one call at a time; 120 s timeout with <code>taskkill /T /F</code></td></tr>
+
+<tr><td>F13</td><td class="sev HIGH">HIGH</td><td>No reply format or validation for the coach</td><td>A lesson wrapped in code fences fails to parse, so the journal entry is lost</td><td>B12, C3, R59</td><td class="disp">FIXED: <code>{message, done, lesson?}</code> checked by a zod schema with fixed lists; one repair attempt; 6-turn cap; "pending review" stub if it still fails</td></tr>
+
+<tr><td>F14</td><td class="sev HIGH">HIGH</td><td>Usage limits and an interview backlog weren't handled</td><td>20 fast replay losses hit the 5-hour limit, and the loop breaks</td><td>B13, C22, R65</td><td class="disp">FIXED: queue, "review later", batch review, a soft prompt at 3 pending, a limit banner read from <code>is_error</code></td></tr>
+
+<tr><td>F15</td><td class="sev HIGH">HIGH</td><td>The live feed had no reconnect, no backfill and no recovery after a restart</td><td>The laptop sleeps, the stop is hit, price recovers, and a fake win is recorded</td><td>B14, D7, D8, R61</td><td class="disp">FIXED: reconnect before the 24h cutoff; backfill from <code>last_processed_time</code> run through the engine; stale banner that blocks fills</td></tr>
+
+<tr><td>F16</td><td class="sev HIGH">HIGH</td><td>Rule cards were unchecked LLM text that code can't evaluate</td><td>A harmful rule is shown before every trade, and "most broken" can't be computed</td><td>B15</td><td class="disp">FIXED: every rule tied to a checkable condition; the user accepts or edits it</td></tr>
+
+<tr><td>F17</td><td class="sev HIGH">HIGH</td><td>Nothing proved improvement; mastery maths unspecified; goals easy to game</td><td>10 tiny trades in 2 minutes pass a goal; the path replaced itself every 10 trades</td><td>B16, R53</td><td class="disp">FIXED: EMA mastery with α 0.2 and minimum evidence; at most 3 active assignments; anti-gaming rules; blind assessment set; random-entry baseline; levels</td></tr>
+
+<tr><td>F18</td><td class="sev HIGH">HIGH</td><td>Curriculum missed crypto risks, leverage and probability; shorting was contradictory</td><td>The user "graduates" and is liquidated on a 20× perpetual</td><td>B17, R20, R78</td><td class="disp">FIXED: 16 lessons, adding crypto markets, probability, leverage and liquidation, altcoin risks; v1 is long-only spot</td></tr>
+
+<tr><td>F19</td><td class="sev HIGH">HIGH</td><td>The local server was reachable by other websites and the LAN, and it starts Claude</td><td>A malicious page uses up the subscription and reads the journal</td><td>B18, R80</td><td class="disp">FIXED: listens on 127.0.0.1 only; Host/Origin checks; per-launch token; rate limit on coach routes</td></tr>
+
+<tr><td>F20</td><td class="sev HIGH">HIGH</td><td>Phases depended on later phases</td><td>The coach trigger needs the grader, and the checklist needs unlocking, both built later</td><td>B19</td><td class="disp">FIXED: phases reordered 0–9</td></tr>
+
+<tr><td>F21</td><td class="sev HIGH">HIGH</td><td>The listed tests would pass while real bugs remained</td><td>The leak test checks only one endpoint; coach tests use up the quota and aren't repeatable</td><td>B30</td><td class="disp">FIXED: full engine, leak-sweep, boundary and live-reconnect tests; <code>fake-claude.mjs</code></td></tr>
+
+<tr><td>F22</td><td class="sev HIGH">HIGH</td><td>Using a subscription for a scripted app is a policy grey zone</td><td>Possible terms violation if the app is shared or used heavily</td><td>C21</td><td class="disp">FIXED (docs) and <strong>decision raised with the user</strong>: personal and local only; <code>CoachBackend</code> interface allows switching to an API key</td></tr>
+
+<tr><td>F23</td><td class="sev MEDIUM">MEDIUM</td><td>No lesson format and no definition of "complete"</td><td>Quizzes can't feed the skill map</td><td>B20</td><td class="disp">FIXED: frontmatter schema checked by zod; pass at 80% plus the drill; content-review checklist</td></tr>
+
+<tr><td>F24</td><td class="sev MEDIUM">MEDIUM</td><td>The data model was just a list of table names</td><td>A position left open in an abandoned replay ties up cash forever</td><td>B21, R72</td><td class="disp">FIXED: full table list; a closing rule for abandoned sessions</td></tr>
+
+<tr><td>F25</td><td class="sev MEDIUM">MEDIUM</td><td>"3 candles" means very different times on different timeframes</td><td>A rule that fires after 3 minutes on 1m takes 3 days on 1d</td><td>B22</td><td class="disp">FIXED: revenge needs both real time and candle count; default timeframe 1h</td></tr>
+
+<tr><td>F26</td><td class="sev MEDIUM">MEDIUM</td><td>Spread and liquidity weren't modelled</td><td>A thin altcoin fills like BTC</td><td>B24</td><td class="disp">FIXED: liquidity tiers plus ATR-based slippage; whitelist of liquid pairs</td></tr>
+
+<tr><td>F27</td><td class="sev MEDIUM">MEDIUM</td><td>Coach context size and latency</td><td>A trade open for days sends thousands of points; the panel looks frozen</td><td>B25, C3</td><td class="disp">FIXED: path cut to at most 100 points plus MAE/MFE; typing indicator and cancel; model setting</td></tr>
+
+<tr><td>F28</td><td class="sev MEDIUM">MEDIUM</td><td>History-fetch details missing</td><td>Rate-limit bans; outage gaps treated as continuous</td><td>B26, D1, D2, D5</td><td class="disp">FIXED: 1000-row pages, weight tracking, honouring <code>Retry-After</code>, gap markers</td></tr>
+
+<tr><td>F29</td><td class="sev MEDIUM">MEDIUM</td><td>Settings, reset, backup and offline behaviour unspecified</td><td>A reset wipes the journal; the database path depends on the working directory</td><td>B27, R68</td><td class="disp">FIXED: settings page; archive-style reset; WAL; daily backups; JSON export; paths resolved from the repo root</td></tr>
+
+<tr><td>F30</td><td class="sev MEDIUM">MEDIUM</td><td>Thresholds didn't match the lessons (2% versus 1%); live mode suggested too early</td><td>Trades risking 1–2% go unnoticed</td><td>B28</td><td class="disp">FIXED: 1.5% threshold with a note from 1%; live suggested after lesson 6 and the first assessment</td></tr>
+
+<tr><td>F31</td><td class="sev MEDIUM">MEDIUM</td><td>Lucky-win interviews reused the loss categories</td><td>None of the categories fit a sloppy win</td><td>B29</td><td class="disp">FIXED: separate script per case</td></tr>
+
+<tr><td>F32</td><td class="sev MEDIUM">MEDIUM</td><td>A loss caused only by fees wasn't recognised</td><td>The coach criticises a sound signal for a loss that fees caused</td><td>R41 (contract)</td><td class="disp">FIXED: fee-only loss script</td></tr>
+
+<tr><td>F33</td><td class="sev MEDIUM">MEDIUM</td><td>No disclaimer, realism note or privacy note</td><td>The beginner becomes overconfident and doesn't know the data goes to Anthropic</td><td>R76, R77, B38</td><td class="disp">FIXED</td></tr>
+
+<tr><td>F34</td><td class="sev MEDIUM">MEDIUM</td><td>No check that the CLI is installed and logged in</td><td>The first interview fails with an unclear error</td><td>R17, R64, C4</td><td class="disp">FIXED: <code>--version</code> check at startup; errors read from stdout's JSON</td></tr>
+
+<tr><td>F35</td><td class="sev LOW">LOW</td><td>Said "about 14 skills" but listed 13; the default for interviewing wins was stated twice</td><td>Ambiguity for whoever builds it</td><td>B31</td><td class="disp">FIXED</td></tr>
+
+<tr><td>F36</td><td class="sev LOW">LOW</td><td>CLI path hard-coded with the username</td><td>Breaks on another machine</td><td>B32</td><td class="disp">FIXED: <code>cliCommand</code> setting, found with <code>where claude</code></td></tr>
+
+<tr><td>F37</td><td class="sev LOW">LOW</td><td>Accessibility</td><td>Red and green look alike to colourblind users; no keyboard stepping</td><td>B33</td><td class="disp">FIXED</td></tr>
+
+<tr><td>F38</td><td class="sev LOW">LOW</td><td>Confidence was collected but never used</td><td>A lost chance to teach calibration</td><td>B34</td><td class="disp">FIXED: confidence-versus-grade chart</td></tr>
+
+<tr><td>F39</td><td class="sev LOW">LOW</td><td>"Chart snapshot" was undefined</td><td>—</td><td>B35</td><td class="disp">FIXED: chart re-drawn from the stored range</td></tr>
+
+<tr><td>F40</td><td class="sev LOW">LOW</td><td>Timezone not stated</td><td>The daily candle seems to close at an odd local time</td><td>B36, D20</td><td class="disp">FIXED: UTC by default with a local-time toggle</td></tr>
+
+<tr><td>F41</td><td class="sev LOW">LOW</td><td>Stock-phase details missing</td><td>The data interface assumes markets open 24/7</td><td>B37, D11</td><td class="disp">FIXED (docs): Phase 9 notes; trading hours in the interface from Phase 1</td></tr>
+
+<tr><td>F42</td><td class="sev LOW">LOW</td><td>lightweight-charts licence attribution</td><td>Turning off the logo breaks Apache NOTICE compliance</td><td>D21</td><td class="disp">FIXED</td></tr>
+
+<tr><td>F43</td><td class="sev LOW">LOW</td><td>node:sqlite stores JS numbers as REAL; the class is <code>DatabaseSync</code> in v26.10</td><td>Integer timestamps are compared as floats</td><td>D22, D23</td><td class="disp">FIXED</td></tr>
+
+<tr><td>F44</td><td class="sev LOW">LOW</td><td>Node type-stripping limits (no enums, <code>.ts</code> import extensions)</td><td>The server crashes on start with ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX</td><td>D25</td><td class="disp">FIXED</td></tr>
+
+<tr><td>F45</td><td class="sev LOW">LOW</td><td>Symbol case (REST uppercase, WebSocket lowercase) and ms versus s timestamps</td><td>Error -1100, or charts dated in the year 50000</td><td>D2, D7, D20</td><td class="disp">FIXED</td></tr>
+
+<tr><td>F46</td><td class="sev LOW">LOW</td><td>Non-ASCII text over the CLI pipe not tested</td><td>Garbled Cyrillic text in the thesis</td><td>C24</td><td class="disp">FIXED: Phase 0 spike</td></tr>
+
+<tr><td>F47</td><td class="sev LOW">LOW</td><td>No glossary for a total beginner</td><td>Unexplained terms</td><td>R21</td><td class="disp">FIXED</td></tr>
+
+<tr><td>F48</td><td class="sev LOW">LOW</td><td>Binance blocked in restricted regions</td><td>HTTP 451 kills data loading</td><td>D10, D6</td><td class="disp">FIXED: fallback to <code>data-api.binance.vision</code></td></tr>
+</table>
+
+<h2>Rejected or corrected reviewer claims</h2>
+<table>
+<tr><th>Claim</th><th>Why</th></tr>
+<tr><td>B11(b): <code>--resume</code> fails if the working directory changes</td><td>REJECTED. C6: resume searches the current project first, then every other project. The point is moot anyway, because the plan no longer uses <code>--resume</code>.</td></tr>
+<tr><td>B14: "data-api.binance.vision is REST only"</td><td>REJECTED. D6/D7: <code>wss://data-stream.binance.vision</code> provides market streams. The plan uses it.</td></tr>
+<tr><td>B10: interview by grade only, not every loss</td><td>PARTIALLY REJECTED. R7 (explicit): the user wants an interview after every losing trade. Adapted: every loss is still interviewed, with a short script for A/B losses.</td></tr>
+<tr><td>A1-Q1: "Message 2 missing from spec"</td><td>REJECTED. The user's second message was a process complaint and contained no requirements.</td></tr>
+</table>
+
+<h2>Strengths kept</h2>
+<ul>
+  <li>Process is graded over outcome by deterministic, testable code. Claude explains but never decides.</li>
+  <li>The replay cursor lives on the server, indicators are computed on the server, and entry and exit snapshots record exactly what the user saw.</li>
+  <li>One pure order engine is shared by live and replay, and the same-candle rule is conservative.</li>
+  <li>A required pre-trade checklist, plus nudges that warn but never block.</li>
+  <li>Everything except the interview keeps working when Claude isn't available. The coach is isolated with <code>--safe-mode</code> and <code>--tools ""</code>, and <code>--bare</code> is rightly ruled out because it needs an API key.</li>
+</ul>
+
+<h2>Ground-truth facts added to the plan</h2>
+<ul>
+  <li><strong>CLI:</strong> <code>--safe-mode</code> keeps subscription login working; one round trip took about 3.75 s; the system prompt is recorded on the first turn, but the tool flags have to be passed again on every turn; <code>--bare</code> means API key only.</li>
+  <li><strong>Binance:</strong> at most 1000 rows per request; weight limit 6000/min; 418 bans; WebSocket connections drop after 24h; kline stream updates every 2s; BTCUSDT history starts 2017-08-17.</li>
+  <li><strong>Libraries:</strong> lightweight-charts is at 5.4.0 with a panes and markers API; node:sqlite is a release candidate using <code>DatabaseSync</code>; <code>--experimental-transform-types</code> was removed in Node 26.</li>
+</ul>
+
+<h2>Verification</h2>
+<p>The target is a plan, so there was no code to run. Verification means three things:</p>
+<ol>
+  <li>each finding is traced to its fix in plan revision 2, using the F-numbers in brackets in the plan;</li>
+  <li>the CLI behaviour was confirmed live by two real calls (A2);</li>
+  <li>the Binance and Node behaviour was confirmed by live probes (A3).</li>
+</ol>
+<p>The plan's own tests run once it's built. None have run yet.</p>
+
+FINDINGS_COUNT: 48 (blocker=6 major=16 minor=26 backlog=0)
+</body>
+</html>

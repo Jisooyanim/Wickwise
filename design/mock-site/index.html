@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trading Coach mock app</title>
+<meta name="claude:search" content="A clickable mock of a trading-practice web app. You place pretend trades on a replay chart, get each trade graded on process, answer a coach's questions after losses, and follow lessons, a journal and a skill map. Dark, quiet desktop-app look, like a simulator or paper-trading tutor.">
+<style>
+:root{color-scheme:light dark;
+--cv:light-dark(#ffffff,#0e0e0e);--sf:light-dark(#f7f7f6,#151515);--rs:light-dark(#efefee,#1e1e1e);--st:light-dark(#e4e4e3,#2a2a2a);--ln:light-dark(#e4e4e3,#262626);
+--fg:light-dark(#171717,#ececec);--mu:light-dark(#464646,#b4b4b4);--fa:light-dark(#6b6b6b,#8a8a8a);--ac:light-dark(#171717,#ececec);--oa:light-dark(#ffffff,#0e0e0e);--bu:light-dark(#f0f0ef,#222222);
+--dn:light-dark(#b91c1c,#f87171);--dns:light-dark(#fdecec,#2b1515);--wn:light-dark(#92400e,#fbbf24);--wns:light-dark(#fdf3e1,#2a2110);--ok:light-dark(#15803d,#4ade80);--oks:light-dark(#e6f4ea,#10281a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body[data-app=dark]{color-scheme:dark;--cv:#0e0e0e;--sf:#151515;--rs:#1e1e1e;--st:#2a2a2a;--ln:#262626;--fg:#ececec;--mu:#b4b4b4;--fa:#8a8a8a;--ac:#ececec;--oa:#0e0e0e;--bu:#222222;--dn:#f87171;--dns:#2b1515;--wn:#fbbf24;--wns:#2a2110;--ok:#4ade80;--oks:#10281a}
+body[data-app=light]{color-scheme:light;--cv:#ffffff;--sf:#f7f7f6;--rs:#efefee;--st:#e4e4e3;--ln:#e4e4e3;--fg:#171717;--mu:#464646;--fa:#6b6b6b;--ac:#171717;--oa:#ffffff;--bu:#f0f0ef;--dn:#b91c1c;--dns:#fdecec;--wn:#92400e;--wns:#fdf3e1;--ok:#15803d;--oks:#e6f4ea}
+body[data-app=slate]{color-scheme:dark;--cv:#020617;--sf:#0b1224;--rs:#1e293b;--st:#273449;--ln:#1e293b;--fg:#f1f5f9;--mu:#b4c0d0;--fa:#8391a7;--ac:#0369a1;--oa:#ffffff;--bu:#0c2a44;--dn:#fca5a5;--dns:#450a0a;--wn:#fcd34d;--wns:#3a2a07;--ok:#6ee7b7;--oks:#06281e}
+body{--up:var(--ok);--down:var(--dn)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--cv);color:var(--fg);font:14px/1.5 'Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;display:flex;flex-direction:column}
+a{color:var(--fg)}
+button,input,select,textarea{font:inherit;color:var(--fg)}
+button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.4}
+:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+code{background:var(--rs);padding:0 4px;border-radius:4px;font-size:.9em;overflow-wrap:anywhere}
+#bar{display:flex;align-items:center;gap:4px;padding:6px 12px;border-bottom:1px solid var(--ln);background:var(--sf);flex-wrap:wrap;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:8px;padding-right:12px;font-weight:600;font-size:13px;text-decoration:none}
+.nav{display:flex;gap:2px;flex-wrap:wrap}
+.tab{display:inline-flex;align-items:center;min-height:32px;padding:0 10px;border:0;border-radius:6px;background:none;color:var(--mu);font-size:13px;text-decoration:none}
+.tab:hover{background:var(--rs);color:var(--fg)}.tab.on{background:var(--st);color:var(--fg)}
+.spacer{flex:1}
+#note{padding:6px 16px;font-size:12.5px;color:var(--fa);border-bottom:1px solid var(--ln)}
+#view{flex:1;display:flex;flex-direction:column}
+.wrap{width:100%;max-width:1240px;margin:0 auto;padding:24px max(16px,3vw);display:flex;flex-direction:column;gap:18px}
+.row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.card{border:1px solid var(--ln);border-radius:8px;background:var(--sf);padding:16px;display:flex;flex-direction:column;gap:8px}
+a.card{text-decoration:none}a.card:hover{border-color:var(--st);background:var(--rs)}
+.lbl{font-size:11.5px;font-weight:600;color:var(--mu)}
+h1{margin:0;font-size:clamp(22px,3vw,28px);line-height:1.15;font-weight:600}
+h2{margin:0;font-size:17px;font-weight:600}
+p{margin:0}
+.mu{color:var(--mu)}.fa{color:var(--fa)}.sm{font-size:13px}.xs{font-size:12.5px}
+.ok{color:var(--ok)}.dn{color:var(--dn)}.wn{color:var(--wn)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid var(--st);border-radius:6px;background:none;text-decoration:none;font-size:13.5px}
+.btn:hover{background:var(--rs)}
+.pri{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 18px;border:0;border-radius:6px;background:var(--ac);color:var(--oa);font-weight:600;font-size:13.5px;text-decoration:none}
+.in{min-height:40px;padding:8px 10px;border:1px solid var(--st);border-radius:6px;background:var(--cv);font-size:16px;width:100%}
+textarea.in{resize:vertical}
+.chip{display:inline-block;padding:1px 8px;border-radius:4px;font-size:12px;background:var(--rs);color:var(--mu)}
+.cd{background:var(--dns);color:var(--dn)}.cok{background:var(--oks);color:var(--ok)}
+.warn{padding:10px 12px;border-radius:8px;background:var(--wns);color:var(--wn);font-size:13px}
+.bar{height:7px;border-radius:4px;background:var(--rs);overflow:hidden}.bar>i{display:block;height:100%;background:var(--fg);border-radius:4px}
+.side{background:var(--sf);border-right:1px solid var(--ln)}
+.layout{display:flex;flex-wrap:wrap;flex:1}
+.layout>.side{flex:1 1 240px;max-width:300px}
+.layout>.mid{flex:999 1 520px;display:flex;flex-direction:column}
+.layout>.rt{flex:1 1 330px;max-width:420px;border-left:1px solid var(--ln);background:var(--sf);display:flex;flex-direction:column}
+.ph{padding:9px 16px;font-size:11.5px;font-weight:600;color:var(--mu);border-bottom:1px solid var(--ln);display:flex;align-items:center;gap:8px}
+.pad{padding:16px;display:flex;flex-direction:column;gap:12px}
+.chart{position:relative;height:clamp(240px,42vh,400px);border:1px solid var(--ln);border-radius:8px;background:var(--sf)}
+.rsi{position:relative;height:90px;border:1px solid var(--ln);border-radius:8px;background:var(--sf)}
+.chart svg,.rsi svg{position:absolute;inset:0;width:100%;height:100%}
+.tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--ln)}
+.msg{max-width:92%;padding:9px 12px;border-radius:10px;background:var(--rs);font-size:13.5px}
+.msg.you{align-self:flex-end;background:var(--bu)}
+.msg small{display:block;margin-top:4px;color:var(--fa);font-size:11.5px}
+label.ck{display:flex;align-items:center;gap:8px;min-height:32px;font-size:13.5px}
+label.ck input{width:18px;height:18px}
+.f3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.f3 label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mu)}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:13px;font-variant-numeric:tabular-nums}
+.kv>:nth-child(odd){color:var(--fa)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--ln);padding:10px 12px;text-align:left;vertical-align:top}
+thead th{color:var(--mu);font-weight:600}
+tr.click{cursor:pointer}tr.click:hover td,tr.click:hover th{background:var(--rs)}
+.list{list-style:none;margin:0;padding:8px;display:flex;flex-direction:column;gap:2px}
+.li{width:100%;display:flex;align-items:center;gap:8px;min-height:36px;padding:6px 8px;border:0;border-radius:6px;background:none;text-align:left;font-size:13.5px}
+.li:hover{background:var(--rs)}.li.on{background:var(--st)}
+.opt{text-align:left;min-height:44px;padding:8px 12px;border:1px solid var(--st);border-radius:6px;background:none;font-size:14px}
+.opt.good{border-color:var(--ok);background:var(--oks)}.opt.bad{border-color:var(--dn);background:var(--dns)}
+.grade{width:48px;height:48px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;background:var(--rs)}
+.skill{display:grid;grid-template-columns:160px minmax(0,1fr) 120px;gap:12px;align-items:center;min-height:34px;padding:4px 8px;border:0;border-radius:6px;background:none;text-align:left;width:100%;font-size:13.5px}
+.skill:hover,.skill.on{background:var(--rs)}
+.seg{display:flex;gap:16px;border-bottom:1px solid var(--ln)}
+.seg button{border:0;background:none;padding:6px 0;min-height:36px;color:var(--fa);font-size:14px;border-bottom:2px solid transparent}
+.seg button.on{color:var(--fg);border-bottom-color:var(--fg);font-weight:600}
+.bs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:12px 16px 0}
+.bs button{min-height:38px;border:1px solid var(--st);border-radius:6px;background:var(--rs);font-weight:600;color:var(--mu)}
+.bs .b.on{background:var(--ok);color:var(--oa);border-color:var(--ok)}.bs .s.on{background:var(--dn);color:var(--oa);border-color:var(--dn)}
+.avbl{display:flex;justify-content:space-between;font-size:12.5px;color:var(--fa);font-variant-numeric:tabular-nums}.avbl span:last-child{color:var(--fg)}
+.fld{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--st);border-radius:6px;background:var(--rs)}
+.fld:focus-within{border-color:var(--fg)}
+.fld span{font-size:13px;color:var(--fa);white-space:nowrap}.fld .u{color:var(--fg)}
+.fld input{flex:1;min-width:0;border:0;background:none;text-align:right;font-size:16px;font-variant-numeric:tabular-nums;outline:none}
+.pctrow{display:flex;gap:6px;flex-wrap:wrap}.pctrow button{flex:1;min-height:32px;border:1px solid var(--st);border-radius:4px;background:none;font-size:12.5px;color:var(--mu);white-space:nowrap}
+.pctrow button:last-child{flex:2}
+.buy,.sell{min-height:44px;border:0;border-radius:6px;font-weight:700;font-size:15px;color:var(--oa)}.buy{background:var(--ok)}.sell{background:var(--dn)}
+#dlg{position:fixed;inset:0;background:rgb(0 0 0 / .55);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+#dlg.show{display:flex}
+#dlg .card{max-width:480px;width:100%;background:var(--sf)}
+@media(max-width:600px){.skill{grid-template-columns:110px minmax(0,1fr) 80px}.f3{grid-template-columns:1fr 1fr}.layout>.rt,.layout>.side{max-width:none;border:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header id="bar">
+<a class="brand" href="#home"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>Trading Coach</a>
+<nav class="nav" aria-label="Main">
+<a class="tab" href="#home" data-r="home">Home</a>
+<a class="tab" href="#learn" data-r="learn">Learn</a>
+<a class="tab" href="#trade" data-r="trade">Trade</a>
+<a class="tab" href="#journal" data-r="journal">Journal</a>
+<a class="tab" href="#progress" data-r="progress">Progress</a>
+<a class="tab" href="#preferences" data-r="preferences">Settings</a>
+</nav>
+<span class="spacer"></span>
+<a class="tab" href="#preferences" id="spend" style="border:1px solid var(--st)">Coach $0.42 / $5</a>
+</header>
+<div id="note">Mock app with made-up prices and pre-written coach replies. A simulator for learning: no real money and no financial advice.</div>
+<main id="view" aria-live="polite"><p class="wrap fa">Loading the mock app…</p></main>
+<div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgt"></div>
+<script>
+{
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const fx = (n, d = 2) => Number(n).toFixed(d);
+const sR = (r) => (r >= 0 ? '+' : '−') + fx(Math.abs(r)) + 'R';
+const money = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+const LESSONS = [
+  ['What crypto markets are', 'Exchanges, spot, stablecoins, 24/7 markets, custody risk, and why this app is practice only.', 'Market basics'],
+  ['Candles and timeframes', 'How a candle is drawn, timeframes, UTC, bid and ask, and the spread.', 'Candles'],
+  ['Orders, fees, slippage', 'Market, limit and stop orders, stop-loss and take-profit, fees, slippage and gaps.', 'Orders and execution'],
+  ['Risk and position size', 'Risk 1% per trade, R-multiples, why tight stops cost more in fees, and the cash cap.', 'Position sizing'],
+  ['Probability and expectancy', 'Expectancy, variance and sample size: why a good trade can lose. Journaling and emotions.', 'Discipline'],
+  ['Trend', 'Higher highs and lows, the 20/50 EMA, crossovers, and trading with the trend.', 'Trend'],
+  ['Support and resistance', 'Levels, breakouts and fakeouts.', 'Support and resistance'],
+  ['Volume', 'Volume as confirmation and as a warning.', 'Volume'],
+  ['RSI', 'Overbought, oversold and divergence.', 'RSI'],
+  ['MACD', 'Momentum and signal-line crosses.', 'MACD'],
+  ['Bollinger Bands and ATR', 'Volatility, squeezes, and using ATR to place stops.', 'Volatility'],
+  ['Candlestick patterns', 'Engulfing, hammer and doji.', 'Candle patterns'],
+  ['Confluence', 'Combining signals, correlated indicators, multiple timeframes.', 'Confluence'],
+  ['Leverage: why we don’t', 'Margin, liquidation, perpetuals and funding, with a simulated liquidation.', 'Discipline'],
+  ['Altcoin risks', 'Thin liquidity, pump-and-dumps, BTC correlation, survivorship bias, depegs.', 'Market basics'],
+  ['Psychology', 'FOMO, revenge trading, overtrading and screen time.', 'Discipline']
+];
+const SKILLS = ['Market basics', 'Candles', 'Orders and execution', 'Position sizing', 'Stop placement', 'Trend', 'Support and resistance', 'Volume', 'RSI', 'MACD', 'Volatility', 'Candle patterns', 'Confluence', 'Discipline'];
+const W = { oversized: 30, 'stop-widened': 30, 'bad-rr': 15, 'signal-misread': 15, 'counter-trend': 15, chasing: 10, 'early-exit': 10 };
+const WHY = {
+  oversized: (t) => 'you risked ' + fx(t.realRisk, 1) + '% of the account, above the 1.5% line',
+  'bad-rr': (t) => 'your target was only ' + fx(t.rr) + '× the risk after fees',
+  'signal-misread': () => 'a signal you named was not on the chart at entry',
+  chasing: () => 'you bought more than 2 ATR above the 20 EMA, after the move',
+  'counter-trend': () => 'you bought while the 20 EMA was under a falling 50 EMA',
+  'early-exit': () => 'you closed a winner early without a reason'
+};
+const RULE = {
+  oversized: 'Risk no more than 1% per trade; let the app size the position.',
+  'bad-rr': 'Only take trades whose target is at least 1.5× the stop distance, after fees.',
+  'signal-misread': 'Check each signal on the chart before naming it.',
+  chasing: 'Don’t enter more than 2 ATR above the 20 EMA; wait for a pullback.',
+  'counter-trend': 'When the 50 EMA is falling, skip longs unless a mean-reversion signal is verified.',
+  'early-exit': 'Let winners reach the target unless the thesis is broken; say why when you close.'
+};
+const SKILLTAG = { oversized: [3, -6], 'bad-rr': [3, -3], 'signal-misread': [1, -4], chasing: [5, -5], 'counter-trend': [5, -5], 'early-exit': [13, -5] };
+const MODEL = { opus: ['Claude Opus 5.5 (default)', 0.03, '≈ $0.10–0.40 per interview'], fable: ['Claude Fable 5.2 (most capable, pricier)', 0.06, '≈ $0.20–0.80 per interview'], sonnet: ['Claude Sonnet 5.5', 0.015, '≈ $0.05–0.20 per interview'], haiku: ['Claude Haiku 5.5 (cheapest)', 0.001, '≈ $0.01 per interview'] };
+const CANDLE = { greenred: ['Green and red', 'var(--ok)', 'var(--dn)'], blueorange: ['Blue and orange (colour-blind friendly)', 'light-dark(#1d4ed8,#60a5fa)', 'light-dark(#c2410c,#fb923c)'], mono: ['Black and white', 'var(--fg)', 'var(--fa)'] };
+const SLIP = { real: 0.001, high: 0.0025, off: 0 };
+
+function gen(seed) {
+  let s = seed; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647 - 0.5; };
+  const out = []; let c = 100;
+  for (let i = 0; i < 220; i++) {
+    const d = i < 70 ? 0.0016 : i < 84 ? -0.0045 : i < 130 ? 0.0032 : i < 150 ? -0.002 : 0.0015;
+    const o = c * (1 + r() * 0.002), cl = o * (1 + d + r() * 0.012);
+    out.push({ o, c: cl, h: Math.max(o, cl) * (1 + Math.abs(r()) * 0.007), l: Math.min(o, cl) * (1 - Math.abs(r()) * 0.007) }); c = cl;
+  }
+  const ema = (n) => { const k = 2 / (n + 1); let e = out[0].c; return out.map((b) => (e = b.c * k + e * (1 - k))); };
+  const e20 = ema(20), e50 = ema(50); let atr = out[0].h - out[0].l, g = 0, d = 0;
+  out.forEach((b, i) => {
+    const pc = i ? out[i - 1].c : b.o; atr = (atr * 13 + Math.max(b.h - b.l, Math.abs(b.h - pc), Math.abs(b.l - pc))) / 14;
+    const ch = i ? b.c - out[i - 1].c : 0; g = (g * 13 + Math.max(ch, 0)) / 14; d = (d * 13 + Math.max(-ch, 0)) / 14;
+    Object.assign(b, { e20: e20[i], e50: e50[i], atr, rsi: !i ? 50 : d === 0 ? 100 : 100 - 100 / (1 + g / d) });
+  });
+  return out;
+}
+
+const fresh = () => ({
+  agreed: false, hours: '3-5', cred: 'key', model: 'opus', effort: 'medium', cap: 5, spent: 0.42, everyWin: false, fee: 0.1, start: 10000, tz: 'utc', slip: 'real', theme: 'dark', cstyle: 'hollow', ccolor: 'greenred',
+  lessonsDone: 5, quiz: { i: 0, pick: null, score: 0, done: false }, selLesson: 5, note: false, selSkill: 4, filter: 'all', ptab: 'coach',
+  sess: null, sessCount: 0, form: { mode: 'replay', coin: 'hidden', tf: '1h', blind: true },
+  tk: { level: true, candle: false, gut: false, trend: false, thesis: '', stop: '1.0', target: '2.6', risk: '1', mood: 'calm', conf: '3' },
+  side: 'ticket', goal: 3, drill: 2, activeReview: null, lastClose: '',
+  ot: { side: 'buy', type: 'limit', stype: 'market', price: '', trig: '', amount: '', tp: '', sl: '', sellpx: '' }, orders: [], orderSeq: 0, sellNext: null,
+  quizPassed: false, handson: { status: 'none', msg: '' }, keyTest: '',
+  skill: { 'Market basics': 78, Candles: 71, 'Orders and execution': 64, 'Position sizing': 48, 'Stop placement': 46, Trend: 55, Discipline: 61 },
+  trades: [
+    { id: 1, coin: 'Coin B', mode: 'Blind replay', sigs: ['Planned level'], r: 2.0, grade: 'A', tags: [], review: 'Praise card', thesis: 'Bounce off the level I marked, trend up.', mood: 'calm', conf: '3', realRisk: 1.0, rr: 2.2, seed: 21, ei: 24, xi: 33, stopPct: 1.4, exitReason: 'target' },
+    { id: 2, coin: 'Coin C', mode: 'Blind replay', sigs: ['Candle direction'], r: -1.0, grade: 'B', tags: [], review: 'Reviewed', thesis: 'Strong green candle, expecting follow-through.', mood: 'calm', conf: '3', realRisk: 1.0, rr: 1.8, seed: 22, ei: 26, xi: 29, stopPct: 0.8, exitReason: 'stop' },
+    { id: 3, coin: 'Coin A', mode: 'Blind replay', sigs: ['Practice / gut'], r: 0.6, grade: 'D', tags: ['oversized', 'chasing', 'early-exit'], review: 'Pending review', thesis: 'It’s ripping, I don’t want to miss it.', mood: 'fomo', conf: '4', realRisk: 3.1, rr: 1.9, seed: 23, ei: 23, xi: 31, stopPct: 1.0, exitReason: 'other' }
+  ],
+  rules: [{ text: 'Risk no more than 1% per trade; let the app size the position.', from: 'Trade #3 (earlier review)' }],
+  reviews: {}, cursor: 0, pos: null, balance: 10000, playing: false, backup: 'Last backup: today 09:00', confirm: '', resetMsg: '', exportOpen: false, keySaved: false
+});
+let S = fresh();
+let D = [];
+const hot = window.claude && window.claude.hot;
+
+function save() { try { hot && hot.snapshot(() => JSON.parse(JSON.stringify({ ...S, playing: false }))); } catch (e) { } }
+function tradeTagsAt(q, bar, prev) {
+  const t = [];
+  if (q.realRisk > 1.5) t.push('oversized');
+  if (q.rr < 1.5) t.push('bad-rr');
+  if ((S.tk.candle && bar.c < bar.o) || (S.tk.trend && !(bar.e20 > bar.e50 && bar.e20 > prev.e20))) t.push('signal-misread');
+  if ((q.entry - bar.e20) / bar.atr > 2) t.push('chasing');
+  if (bar.e20 < bar.e50 && bar.e50 < prev.e50) t.push('counter-trend');
+  return t;
+}
+const gradeOf = (tags) => { const p = 100 - tags.reduce((a, t) => a + (W[t] || 0), 0); return [p >= 90 ? 'A' : p >= 75 ? 'B' : p >= 60 ? 'C' : p >= 40 ? 'D' : 'F', p]; };
+const gCol = (g) => (g <= 'B' ? 'var(--ok)' : g === 'C' ? 'var(--wn)' : 'var(--dn)');
+const sigNames = () => [['level', 'Planned level'], ['candle', 'Candle direction'], ['gut', 'Practice / gut'], ['trend', 'Trend up']].filter(([k]) => S.tk[k]).map(([, n]) => n);
+
+const num = (v) => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+function quote() {
+  const b = D[S.cursor - 1], last = b.c, o = S.ot;
+  const entry = o.type === 'market' ? last : num(o.price), stop = num(o.sl), target = num(o.tp), qty = num(o.amount), trig = num(o.trig);
+  const cost = entry * (2 * S.fee / 100 + SLIP[S.slip]), total = entry * qty, fee = total * S.fee / 100;
+  const ok = entry > 0 && qty > 0 && stop > 0 && stop < entry && target > entry;
+  const errs = [];
+  if (!(entry > 0)) errs.push('Enter a price.');
+  if (o.type === 'stoplimit' && !(trig > last)) errs.push('For a buy stop, the stop price must be above the last price.');
+  if (!(qty > 0)) errs.push('Enter an amount.');
+  if (!(stop > 0 && stop < entry)) errs.push('Stop loss must be below your buy price.');
+  if (!(target > entry)) errs.push('Take profit must be above your buy price.');
+  if (total + fee > S.balance) errs.push('Insufficient balance.');
+  return { last, entry, stop, target, qty, trig, cost, total, fee, ok: ok && !errs.length, errs, sp: ok ? (entry - stop) / entry * 100 : 0, realRisk: ok ? qty * (entry - stop + cost) / S.balance * 100 : 0, rr: ok ? (target - entry - cost) / (entry - stop + cost) : 0, atrPct: b.atr / last * 100 };
+}
+function sizeFor(pct) {
+  const b = D[S.cursor - 1], e = S.ot.type === 'market' ? b.c : num(S.ot.price) || b.c, sl = num(S.ot.sl) || e * 0.99, cost = e * (2 * S.fee / 100 + SLIP[S.slip]);
+  return Math.min((S.balance * pct / 100) / Math.max(e - sl + cost, e * 0.0005), S.balance / (e * (1 + S.fee / 100)));
+}
+function prefill() {
+  const last = D[S.cursor - 1].c;
+  Object.assign(S.ot, { price: fx(last), trig: fx(last * 1.004), sl: fx(last * 0.99), tp: fx(last * 1.026) });
+  S.ot.amount = fx(sizeFor(1), 4);
+}
+function fillOrder(o, px) {
+  const b = D[S.cursor - 1], cost = px * (2 * S.fee / 100 + SLIP[S.slip]);
+  S.pos = { ...o, entry: px, stop: o.sl, target: o.tp, cost, ei: S.cursor - 1, sp: (px - o.sl) / px * 100, realRisk: o.qty * (px - o.sl + cost) / S.balance * 100, rr: (o.tp - px - cost) / (px - o.sl + cost), atrPct: b.atr / b.c * 100 };
+  S.orders = S.orders.filter((x) => x.id !== o.id);
+  S.lastClose = (o.type === 'market' ? 'Market' : o.type === 'limit' ? 'Limit' : 'Stop-limit') + ' buy filled: ' + fx(o.qty, 4) + ' @ ' + fx(px) + '. Stop loss ' + fx(o.sl) + ' and take profit ' + fx(o.tp) + ' are now active (one cancels the other).';
+}
+
+function closeTrade(exit, reason) {
+  const p = S.pos; S.pos = null; S.playing = false;
+  const fees = p.qty * (p.entry + exit) * S.fee / 100, gross = p.qty * (exit - p.entry), pnl = gross - fees;
+  const R = pnl / (p.qty * (p.entry - p.stop + p.cost));
+  const tags = [...p.tags]; if (reason === 'other' && pnl > 0 && R < 1) tags.push('early-exit');
+  const [grade] = gradeOf(tags), id = S.trades.length + 1;
+  S.balance += pnl;
+  const loss = pnl < 0, feeOnly = gross >= 0 && pnl < 0, sloppy = 'CDF'.includes(grade);
+  const tr = { id, coin: S.sess.coinLabel, mode: S.sess.modeLabel, sigs: p.sigs, r: R, grade, tags, thesis: p.thesis, mood: p.mood, conf: p.conf, realRisk: p.realRisk, rr: p.rr, seed: S.sess.seed, ei: p.ei, xi: S.cursor - 1, stopPct: p.sp, exitReason: reason, live: true, review: '' };
+  if (loss || sloppy || S.everyWin) {
+    tr.review = 'Pending review';
+    const script = feeOnly ? 'fees' : !loss ? (sloppy ? 'lucky' : 'praise') : (grade === 'A' || tags.length === 0) ? 'variance' : 'mistakes';
+    S.reviews[id] = { script, turn: 0, msgs: [{ from: 'coach', text: loss ? 'Your trade closed at a loss. Walk me through it: why did you take it, and what did you expect to happen next?' : 'This one made money. Before we look at the process: why did you take it?', note: 'Written by the app · free' }] };
+    S.side = 'coach'; S.activeReview = id;
+  } else tr.review = grade <= 'B' ? 'Praise card' : 'Not needed';
+  const held = tr.xi - p.ei, qual = p.realRisk >= 0.5 && held >= 3;
+  if (qual && p.sp >= p.atrPct && S.goal < 10) S.goal++;
+  S.lastClose = 'Trade #' + id + ' closed (' + (reason === 'stop' ? 'stop hit' : reason === 'target' ? 'target hit' : 'closed by you') + ', ' + sR(R) + ', grade ' + grade + '). ' + (qual ? (p.sp >= p.atrPct ? 'Counted toward your stop-placement goal.' : 'Qualifying trade, but the stop was under 1 ATR: not counted toward your goal.') : 'Held under 3 candles or risk under 0.5%: not a qualifying trade for goals.');
+  if (S.sess.mode === 'drill' && !tags.includes('counter-trend') && S.drill < 5) S.drill++;
+  tags.forEach((t) => { const m = SKILLTAG[t]; if (m) { const k = SKILLS[m[0]]; S.skill[k] = Math.max(5, (S.skill[k] ?? 50) + m[1]); } });
+  if (!tags.length) S.skill.Discipline = Math.min(98, S.skill.Discipline + 3);
+  S.skill['Stop placement'] = Math.max(5, Math.min(98, S.skill['Stop placement'] + (p.sp >= p.atrPct ? 4 : -4)));
+  S.trades.push(tr);
+  if (S.sess.mode === 'handson' && S.handson.status === 'active') {
+    const miss = [];
+    if (!p.sigs.includes('Trend up')) miss.push('you didn’t name Trend up');
+    if (tags.includes('signal-misread')) miss.push('a signal you named wasn’t on the chart');
+    if (tags.includes('counter-trend')) miss.push('you bought against the trend');
+    if (miss.length) { S.handson.status = 'failed'; S.handson.msg = 'Hands-on not passed: ' + miss.join(', ') + '. Try again from the lesson page.'; }
+    else { S.handson.status = 'passed'; S.handson.msg = 'Hands-on passed: you applied the lesson (the profit or loss doesn’t matter here). Lesson 6 is complete.'; if (S.quizPassed && S.lessonsDone < 6) { S.lessonsDone = 6; S.selLesson = 6; S.skill.Trend = Math.min(98, S.skill.Trend + 8); } }
+    S.lastClose += ' ' + S.handson.msg;
+  }
+  S.ot.side = 'buy'; prefill();
+}
+
+function advance(n) {
+  for (let k = 0; k < n && S.cursor < D.length; k++) {
+    const bar = D[S.cursor]; S.cursor++;
+    if (!S.pos) {
+      for (const o of [...S.orders]) {
+        if (S.pos) break;
+        if (o.type === 'market') fillOrder(o, bar.o * (1 + SLIP[S.slip]));
+        else if (o.type === 'limit') { if (bar.o <= o.price) fillOrder(o, bar.o); else if (bar.l < o.price) fillOrder(o, o.price); }
+        else if (o.type === 'stoplimit') {
+          if (!o.armed && bar.h >= o.trig) { o.armed = true; const px = Math.max(o.trig, bar.o) * (1 + SLIP[S.slip]); if (px <= o.price) { fillOrder(o, px); continue; } }
+          if (o.armed && bar.l < o.price) fillOrder(o, o.price);
+        }
+      }
+      if (S.pos) continue;
+    }
+    const p = S.pos; if (!p) continue;
+    if (S.sellNext) { const r = S.sellNext; S.sellNext = null; closeTrade(bar.o * (1 - SLIP[S.slip]), r); break; }
+    let exit = null, why = '';
+    if (bar.o <= p.stop) { exit = bar.o; why = 'stop'; } else if (bar.l <= p.stop) { exit = p.stop * 0.9995; why = 'stop'; } else if (bar.h >= p.target) { exit = Math.max(p.target, bar.o); why = 'target'; }
+    if (exit !== null) { closeTrade(exit, why); break; }
+  }
+  if (S.cursor >= D.length) S.playing = false;
+  render();
+}
+
+function coachReply(t, rv) {
+  const top = t.tags[0];
+  if (rv.script === 'fees') return rv.turn === 0 ? 'Price actually moved your way, but fees and slippage were bigger than the move. With a stop this tight, costs are a large share of your risk. What did you expect the move to be worth?' : { text: 'Wider stops with a smaller size keep costs small relative to the risk. That’s lesson 4 in action.', lesson: 'Fee-only loss: the price move was smaller than costs.', rule: 'Keep the stop at least 1 ATR away so fees stay a small part of the risk.' };
+  if (rv.script === 'praise') return rv.turn === 0 ? 'Clean process. What will you repeat next time?' : { text: 'Good. Keep doing exactly that.', lesson: 'Win with a clean process (grade ' + t.grade + ').', rule: null };
+  const facts = t.sigs.map((s) => s === 'Planned level' ? 'planned level is self-reported' : s === 'Practice / gut' ? 'practice / gut has nothing to check' : s + ' was checked by the app').join('; ');
+  if (rv.turn === 0) {
+    if (rv.script === 'variance') return 'Thanks. The app’s facts: ' + facts + '. You risked ' + fx(t.realRisk, 1) + '%. ' + (top ? 'Mostly sound, with one small flag: ' + WHY[top](t) + '.' : 'Nothing broke a rule.') + ' What, before entry, could have warned you this might fail?';
+    return 'Thanks for being straight about it. The app’s facts: ' + facts + '. The biggest issue: ' + WHY[top](t) + '. Looking back, what made that feel OK at the time?';
+  }
+  if (rv.script === 'variance') return { text: 'Good instinct. A sound trade can still lose: with a 2:1 target you only need to win about 1 in 3 to come out ahead.' + (top ? ' You can keep the small flag as a rule.' : ''), lesson: 'Mostly variance, not a mistake (grade ' + t.grade + ').', rule: top ? RULE[top] : null };
+  if (rv.script === 'lucky') return { text: 'The market moved your way anyway. Repeat that process and it loses over time. Here’s the rule that keeps it clean.', lesson: 'Lucky win: ' + WHY[top](t) + '.', rule: RULE[top] };
+  return { text: 'That’s a very common beginner trap. Here’s a rule that would have stopped this trade, and the app checks it for you on every future trade.', lesson: 'Mistake: ' + WHY[top](t) + '.', rule: RULE[top] };
+}
+function sendReply(id, text) {
+  const t = S.trades.find((x) => x.id === id), rv = S.reviews[id]; if (!t || !rv || rv.lesson || !text.trim()) return;
+  const cost = MODEL[S.model][1];
+  if (S.cred === 'none') { rv.block = 'The coach isn’t set up yet. Open Settings → Coach. Your answer is kept.'; rv.draft = text; return; }
+  if (S.spent + cost > S.cap) { rv.block = 'Monthly spend cap reached ($' + S.cap + '). The interview is queued; raise the cap in Settings or wait for next month.'; rv.draft = text; return; }
+  rv.block = ''; rv.draft = ''; S.activeReview = id;
+  const out = coachReply(t, rv); rv.msgs.push({ from: 'you', text });
+  S.spent += cost;
+  if (typeof out === 'string') { rv.msgs.push({ from: 'coach', text: out, note: MODEL[S.model][0].split(' (')[0] + ' · pre-written in this mock · ≈ $' + fx(cost, 3) }); rv.turn = 1; }
+  else { rv.msgs.push({ from: 'coach', text: out.text, note: 'Pre-written in this mock' }); rv.lesson = out.lesson; rv.rule = out.rule; rv.turn = 2; t.review = 'Reviewed'; }
+}
+function startReview(id) {
+  const t = S.trades.find((x) => x.id === id); if (!t || S.reviews[id]) return;
+  const script = t.r >= 0 ? ('CDF'.includes(t.grade) ? 'lucky' : 'praise') : (t.grade === 'A' || !t.tags.length) ? 'variance' : 'mistakes';
+  S.reviews[id] = { script, turn: 0, msgs: [{ from: 'coach', text: t.r >= 0 ? 'This one made money, but let’s look at the process. Why did you take this trade, in your own words?' : 'Walk me through this one: why did you take it, and what did you expect?', note: 'Written by the app · free' }] };
+  S.activeReview = id;
+}
+
+/* ---------- views ---------- */
+const V = {};
+V.welcome = () => `<div class="wrap" style="max-width:720px">
+<div class="card" style="padding:28px;gap:16px">
+<h1>Learn to trade with pretend money, and a coach that asks why.</h1>
+<p class="mu">You start from zero: candles, then orders and risk, then signals. Every trade is graded on how you traded, not on luck. After a losing trade, the coach asks about your thinking.</p>
+<ol class="list" style="padding:0;gap:8px">
+${[['Add your Claude API key', 'In Settings → Coach. Optional: you can do it later.', '#preferences', 'Add key'], ['Lesson 1: What crypto markets are', 'About 10 minutes, with a short quiz', '#learn', 'Open'], ['Your first blind replay', 'A $10,000 sandbox account, with dates and prices hidden', '#session', 'Try']].map((x, i) => `<li class="card" style="flex-direction:row;align-items:center;gap:12px;background:var(--cv)"><span class="chip">${i + 1}</span><span style="flex:1"><b style="font-weight:600">${x[0]}</b><br><span class="fa sm">${x[1]}</span></span><a class="btn" href="${x[2]}">${x[3]}</a></li>`).join('')}
+</ol>
+<label class="sm" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span class="mu">How much time a week can you practise?</span>
+<select id="hours" class="in" style="width:auto" data-set="hours">${[['1-2', '1–2 hours'], ['3-5', '3–5 hours'], ['6+', '6 hours or more']].map(([v, l]) => `<option value="${v}" ${S.hours === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+<label class="ck"><input type="checkbox" id="agree" data-act="agree" ${S.agreed ? 'checked' : ''}> I understand this is a simulator for learning, with no real money and no financial advice.</label>
+<div><button class="pri" data-act="go-home" ${S.agreed ? '' : 'disabled'}>Get started</button></div>
+</div></div>`;
+
+V.home = () => {
+  const pend = S.trades.filter((t) => t.review === 'Pending review');
+  const n = S.trades.length, avgR = S.trades.reduce((a, t) => a + t.r, 0) / n, tpt = S.trades.reduce((a, t) => a + t.tags.length, 0) / n;
+  const gp = S.trades.slice(-3).map((t) => gradeOf(t.tags)[1]); const ag = gp.reduce((a, b) => a + b, 0) / gp.length;
+  const next = S.lessonsDone < 16 ? S.lessonsDone : 15;
+  return `<div class="wrap">
+<div class="row" style="align-items:flex-end"><div style="flex:1;display:flex;flex-direction:column;gap:6px"><span class="fa sm">Level: ${S.lessonsDone >= 6 && n >= 30 ? 'Apprentice' : 'Beginner'} · lesson ${next + 1} of 16</span><h1>Good to see you. Here’s what’s next.</h1></div>
+<a href="#preferences" class="chip ${S.cred === 'none' ? 'cd' : 'cok'}" style="text-decoration:none;padding:5px 10px">${S.cred === 'none' ? 'Coach not set up' : 'Coach ready'}</a></div>
+<div class="grid">
+<a class="card" href="#lesson"><span class="lbl">Continue learning</span><h2>Lesson ${next + 1} · ${LESSONS[next][0]}</h2><span class="mu sm">${LESSONS[next][1]}</span></a>
+<a class="card" href="${pend.length ? '#trade-' + pend[0].id : '#journal'}" style="${pend.length ? 'border-color:var(--st)' : ''}"><span class="lbl">Coach</span><h2>${pend.length ? pend.length + ' trade' + (pend.length > 1 ? 's' : '') + ' waiting for review' : 'Nothing to review'}</h2><span class="mu sm">${pend.length ? 'Trade #' + pend[0].id + ': ' + sR(pend[0].r) + ', grade ' + pend[0].grade + (pend[0].tags.length ? ' (' + pend[0].tags.join(', ') + ')' : '') + '.' : 'Reviews appear after losses and sloppy wins.'}</span><span class="fa xs">The first question is free · Claude is called only when you reply</span></a>
+<a class="card" href="${S.sess ? '#trade' : '#session'}"><span class="lbl">Practise</span><h2>${S.sess ? 'Continue your session' : 'Start a blind replay'}</h2><span class="mu sm">${S.sess ? S.sess.modeLabel + ' · ' + S.sess.coinLabel + ' · bar #' + S.cursor : 'A random coin and period, with dates and prices hidden. Your own $10,000 sandbox account.'}</span></a>
+</div>
+<div class="row">
+<section class="card" style="flex:2 1 460px"><div class="row" style="align-items:center"><h2 style="flex:1">Your path</h2><a class="tab" href="#learn">Open Learn</a></div>${pathHtml()}</section>
+<section class="card" style="flex:1 1 280px"><div class="row" style="align-items:center"><h2 style="flex:1">Snapshot</h2><a class="tab" href="#progress">Open Progress</a></div>
+<div class="kv"><span>Average process grade (last 3)</span><b>${ag >= 90 ? 'A' : ag >= 75 ? 'B' : ag >= 60 ? 'C' : ag >= 40 ? 'D' : 'F'}</b><span>Trades</span><b>${n}</b><span>Average result</span><b>${sR(avgR)}</b><span>Tags per trade</span><b>${fx(tpt)}</b></div>
+<span class="fa xs">Outcome stats unlock at 20 trades: smaller samples are mostly luck.</span></section>
+</div>
+<section class="card"><h2>Your rules</h2><div class="grid">${S.rules.map((r) => `<div class="card" style="background:var(--cv)"><span class="sm">${esc(r.text)}</span><span class="fa xs">From ${esc(r.from)}</span></div>`).join('')}</div></section>
+</div>`;
+};
+function pathHtml() {
+  const a = [
+    ['Goal, checked by the app', 'Next 10 qualifying trades: stop at least 1 ATR from entry', S.goal, 10, 'stop placement is a weak skill', '#session', 'Practise'],
+    ['Lesson to revisit', 'Lesson 4: Risk and position size. Pass the quiz again', 0, 1, 'oversized on trade #3', '#learn', 'Open'],
+    ['Blind drill', 'Trend drill: 5 trades, no counter-trend entries', S.drill, 5, 'prepares lesson 6', '#session', 'Start drill']
+  ];
+  return a.map(([k, t, v, m, why, href, cta]) => `<div class="card" style="background:var(--cv);gap:6px"><span class="fa xs">${k}</span><span>${t}</span><div class="bar"><i style="width:${v / m * 100}%"></i></div><div class="row" style="align-items:center"><span class="fa xs" style="flex:1">${v >= m ? 'Done ✓' : v + ' of ' + m} · why: ${why}</span><a class="btn" href="${href}" style="min-height:32px">${cta}</a></div></div>`).join('');
+}
+
+V.learn = () => {
+  const st = (i) => (i < S.lessonsDone ? 'Done' : i === S.lessonsDone ? (i === 5 && S.quizPassed ? 'Hands-on next' : 'Current') : 'Locked');
+  const L = LESSONS[S.selLesson], i = S.selLesson;
+  return `<div class="layout">
+<nav class="side" aria-label="Lessons"><div class="ph">Curriculum · ${S.lessonsDone} of 16 done</div><ul class="list">
+${LESSONS.map((l, k) => `<li><button class="li ${k === i ? 'on' : ''}" data-act="sel-lesson" data-i="${k}" style="color:${k > S.lessonsDone ? 'var(--fa)' : 'var(--fg)'}"><span class="fa" style="width:22px">${k + 1}</span><span style="flex:1">${l[0]}</span><span class="xs" style="color:${k < S.lessonsDone ? 'var(--ok)' : 'var(--fa)'}">${st(k)}</span></button></li>`).join('')}
+</ul></nav>
+<section class="mid"><div class="wrap" style="max-width:760px">
+<span class="fa sm">Lesson ${i + 1} · ${st(i)}</span><h1>${L[0]}</h1><p class="mu">${L[1]}</p>
+<div class="kv card"><span>Skill</span><span>${L[2]}</span><span>Complete when</span><span>Quiz at 80%+ and the drill passed</span></div>
+${i <= S.lessonsDone ? `<div><a class="pri" href="#lesson">${i < S.lessonsDone ? 'Review this lesson' : 'Continue lesson'}</a></div>` : `<p class="fa sm">Locked: finish lesson ${S.lessonsDone + 1} first. Risk comes before signals on purpose.</p>`}
+</div></section>
+<aside class="rt" aria-label="Your path"><div class="ph">Your path · 3 active assignments</div><div class="pad">${pathHtml()}
+<p class="fa xs">The app picks these from your weakest skills and most frequent tags, and ticks them off itself.</p>
+<button class="btn" data-act="review-me">Review me · one coach call ≈ $${fx(MODEL[S.model][1], 3)}</button>
+${S.note ? `<p class="card sm" style="background:var(--rs)">Teacher’s note (pre-written): you write clear theses and mostly size well. What costs you most is stop placement: stops inside normal candle noise. Your first goal fixes exactly that.</p>` : ''}
+</div></aside></div>`;
+};
+
+V.lesson = () => {
+  const Q = [
+    ['The 20 EMA is above the 50 EMA and both are rising. What does that usually suggest?', ['Buyers have been in control: an uptrend', 'Sellers have been in control: a downtrend', 'It tells you nothing on its own'], 0, 'When the fast average sits above the slow one and both rise, buyers have been in control.'],
+    ['Which run of swing points describes a downtrend?', ['Higher highs and higher lows', 'Lower highs and lower lows', 'Equal highs and equal lows'], 1, 'Lower highs and lower lows: each bounce fails earlier.'],
+    ['Why does the 20 EMA react faster than the 50 EMA?', ['It uses more candles', 'It weighs recent candles more, over a shorter window', 'It only uses green candles'], 1, 'A shorter window means each new close moves it more.'],
+    ['You want to buy while the 50 EMA is falling. What does the app expect?', ['Nothing: any entry is fine', 'A verified mean-reversion reason and a smaller size', 'You must short instead'], 1, 'Counter-trend entries need a verified reason (lesson 9), otherwise they are tagged.'],
+    ['A trade followed the trend perfectly but lost. What was it?', ['A mistake: trends always win', 'Possibly just variance: good process can still lose', 'Proof that trends don’t work'], 1, 'A sound trade can lose. That is why the app grades process, not outcome.']
+  ];
+  const q = S.quiz, cur = Q[q.i], ans = q.pick !== null, pass = q.score >= 4;
+  return `<div class="layout"><article class="mid"><div class="wrap" style="max-width:860px">
+<a href="#learn" class="fa sm">← Curriculum</a>
+<span class="fa sm">Lesson 6 of 16 · about 12 minutes · unlocks the Trend up signal</span>
+<ol class="row" aria-label="Lesson steps" style="list-style:none;margin:0;padding:0;gap:8px">${[['Read', true], ['Quiz', S.quizPassed], ['Hands-on trade', S.handson.status === 'passed']].map(([l, d], k) => `<li class="chip ${d ? 'cok' : ''}" style="padding:4px 10px">${d ? '✓' : k + 1} ${l}</li>`).join('')}<li class="fa xs" style="align-self:center">The lesson is complete only when the quiz and the hands-on trade are both passed.</li></ol>
+<h1>Trend: are buyers or sellers in control?</h1>
+<p class="mu">A trend is a run of higher highs and higher lows (an uptrend), or lower highs and lower lows (a downtrend). Moving averages smooth the noise: the 20 EMA reacts quickly, the 50 EMA slowly. When the 20 sits above the 50 and both point up, buyers have been in control.</p>
+<figure style="margin:0;display:flex;flex-direction:column;gap:6px"><div class="chart" id="lchart" role="img" aria-label="Example: price turns up and the 20 EMA crosses above the 50 EMA"></div><figcaption class="fa xs">The marker is placed by the app’s own signal detector on the data, never by hand. Solid line: 20 EMA. Dashed: 50 EMA.</figcaption></figure>
+<p class="mu">Trading with the trend puts the market’s push on your side. Buying against it needs a verified reason (lesson 9) and a smaller size; then the grader won’t tag it counter-trend.</p>
+<section class="card"><div class="row" style="align-items:center"><span class="lbl" style="flex:1">Quiz · question ${q.done ? 5 : q.i + 1} of 5</span><span class="fa xs">Score ${q.score} / 5 · pass at 4</span></div>
+${q.done ? `<p style="font-weight:600;color:${pass ? 'var(--ok)' : 'var(--wn)'}">${pass ? 'Quiz passed: ' + q.score + ' of 5. Next: show it in a real (pretend-money) trade.' : 'Not yet: ' + q.score + ' of 5. You need 4.'}</p>
+<div class="row"><button class="btn" data-act="quiz-retry">Try the quiz again</button></div>` :
+    `<b style="font-weight:600">${cur[0]}</b>${cur[1].map((o, k) => `<button class="opt ${ans && k === cur[2] ? 'good' : ans && k === q.pick ? 'bad' : ''}" data-act="quiz-pick" data-k="${k}" ${ans ? 'disabled' : ''}>${o}</button>`).join('')}
+${ans ? `<p class="sm" style="color:${q.pick === cur[2] ? 'var(--ok)' : 'var(--dn)'}">${q.pick === cur[2] ? 'Correct. ' : 'Not quite. '}${cur[3]}</p><div><button class="btn" data-act="quiz-next">${q.i === 4 ? 'See result' : 'Next question'}</button></div>` : ''}`}
+</section>
+<section class="card" style="${S.quizPassed ? '' : 'opacity:.6'}"><span class="lbl">Step 3 · Hands-on trade</span>
+<p class="sm">Use what you just learned in one blind replay trade. The app checks <b>how</b> you trade, not whether it makes money:</p>
+<ul class="sm mu" style="margin:0;padding-left:20px"><li>Tick <b>Trend up</b> in your trade plan, and it must really be on the chart (20 EMA above a rising 50 EMA).</li><li>Don’t buy against the trend.</li><li>Set your stop loss and take profit as usual.</li></ul>
+${S.handson.status === 'passed' ? `<p class="ok sm" style="font-weight:600">✓ ${esc(S.handson.msg)}</p><div class="row"><a class="pri" href="#learn">Back to the curriculum</a><button class="btn" data-act="handson">Do another hands-on trade</button></div>` : S.quizPassed ? `${S.handson.status === 'failed' ? `<p class="dn sm">${esc(S.handson.msg)}</p>` : ''}${S.handson.status === 'active' ? '<p class="fa sm">A hands-on session is open.</p><div class="row"><a class="pri" href="#trade">Continue the hands-on trade</a></div>' : '<div><button class="pri" data-act="handson">Start the hands-on trade</button></div>'}` : '<p class="fa xs">Unlocks after you pass the quiz.</p>'}
+</section></div></article>
+<aside class="rt"><div class="ph">Glossary</div><dl class="pad" style="margin:0">
+<div><dt><b>EMA</b></dt><dd class="mu sm" style="margin:2px 0 0">An average of recent closes that weighs the newest most.</dd></div>
+<div><dt><b>Higher high</b></dt><dd class="mu sm" style="margin:2px 0 0">A swing top above the previous swing top.</dd></div>
+<div><dt><b>Counter-trend</b></dt><dd class="mu sm" style="margin:2px 0 0">Buying while the trend points down. Allowed only with a verified reason.</dd></div>
+<div><dt><b>ATR</b></dt><dd class="mu sm" style="margin:2px 0 0">Average true range: how far price usually moves in one candle.</dd></div>
+</dl></aside></div>`;
+};
+
+V.session = () => {
+  const f = S.form;
+  const M = [['replay', 'Blind replay', 'A random period on a random liquid coin. Best for practice.'], ['chosen', 'Chosen period', 'You pick the coin. Not blind, so it counts as practice only.'], ['drill', 'Trend drill', 'From your path: 5 trades, no counter-trend entries.'], ['assess', 'Assessment', 'The fixed 10 blind scenarios, at the start and at each level-up.'], ['live', 'Live (simulated here)', 'Real-time prices in the real app. Suggested after lesson 6.']];
+  const locked = f.mode === 'drill' || f.mode === 'assess', noBlind = f.mode === 'live' || f.mode === 'chosen';
+  return `<div class="wrap">
+<h1>Start a session</h1>
+<div class="grid" role="radiogroup" aria-label="Session type">${M.map(([k, n, d]) => `<button role="radio" aria-checked="${f.mode === k}" class="card" data-act="mode" data-k="${k}" style="text-align:left;border-color:${f.mode === k ? 'var(--fg)' : 'var(--ln)'};background:${f.mode === k ? 'var(--rs)' : 'var(--sf)'}"><b style="font-weight:600">${n}</b><span class="mu sm">${d}</span></button>`).join('')}</div>
+<div class="row">
+<div class="card" style="flex:2 1 420px">
+<label class="sm" style="display:grid;grid-template-columns:140px minmax(0,1fr);gap:10px;align-items:center"><span class="mu">Coin</span><select id="coin" class="in" data-form="coin" ${f.blind && !noBlind ? 'disabled' : ''}>${[['hidden', 'Hidden: random liquid pair'], ['BTC', 'BTC / USDT'], ['ETH', 'ETH / USDT'], ['SOL', 'SOL / USDT']].map(([v, l]) => `<option value="${v}" ${f.coin === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+<label class="sm" style="display:grid;grid-template-columns:140px minmax(0,1fr);gap:10px;align-items:center"><span class="mu">Timeframe</span><select id="tf" class="in" data-form="tf">${[['1h', '1 hour (recommended)'], ['4h', '4 hours'], ['15m', '15 minutes'], ['1m', '1 minute']].map(([v, l]) => `<option value="${v}" ${f.tf === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+<label class="ck"><input type="checkbox" id="blind" data-act="blind" ${f.blind && !noBlind ? 'checked' : ''} ${locked || noBlind ? 'disabled' : ''}> Blind mode: hide dates, rebase prices to 100, hide the coin</label>
+${f.tf === '1m' ? '<p class="warn">1-minute candles are mostly noise and invite overtrading. 1h is recommended while you learn.</p>' : ''}
+${f.mode === 'live' ? '<p class="warn">Live is suggested after lesson 6 and your first assessment. You can still start it. In this mock the price ticks every 2 seconds.</p>' : ''}
+</div>
+<div class="card" style="flex:1 1 260px"><span class="lbl">Summary</span><h2>${M.find((m) => m[0] === f.mode)[1]} · ${f.tf}</h2>
+<div class="kv"><span>Account</span><span>New $${S.start.toLocaleString()} sandbox</span><span>Market</span><span>${f.blind && !noBlind ? 'Coin A (hidden)' : f.coin === 'hidden' ? 'BTC / USDT' : f.coin + ' / USDT'}</span><span>Counts for</span><span>${f.mode === 'chosen' ? 'Practice only' : f.mode === 'assess' ? 'Assessment' : 'Skill map and path'}</span></div>
+<button class="pri" data-act="start-session">Start session</button>
+${S.sess ? '<a class="fa xs" href="#trade">or continue the current session</a>' : ''}</div>
+</div></div>`;
+};
+
+V.trade = () => {
+  if (!S.sess) return `<div class="wrap" style="max-width:640px"><div class="card"><h1>No session open</h1><p class="mu">Pick a session type first: blind replay, drill, assessment or live.</p><div><a class="pri" href="#session">Start a session</a></div></div></div>`;
+  const b = D[S.cursor - 1], q = quote(), p = S.pos, upl = p ? p.qty * (b.c - p.entry) : 0, o = S.ot, coin = S.sess.blind ? 'COIN' : S.sess.coinLabel.split(' ')[0];
+  const chg = (b.c / D[Math.max(0, S.cursor - 25)].c - 1) * 100;
+  const tags = !p && q.ok ? tradeTagsAt(q, b, D[S.cursor - 6]) : [];
+  const warns = [];
+  if (!p && q.ok) {
+    if (tags.includes('oversized')) warns.push('Real risk above 1.5%: this will be tagged oversized. Try “Size for 1% risk”.');
+    if (tags.includes('bad-rr')) warns.push('Take profit is less than 1.5× the risk after fees.');
+    if (tags.includes('signal-misread')) warns.push('A signal you ticked isn’t on the chart right now.');
+    if (tags.includes('chasing')) warns.push('Price is more than 2 ATR above the 20 EMA: buying now is chasing.');
+    if (tags.includes('counter-trend')) warns.push('The 20 EMA is under a falling 50 EMA: this buy goes against the trend.');
+    if (o.type === 'limit' && q.entry > q.last) warns.push('Your limit is above the market, so it fills at the next open like a market order.');
+    if (S.tk.mood === 'fomo' || S.tk.mood === 'revenge') warns.push('Thanks for being honest. Mood never lowers your grade.');
+  }
+  const planOK = sigNames().length && S.tk.thesis.trim().length >= 5;
+  const canBuy = !p && q.ok && planOK && !S.orders.length;
+  const pendN = S.trades.filter((t) => t.review === 'Pending review').length;
+  const showId = S.activeReview != null && S.reviews[S.activeReview] ? S.activeReview : (S.trades.filter((t) => S.reviews[t.id]).slice(-1)[0] || {}).id;
+  const trendOK = S.lessonsDone >= 6 || (S.sess.mode === 'handson');
+  const fld = (id, label, key, unit, extra = '') => `<label class="fld" for="${id}"><span>${label}</span><input id="${id}" inputmode="decimal" data-ot="${key}" value="${esc(o[key])}" ${extra}><span class="u">${unit}</span></label>`;
+  const pct = (v, ref) => (ref > 0 && v > 0 ? ((v / ref - 1) * 100 >= 0 ? '+' : '') + fx((v / ref - 1) * 100) + '%' : '');
+  const ticket = o.side === 'sell' ? (p ? `<form class="pad" id="sellform">
+<div class="seg" role="tablist" aria-label="Order type">${[['market', 'Market'], ['limit', 'Limit']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${o.stype === k}" class="${o.stype === k ? 'on' : ''}" data-act="stype" data-k="${k}">${l}</button>`).join('')}</div>
+<div class="avbl"><span>Avbl</span><span>${fx(p.qty, 4)} ${coin}</span></div>
+${o.stype === 'limit' ? fld('sellpx', 'Price', 'sellpx', 'USDT') + '<span class="fa xs">A sell limit above the market moves your take profit to this price.</span>' : `<label class="sm" style="display:flex;flex-direction:column;gap:6px"><span class="mu">Why are you selling now? (required)</span><select id="reason" class="in"><option value="thesis">My thesis broke</option><option value="time">Time stop</option><option value="profit">Taking profit</option><option value="other">Other</option></select></label><span class="fa xs">Sells the whole position at the next candle’s open.</span>`}
+<button class="sell" type="submit">${o.stype === 'limit' ? 'Place sell limit' : 'Sell ' + coin + ' at market'}</button></form>` : `<div class="pad"><p class="mu sm">You don’t hold any ${coin}. On a spot exchange you can only sell what you own. Short selling isn’t part of v1 (lesson 14 explains why).</p></div>`) : `<form class="pad" id="ticket">
+${S.sess.mode === 'handson' && S.handson.status === 'active' ? `<p class="card xs" style="background:var(--oks);color:var(--ok);border-color:transparent">Hands-on · Lesson 6: tick <b>Trend up</b> and buy with the trend. Passing depends on how you trade, not on profit.</p>` : ''}
+<div class="seg" role="tablist" aria-label="Order type">${[['limit', 'Limit'], ['market', 'Market'], ['stoplimit', 'Stop Limit']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${o.type === k}" class="${o.type === k ? 'on' : ''}" data-act="otype" data-k="${k}">${l}</button>`).join('')}</div>
+<div class="avbl"><span>Avbl</span><span>${money(S.balance).slice(1)} USDT</span></div>
+${o.type === 'stoplimit' ? fld('trig', 'Stop', 'trig', 'USDT', p ? 'disabled' : '') : ''}
+${o.type === 'market' ? `<label class="fld"><span>Price</span><input value="Market price" disabled><span class="u">USDT</span></label>` : fld('price', o.type === 'stoplimit' ? 'Limit' : 'Price', 'price', 'USDT', p ? 'disabled' : '')}
+${fld('amount', 'Amount', 'amount', coin, p ? 'disabled' : '')}
+<div class="pctrow">${[25, 50, 75, 100].map((v) => `<button type="button" data-act="pct" data-k="${v}" ${p ? 'disabled' : ''}>${v}%</button>`).join('')}<button type="button" data-act="risk1" ${p ? 'disabled' : ''} title="Fill the amount so that hitting your stop loses 1% of the account">Size for 1% risk</button></div>
+<div class="avbl"><span>Total</span><span id="total">${q.total > 0 ? fx(q.total) : '—'} USDT</span></div>
+<label class="ck xs" style="min-height:24px"><input type="checkbox" checked disabled> TP/SL <span class="fa">(required while you learn)</span></label>
+${fld('tp', 'Take Profit', 'tp', 'USDT', p ? 'disabled' : '')}<span class="fa xs" id="tppct" style="margin-top:-8px">${pct(num(o.tp), q.entry)} from your price</span>
+${fld('sl', 'Stop Loss', 'sl', 'USDT', p ? 'disabled' : '')}<span class="fa xs" id="slpct" style="margin-top:-8px">${pct(num(o.sl), q.entry)} from your price</span>
+<details class="card" style="background:var(--cv);padding:12px" open><summary class="sm" style="font-weight:600;cursor:pointer">Your trade plan (required)</summary>
+<fieldset style="border:0;margin:8px 0 0;padding:0;display:flex;flex-direction:column"><legend class="xs mu" style="margin-bottom:2px">Signals you’re relying on</legend>
+${[['level', 'Planned level', 'self-reported', true], ['candle', 'Candle direction', 'checked by the app', true], ['gut', 'Practice / gut', 'starter', true], ['trend', 'Trend up', trendOK ? 'checked by the app' : 'lesson 6', trendOK], ['rsi', 'RSI oversold', 'lesson 9', false]].map(([k, n, note, on]) => `<label class="ck" style="color:${on ? 'var(--fg)' : 'var(--fa)'}"><input type="checkbox" id="sig-${k}" data-tk="${k}" ${S.tk[k] ? 'checked' : ''} ${on && !p ? '' : 'disabled'}><span style="flex:1">${n}</span><span class="fa xs">${note}</span></label>`).join('')}
+</fieldset>
+<label class="sm" style="display:flex;flex-direction:column;gap:6px;margin-top:6px"><span class="mu">Thesis</span><textarea id="thesis" class="in" rows="2" data-tk="thesis" placeholder="Why now? What would prove you wrong?" ${p ? 'disabled' : ''}>${esc(S.tk.thesis)}</textarea></label>
+<div class="f3" style="margin-top:6px"><label style="grid-column:span 2">How do you feel? (never graded)<select id="mood" class="in" data-tk="mood">${[['calm', 'Calm'], ['fomo', 'Afraid to miss out'], ['revenge', 'Want to win it back'], ['bored', 'Bored']].map(([v, l]) => `<option value="${v}" ${S.tk.mood === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label>Confidence<select id="conf" class="in" data-tk="conf">${[1, 2, 3, 4, 5].map((v) => `<option ${S.tk.conf == v ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
+</details>
+<div class="kv card" style="background:var(--cv)" id="quote">${q.ok ? `<span>Est. fee (${S.fee}%)</span><span>${fx(q.fee)} USDT</span><span>Real risk if stopped</span><span style="color:${q.realRisk > 1.5 ? 'var(--dn)' : 'inherit'}">${fx(q.realRisk)}% of account</span><span>Reward : risk, net</span><span style="color:${q.rr < 1.5 ? 'var(--dn)' : 'inherit'}">${fx(q.rr)} : 1</span><span>Stop distance</span><span>${fx(q.sp / q.atrPct, 1)} × average candle (ATR)</span>` : `<span>Order check</span><span class="dn">${esc(q.errs[0] || '')}</span>`}</div>
+<div id="warns">${warns.length ? `<p class="warn">${warns.join(' ')}</p>` : ''}</div>
+<button class="buy" type="submit" id="place" ${canBuy ? '' : 'disabled'}>Buy ${coin}</button>
+<span class="fa xs" id="hint">${p ? 'You hold a position: one at a time in v1. Use Sell to close it early.' : S.orders.length ? 'You have an open order. Cancel it to place another.' : !q.ok ? 'Fix the order fields above.' : !sigNames().length ? 'Tick at least one signal in your trade plan.' : S.tk.thesis.trim().length < 5 ? 'Write your thesis: it’s what the coach asks about.' : o.type === 'market' ? 'Market orders fill at the next candle’s open, so the chart steps one candle.' : 'Your order waits until price reaches it. Fee ' + S.fee + '% per fill.'}</span>
+</form>`;
+  return `<div class="layout">
+<aside class="side" aria-label="Session"><div class="ph">Session</div><div class="pad sm">
+<div><span class="fa xs">${esc(S.sess.modeLabel)} · ${esc(S.sess.coinLabel)} · ${S.sess.tf}</span><div style="font-size:22px;font-weight:600">${money(S.balance)}</div><span class="fa xs">sandbox balance (USDT)</span></div>
+<div><span class="fa xs">Position</span><div>${p ? fx(p.qty, 4) + ' ' + coin + ' @ ' + fx(p.entry) : 'None'}</div>${p ? `<div class="xs" style="color:${upl >= 0 ? 'var(--ok)' : 'var(--dn)'}">${(upl >= 0 ? '+' : '−') + money(Math.abs(upl))} unrealised · SL ${fx(p.stop)} · TP ${fx(p.target)}</div>` : ''}</div>
+<div><span class="fa xs">Open orders (${S.orders.length})</span>${S.orders.map((x) => `<div class="card" style="background:var(--cv);padding:10px;gap:4px"><span>${x.type === 'limit' ? 'Limit' : x.type === 'stoplimit' ? 'Stop Limit' + (x.armed ? ' (triggered)' : '') : 'Market'} buy · ${fx(x.qty, 4)} ${coin}</span><span class="fa xs">${x.type === 'stoplimit' ? 'stop ' + fx(x.trig) + ' · ' : ''}price ${x.type === 'market' ? 'market' : fx(x.price)} · TP ${fx(x.tp)} · SL ${fx(x.sl)}</span><button class="btn" style="min-height:30px" data-act="cancel" data-id="${x.id}">Cancel</button></div>`).join('') || '<div class="fa xs">None</div>'}</div>
+<div style="display:flex;flex-direction:column;gap:8px"><span class="fa xs">Your rules</span>${S.rules.map((r) => `<div class="card" style="background:var(--cv);padding:10px">${esc(r.text)}</div>`).join('')}</div>
+</div></aside>
+<section class="mid">
+<div class="tools"><b style="font-size:15px">${esc(S.sess.blind ? 'COIN A' : S.sess.coinLabel.split(' ')[0])}/USDT</b><b style="font-size:15px;color:${chg >= 0 ? 'var(--ok)' : 'var(--dn)'}">${fx(b.c)}</b><span class="xs" style="color:${chg >= 0 ? 'var(--ok)' : 'var(--dn)'}">${chg >= 0 ? '+' : ''}${fx(chg)}% (24 bars)</span><span class="fa xs">bar #${S.cursor} · ${S.sess.tf} · EMA 20 · ${S.sess.blind ? 'blind' : 'not blind'}</span><span class="spacer"></span>
+<button class="btn" data-act="step" data-n="1">Step →</button><button class="btn" data-act="step" data-n="10">Step ×10</button><button class="btn" data-act="play">${S.playing ? 'Pause' : S.sess.mode === 'live' ? 'Go live' : 'Play'}</button></div>
+<div class="pad"><div class="chart" id="pchart" role="img" aria-label="Candlestick chart of the last 60 bars"></div><div class="rsi" id="rchart" role="img" aria-label="RSI 14 pane"></div>
+<p class="fa xs">Keys: → step · Shift+→ step 10 · Space play/pause. Nothing after the current bar is ever shown. Prices are rebased in blind mode.</p></div>
+</section>
+<aside class="rt" aria-label="Order ticket and coach">
+<div class="tools" role="tablist"><button role="tab" class="tab ${S.side === 'ticket' ? 'on' : ''}" aria-selected="${S.side === 'ticket'}" data-act="side" data-k="ticket">Spot</button><button role="tab" class="tab" disabled title="Not in v1">Margin</button><button role="tab" class="tab ${S.side === 'coach' ? 'on' : ''}" aria-selected="${S.side === 'coach'}" data-act="side" data-k="coach">Coach${pendN ? ' · ' + pendN : ''}</button></div>
+${S.lastClose ? `<p class="xs" style="margin:0;padding:8px 16px;border-bottom:1px solid var(--ln);color:var(--mu)">${esc(S.lastClose)}</p>` : ''}
+${S.side === 'ticket' ? `<div class="bs" role="tablist" aria-label="Side"><button type="button" role="tab" aria-selected="${o.side === 'buy'}" class="${o.side === 'buy' ? 'b on' : 'b'}" data-act="oside" data-k="buy">Buy</button><button type="button" role="tab" aria-selected="${o.side === 'sell'}" class="${o.side === 'sell' ? 's on' : 's'}" data-act="oside" data-k="sell">Sell</button></div>` + ticket : coachPanel(showId) + (pendN && (!S.reviews[showId] || S.reviews[showId].lesson) ? `<div class="pad" style="border-top:1px solid var(--ln)"><span class="fa xs">${pendN} trade${pendN > 1 ? 's' : ''} still waiting for review.</span><a class="btn" href="#trade-${S.trades.filter((t) => t.review === 'Pending review')[0].id}">Review the next one</a></div>` : '')}
+</aside></div>`;
+};
+function coachPanel(id) {
+  const t = S.trades.find((x) => x.id === id), rv = t && S.reviews[id];
+  if (!rv) return `<div class="pad"><p class="fa sm">No trade to review yet. After a losing trade (or a sloppy win) the coach opens here with a free first question. Claude is only called when you send a reply.</p></div>`;
+  return `<div class="pad" style="border-bottom:1px solid var(--ln);flex-direction:row;align-items:center"><span class="grade" style="color:${gCol(t.grade)}">${t.grade}</span><div class="sm"><b style="font-weight:600">Trade #${t.id} · ${sR(t.r)}</b><br><span class="fa xs">Process grade computed by the app, not by Claude</span><br>${(t.tags.length ? t.tags : ['no process tags']).map((g) => `<span class="chip ${t.tags.length ? 'cd' : ''}">${g}</span>`).join(' ')}</div></div>
+<div class="pad" style="flex:1">${rv.msgs.map((m) => `<div class="msg ${m.from === 'you' ? 'you' : ''}">${esc(m.text)}${m.note ? `<small>${esc(m.note)}</small>` : ''}</div>`).join('')}
+${rv.lesson ? `<div class="card" style="background:var(--cv)"><span class="lbl">Lesson saved to your journal</span><span class="sm">${esc(rv.lesson)}${rv.rule ? ' Rule: ' + esc(rv.rule) : ''}</span>${rv.rule && !rv.accepted ? `<div class="row"><button class="btn" data-act="accept" data-id="${id}">Add as a rule card</button><a class="btn" href="#trade-${id}">Open in journal</a></div>` : rv.accepted ? '<span class="ok sm">Rule card added. It shows before each trade.</span>' : `<a class="btn" href="#trade-${id}">Open in journal</a>`}</div>` : ''}
+${rv.block ? `<p class="warn">${esc(rv.block)}</p>` : ''}</div>
+${rv.lesson ? '' : `<form class="pad" id="coachform" data-id="${id}" style="border-top:1px solid var(--ln)"><label for="ans" class="fa xs">Your answer</label><textarea id="ans" class="in" rows="3" placeholder="Explain your thinking in your own words">${esc(rv.draft || '')}</textarea><div class="row" style="align-items:center"><span class="fa xs" style="flex:1">Sends to Claude · ≈ $${fx(MODEL[S.model][1], 3)} · ${S.cred === 'none' ? 'coach not set up' : 'spent $' + fx(S.spent) + ' of $' + S.cap}</span><button class="pri" type="submit">Send</button></div></form>`}`;
+}
+
+V.journal = () => {
+  const F = [['all', 'All', () => true], ['review', 'Needs review', (t) => t.review === 'Pending review'], ['loss', 'Losses', (t) => t.r < 0], ['tags', 'With tags', (t) => t.tags.length]];
+  const fn = F.find((f) => f[0] === S.filter)[2], rows = [...S.trades].reverse().filter(fn);
+  const n = S.trades.length, exp = S.trades.reduce((a, t) => a + t.r, 0) / n;
+  return `<div class="wrap"><div class="row" style="align-items:baseline"><h1>Journal</h1><span class="fa sm">Results in R: how many times what you risked you won or lost</span></div>
+<div class="row" role="group" aria-label="Filter">${F.map(([k, l, f]) => `<button class="tab ${S.filter === k ? 'on' : ''}" aria-pressed="${S.filter === k}" data-act="filter" data-k="${k}" style="border:1px solid var(--st)">${l} · ${S.trades.filter(f).length}</button>`).join('')}</div>
+<div class="card scroll" style="padding:0"><table style="min-width:760px"><thead><tr><th>#</th><th>Session</th><th>Signals</th><th>Result</th><th>Grade</th><th>Tags</th><th>Coach</th></tr></thead><tbody>
+${rows.map((t) => `<tr class="click" data-act="open" data-id="${t.id}" tabindex="0"><td>${t.id}</td><td>${esc(t.mode)} · ${esc(t.coin)}</td><td class="mu">${t.sigs.map(esc).join(', ')}</td><td style="color:${t.r >= 0 ? 'var(--ok)' : 'var(--dn)'}">${sR(t.r)}</td><td style="font-weight:700;color:${gCol(t.grade)}">${t.grade}</td><td class="mu">${t.tags.join(', ') || '—'}</td><td><span class="chip ${t.review === 'Pending review' ? 'cd' : ''}">${t.review}</span></td></tr>`).join('') || '<tr><td colspan="7" class="fa">No trades match this filter.</td></tr>'}
+</tbody></table></div>
+<div class="grid"><div class="card"><span class="fa xs">Expectancy</span><b style="font-size:22px">${sR(exp)}</b><span class="fa xs">n = ${n} · far too few to judge</span></div><div class="card"><span class="fa xs">Reviewed</span><b style="font-size:22px">${S.trades.filter((t) => t.review === 'Reviewed').length} of ${S.trades.filter((t) => t.review !== 'Praise card' && t.review !== 'Not needed').length}</b><span class="fa xs">trades that needed a review</span></div><div class="card"><span class="fa xs">Pattern report</span><b style="font-size:16px">${n >= 30 ? 'Ready' : 'Needs 30 trades (' + n + ')'}</b><span class="fa xs">then one coach call summarises your habits</span></div></div></div>`;
+};
+
+V.detail = (id) => {
+  const t = S.trades.find((x) => x.id === id);
+  if (!t) return `<div class="wrap"><p>Trade #${id} not found. <a href="#journal">Back to the journal</a></p></div>`;
+  const [g, pts] = gradeOf(t.tags), rv = S.reviews[id];
+  return `<div class="layout"><section class="mid"><div class="wrap">
+<a href="#journal" class="fa sm">← Journal</a>
+<div class="row" style="align-items:center"><span class="grade" style="color:${gCol(g)}">${g}</span><div><h1>Trade #${t.id} · <span style="color:${t.r >= 0 ? 'var(--ok)' : 'var(--dn)'}">${sR(t.r)}</span></h1><span class="fa sm">${esc(t.mode)} · ${esc(t.coin)} · long · closed by ${t.exitReason === 'stop' ? 'the stop' : t.exitReason === 'target' ? 'the target' : 'you (' + t.exitReason + ')'}</span></div></div>
+<div class="chart" id="dchart" role="img" aria-label="Chart of this trade with entry, stop and target"></div>
+<div class="row">
+<section class="card" style="flex:1 1 280px"><span class="lbl">Before entry (your checklist)</span><div class="kv" style="grid-template-columns:110px minmax(0,1fr)"><span>Thesis</span><span>“${esc(t.thesis)}”</span><span>Signals</span><span>${t.sigs.map(esc).join(', ')}</span><span>Mood</span><span>${esc(t.mood)} <span class="fa">· never graded</span></span><span>Confidence</span><span>${esc(t.conf)} of 5</span><span>Real risk</span><span>${fx(t.realRisk, 1)}%</span></div></section>
+<section class="card" style="flex:1 1 280px"><span class="lbl">How the grade was computed (by the app)</span><table><tbody><tr><th scope="row" style="font-weight:400">Start</th><td style="text-align:right">100</td></tr>${t.tags.map((x) => `<tr><th scope="row" style="font-weight:400"><span class="chip cd">${x}</span> ${WHY[x](t)}</th><td style="text-align:right;color:var(--dn)">−${W[x]}</td></tr>`).join('')}<tr><th scope="row">Process grade</th><td style="text-align:right;font-weight:700">${pts} = ${g}</td></tr></tbody></table></section>
+</div></div></section>
+<aside class="rt"><div class="ph">Coach review</div>${rv ? coachPanel(id) : t.review === 'Praise card' || t.review === 'Not needed' ? `<div class="pad"><p class="sm">Clean process, no review needed. ${t.r >= 0 ? 'Nice trade.' : ''}</p><button class="btn" data-act="start-review" data-id="${id}">Review anyway</button></div>` : `<div class="pad"><p class="sm">${t.r >= 0 ? 'This trade made money but was graded ' + t.grade + '. Reviewing lucky wins stops luck from teaching bad habits.' : 'This loss is waiting for your review.'}</p><button class="pri" data-act="start-review" data-id="${id}">Start review</button><span class="fa xs">First question written by the app: free. Claude is called only when you send an answer.</span></div>`}</aside></div>`;
+};
+
+V.progress = () => {
+  const sk = SKILLS.map((n) => [n, S.skill[n] ?? null]);
+  const [selN, selV] = sk[S.selSkill];
+  const ev = S.trades.flatMap((t) => t.tags.filter((x) => SKILLS[(SKILLTAG[x] || [])[0]] === selN).map((x) => x + ' on trade #' + t.id + ' (−)'));
+  return `<div class="wrap"><div class="row" style="align-items:baseline"><h1>Progress</h1><span class="fa sm">Measured on how you trade, not on how much you made</span></div>
+<div class="row"><section class="card" style="flex:2 1 520px"><span class="lbl">Skill map · mastery 0–100 · click a skill</span>
+${sk.map(([n, v], i) => `<button class="skill ${S.selSkill === i ? 'on' : ''}" data-act="skill" data-i="${i}" aria-pressed="${S.selSkill === i}"><span>${n}</span><span class="bar"><i style="width:${v ?? 0}%;background:${v === null ? 'var(--rs)' : v < 50 ? 'var(--wn)' : 'var(--fg)'}"></i></span><span class="fa xs">${v === null ? 'not enough data' : v + (v < 50 ? ' · weak' : '')}</span></button>`).join('')}</section>
+<div style="flex:1 1 300px;display:flex;flex-direction:column;gap:16px">
+<section class="card"><span class="lbl">${selN}</span><b style="font-size:22px">${selV === null ? 'Not enough data yet' : selV + ' / 100'}</b><span class="fa xs">Moves with each quiz answer, drill and tag. Recent evidence counts more; 5 pieces are needed before a skill can be called weak.</span><ul class="mu sm" style="margin:0;padding-left:18px">${(ev.length ? ev : [selV === null ? 'Unlocks with its lesson.' : 'Quiz answers and clean trades so far.']).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
+<section class="card sm"><span class="lbl">Level · Beginner → Apprentice</span>${[[S.lessonsDone >= 5, 'Lessons 1–5 passed'], [S.lessonsDone >= 6, 'Lesson 6 passed'], [S.trades.length >= 30, '30 trades (' + S.trades.length + ' so far)'], [false, 'Assessment average C or better']].map(([ok, l]) => `<span class="${ok ? 'ok' : 'mu'}">${ok ? '✓' : '○'} ${l}</span>`).join('')}</section>
+</div></div>
+<div class="row"><section class="card" style="flex:1 1 320px"><span class="lbl">Process grade per trade</span><div style="display:flex;align-items:flex-end;gap:6px;height:100px">${S.trades.slice(-12).map((t) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="width:100%;height:${gradeOf(t.tags)[1] * 0.8}px;background:${gCol(t.grade)};border-radius:3px"></span><span class="fa xs">#${t.id}</span></div>`).join('')}</div></section>
+<section class="card" style="flex:1 1 320px"><span class="lbl">Are your entries better than chance?</span><span class="mu sm">Your stops and sizes replayed 200 times with random entries, compared with your real results.</span><div class="bar"><i style="width:${Math.min(100, S.trades.length / 20 * 100)}%;background:var(--fa)"></i></div><span class="fa xs">Unlocks at 20 trades (${S.trades.length} of 20).</span></section></div></div>`;
+};
+
+V.preferences = () => {
+  const T = [['coach', 'Coach'], ['trading', 'Trading'], ['display', 'Display'], ['data', 'Your data']];
+  const has = S.cred !== 'none';
+  let body = '';
+  if (S.ptab === 'coach') body = `<form class="card" id="keyform"><b style="font-weight:600">Claude API key</b>
+<div class="row" style="align-items:center"><span style="width:10px;height:10px;border-radius:5px;background:${has ? 'var(--ok)' : 'var(--wn)'}"></span><span class="sm" style="flex:1">${has ? 'Connected · a key is saved on this computer. It is never shown again.' : 'No key yet. Trading, grading and lessons still work; coach interviews wait until you add one.'}</span>${has ? '<button type="button" class="btn" data-act="cred" data-k="none">Remove key</button>' : ''}</div>
+<label class="sm" style="display:flex;flex-direction:column;gap:6px"><span class="mu">${has ? 'Replace the key' : 'Paste your key'} (create one in the Claude Console under API keys; usage is billed there, not to your claude.ai plan)</span><input id="apikey" type="password" autocomplete="off" class="in" placeholder="sk-ant-…"></label>
+<div class="row" style="align-items:center"><button class="pri" type="submit">Save key</button><button type="button" class="btn" data-act="testkey">Test key</button></div>
+<p id="keytest" class="xs ${S.keyTest.startsWith('✓') ? 'ok' : S.keyTest.startsWith('✗') ? 'dn' : 'fa'}" aria-live="polite">${esc(S.keyTest || 'Test checks the key you typed, or your saved key. In the real app it makes one free request (listing your available models), so testing costs nothing.')}</p>
+<p class="warn">Mock only: whatever you type is discarded on Save. Nothing is stored or sent, so don’t paste a real key. In the real app the key goes once to your local server, is stored there, and is never sent back to the page.</p></form>
+<div class="card"><b style="font-weight:600">Model and effort</b>
+<label class="sm" style="display:flex;flex-direction:column;gap:6px"><span class="mu">Coach model</span><select id="model" class="in" data-set="model">${Object.entries(MODEL).map(([k, [n]]) => `<option value="${k}" ${S.model === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+<span class="fa xs">Estimated cost: ${MODEL[S.model][2]}. In the real app this list comes from Anthropic’s live model list, so new models appear here by themselves. If the model you picked is retired, the app falls back to the default and tells you.</span>
+<label class="sm" style="display:flex;flex-direction:column;gap:6px"><span class="mu">Effort</span><select id="effort" class="in" data-set="effort">${[['low', 'Low: shorter, cheaper'], ['medium', 'Medium (default)'], ['high', 'High: more thorough']].map(([v, l]) => `<option value="${v}" ${S.effort === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+<div class="card"><b style="font-weight:600">Spending</b><label class="sm" style="display:flex;gap:12px;align-items:center"><span class="mu" style="width:120px">Monthly cap ($)</span><input id="cap" class="in" style="width:110px" type="number" min="0.5" step="0.5" value="${S.cap}" data-num="cap"></label><div class="bar"><i style="width:${Math.min(100, S.spent / S.cap * 100)}%"></i></div><span class="fa xs">This month: $${fx(S.spent)} of $${S.cap}. At the cap the coach pauses and interviews wait; trading and grading keep working.</span>
+<label class="ck"><input type="checkbox" id="everywin" data-act="everywin" ${S.everyWin ? 'checked' : ''}> Also interview me after every winning trade</label></div>
+<p class="fa xs">Privacy: when you send a reply, the trade’s facts and your answers go to Anthropic through the Claude API under your Console account. Nothing else leaves your computer.</p>`;
+  if (S.ptab === 'trading') body = `<div class="card kv" style="grid-template-columns:180px minmax(0,1fr);align-items:center"><span>Starting balance ($)</span><input id="startbal" class="in" type="number" step="1000" value="${S.start}" data-num="start"><span>Fee per fill (%)</span><input id="fee" class="in" type="number" step="0.01" value="${S.fee}" data-num="fee"><span>Slippage</span><select id="slip" class="in" data-set="slip">${[['real', 'Realistic (recommended)'], ['high', 'High: thin or fast markets'], ['off', 'Off (results will look too good)']].map(([v, l]) => `<option value="${v}" ${S.slip === v ? 'selected' : ''}>${l}</option>`).join('')}</select><span>Shorting, leverage</span><span class="fa">Not in v1. Lesson 14 explains why.</span></div>
+<div class="card sm"><b style="font-weight:600">What is slippage?</b><p class="mu">Slippage is the gap between the price you see when you click and the price you actually get. Price keeps moving while your order fills, and a market order buys from whoever is selling cheapest, then the next cheapest, and so on. Example: you click Buy at $100.00 and get filled at $100.05. Those 5 cents are slippage.</p><p class="mu">It’s usually small, about 0.02% on big coins like BTC and more on small coins or in fast moves. Stop-losses slip the most, because they fire exactly when price is moving against you. The simulator adds a realistic amount so your practice results aren’t rosier than real trading would be. Lesson 3 covers it.</p></div>`;
+  if (S.ptab === 'display') body = `<fieldset class="card" style="margin:0"><legend class="lbl" style="padding:0 4px">Theme</legend><div class="row">${[['dark', 'Dark'], ['light', 'Light'], ['slate', 'Slate'], ['system', 'Match my computer']].map(([v, l]) => `<label class="ck" style="border:1px solid ${S.theme === v ? 'var(--fg)' : 'var(--ln)'};border-radius:6px;padding:6px 12px"><input type="radio" name="theme" id="th-${v}" data-act="theme" data-k="${v}" ${S.theme === v ? 'checked' : ''}> ${l}</label>`).join('')}</div></fieldset>
+<div class="card"><span class="lbl">Candles</span>
+<div class="row"><label class="sm" style="display:flex;flex-direction:column;gap:6px;flex:1 1 200px"><span class="mu">Style</span><select id="cstyle" class="in" data-set="cstyle">${[['hollow', 'Hollow up, filled down'], ['filled', 'All filled'], ['outline', 'All outlined']].map(([v, l]) => `<option value="${v}" ${S.cstyle === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+<label class="sm" style="display:flex;flex-direction:column;gap:6px;flex:1 1 200px"><span class="mu">Colours</span><select id="ccolor" class="in" data-set="ccolor">${Object.entries(CANDLE).map(([v, [l]]) => `<option value="${v}" ${S.ccolor === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+<div class="chart" id="cprev" style="height:150px" role="img" aria-label="Preview of the chosen candle style"></div>
+<span class="fa xs">Applies to every chart in the app. Blue and orange are easier to tell apart for colour-blind eyes.</span></div>
+<div class="card kv" style="grid-template-columns:180px minmax(0,1fr);align-items:center"><span>Times shown in</span><select id="tz" class="in" data-set="tz"><option value="utc" ${S.tz === 'utc' ? 'selected' : ''}>UTC (exchange time)</option><option value="local" ${S.tz === 'local' ? 'selected' : ''}>My local time</option></select><span>Keyboard</span><span>→ step · Shift+→ step 10 · Space play</span></div>`;
+  if (S.ptab === 'data') body = `<div class="card sm"><span class="mu">Stored on this computer only: <code>trading-coach\\data\\coach.db</code>, backed up daily (last 7 kept).</span><div class="row"><button class="btn" data-act="backup">Back up now</button><button class="btn" data-act="export">${S.exportOpen ? 'Hide export' : 'Export everything (JSON)'}</button></div><span class="fa xs">${esc(S.backup)}</span>
+${S.exportOpen ? `<textarea id="exportbox" class="in" rows="8" readonly>${esc(JSON.stringify({ trades: S.trades, rules: S.rules, skills: S.skill }, null, 1))}</textarea><div><button class="btn" data-act="copy">Copy</button></div>` : ''}</div>
+<div class="card sm" style="border-color:var(--dns)"><b style="font-weight:600">Reset</b><span class="mu">Reset account archives your sandbox balance; nothing is deleted. Full reset clears everything in this mock.</span><div class="row" style="align-items:center"><button class="btn" data-act="reset-acc">Reset account</button><label class="sm" style="display:flex;gap:8px;align-items:center"><span class="fa">Type RESET</span><input id="confirm" class="in" style="width:110px" value="${esc(S.confirm)}" data-set="confirm"></label><button class="btn dn" data-act="full-reset" ${S.confirm === 'RESET' ? '' : 'disabled'} style="border-color:var(--dn)">Full reset</button></div><span class="fa xs">${esc(S.resetMsg)}</span></div>`;
+  return `<div class="layout"><nav class="side" aria-label="Settings sections"><div class="ph">Settings</div><ul class="list">${T.map(([k, l]) => `<li><button class="li ${S.ptab === k ? 'on' : ''}" data-act="ptab" data-k="${k}">${l}</button></li>`).join('')}</ul></nav><section class="mid"><div class="wrap" style="max-width:820px"><h1>${T.find((x) => x[0] === S.ptab)[1]}</h1>${body}</div></section></div>`;
+};
+
+/* ---------- charts ---------- */
+let ro = null;
+function drawCandles(el, bars, opt) {
+  if (!el) return;
+  const w = el.clientWidth, h = el.clientHeight, pr = 56, pl = 8, pt = 12, pb = 12, n = bars.length;
+  let hi = Math.max(...bars.map((b) => b.h)), lo = Math.min(...bars.map((b) => b.l));
+  (opt.lines || []).forEach((l) => { hi = Math.max(hi, l.v); lo = Math.min(lo, l.v); });
+  const pad = (hi - lo) * 0.06; hi += pad; lo -= pad;
+  const y = (v) => pt + (hi - v) / (hi - lo) * (h - pt - pb), cw = (w - pl - pr) / Math.max(n, opt.slots || n), x = (i) => pl + (i + 0.5) * cw;
+  let s = `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">`;
+  for (let k = 0; k < 4; k++) { const v = hi - (k + 0.5) / 4 * (hi - lo); s += `<line x1="${pl}" x2="${w - pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--ln)"/><text x="${w - pr + 6}" y="${y(v) + 4}" font-size="11" fill="var(--fa)">${fx(v)}</text>`; }
+  bars.forEach((b, i) => { const up = b.c >= b.o, c = up ? 'var(--up)' : 'var(--down)', hollow = S.cstyle === 'outline' || (S.cstyle === 'hollow' && up), bw = Math.max(2, cw * 0.6), t = y(Math.max(b.o, b.c)), bh = Math.max(1, y(Math.min(b.o, b.c)) - t); s += `<line x1="${x(i)}" x2="${x(i)}" y1="${y(b.h)}" y2="${y(b.l)}" stroke="${c}"/><rect x="${x(i) - bw / 2}" y="${t}" width="${bw}" height="${bh}" fill="${hollow ? 'var(--sf)' : c}" stroke="${c}"/>`; });
+  if (opt.ema) s += `<polyline fill="none" stroke="var(--mu)" stroke-width="1.5" stroke-dasharray="5 3" points="${bars.map((b, i) => x(i) + ',' + y(b.e20)).join(' ')}"/>`;
+  if (opt.ema50) s += `<polyline fill="none" stroke="var(--fa)" stroke-width="1.5" points="${bars.map((b, i) => x(i) + ',' + y(b.e50)).join(' ')}"/>`;
+  (opt.lines || []).forEach((l) => { s += `<line x1="${l.from != null ? x(l.from) : pl}" x2="${w - pr}" y1="${y(l.v)}" y2="${y(l.v)}" stroke="${l.c}" ${l.dash ? 'stroke-dasharray="5 4"' : ''}/><text x="${(l.from != null ? x(l.from) : pl) + 4}" y="${y(l.v) - 4}" font-size="11" fill="${l.c}">${l.t}</text>`; });
+  (opt.marks || []).forEach((m) => { s += `<text x="${x(m.i)}" y="${Math.min(h - 4, y(m.v) + 18)}" font-size="11" text-anchor="middle" fill="var(--fg)">▲ ${m.t}</text>`; });
+  el.innerHTML = s + '</svg>';
+}
+function drawRsi(el, bars, slots) {
+  if (!el) return;
+  const w = el.clientWidth, h = el.clientHeight, pr = 56, pl = 8, cw = (w - pl - pr) / slots, y = (v) => 18 + (100 - v) / 100 * (h - 26);
+  el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><text x="8" y="13" font-size="11" fill="var(--fa)">RSI 14 · ${fx(bars[bars.length - 1].rsi, 0)}</text><line x1="${pl}" x2="${w - pr}" y1="${y(70)}" y2="${y(70)}" stroke="var(--st)" stroke-dasharray="2 3"/><line x1="${pl}" x2="${w - pr}" y1="${y(30)}" y2="${y(30)}" stroke="var(--st)" stroke-dasharray="2 3"/><polyline fill="none" stroke="var(--fg)" stroke-width="1.25" points="${bars.map((b, i) => (pl + (i + 0.5) * cw) + ',' + y(b.rsi)).join(' ')}"/></svg>`;
+}
+function drawAll() {
+  const pc = $('#pchart');
+  if (pc && S.sess) { const from = Math.max(0, S.cursor - 60), win = D.slice(from, S.cursor), p = S.pos; drawCandles(pc, win, { ema: true, slots: 60, lines: p ? [{ v: p.entry, c: 'var(--mu)', t: 'entry' }, { v: p.stop, c: 'var(--dn)', t: 'stop', dash: 1 }, { v: p.target, c: 'var(--ok)', t: 'target', dash: 1 }] : [] }); drawRsi($('#rchart'), win, 60); }
+  const lc = $('#lchart');
+  if (lc) { const B = gen(5).slice(40, 100); let cr = 0; for (let j = 1; j < B.length; j++) if (B[j - 1].e20 <= B[j - 1].e50 && B[j].e20 > B[j].e50) { cr = j; break; } drawCandles(lc, B, { ema: true, ema50: true, marks: cr ? [{ i: cr, v: B[cr].l, t: '20 EMA crosses above 50' }] : [] }); }
+  const cp = $('#cprev');
+  if (cp) drawCandles(cp, gen(3).slice(60, 90), { ema: true });
+  const dc = $('#dchart');
+  if (dc) { const id = +location.hash.slice(7), t = S.trades.find((x) => x.id === id); if (t) { const B = gen(t.seed); const a = Math.max(0, t.ei - 25), bars = B.slice(a, t.xi + 6), e = B[t.ei].c, st = e * (1 - t.stopPct / 100), tg = e * (1 + t.stopPct * t.rr / 100); drawCandles(dc, bars, { ema: true, lines: [{ v: e, c: 'var(--mu)', t: 'entry', from: t.ei - a }, { v: st, c: 'var(--dn)', t: 'stop', dash: 1, from: t.ei - a }, { v: tg, c: 'var(--ok)', t: 'target', dash: 1, from: t.ei - a }], marks: [{ i: t.xi - a, v: B[t.xi].l, t: 'exit' }] }); } }
+}
+
+/* ---------- routing + render ---------- */
+function route() { const h = location.hash.slice(1); return h || (S.agreed ? 'home' : 'welcome'); }
+function render() {
+  const r = route(); let html;
+  if (r.startsWith('trade-')) html = V.detail(+r.slice(6)); else html = (V[r] || V.home)();
+  const B = document.body, cc = CANDLE[S.ccolor] || CANDLE.greenred;
+  if (S.theme === 'system') delete B.dataset.app; else B.dataset.app = S.theme;
+  B.style.setProperty('--up', cc[1]); B.style.setProperty('--down', cc[2]);
+  const ae = document.activeElement, aid = ae && ae.id, sel = ae && ae.selectionStart;
+  $('#view').innerHTML = html;
+  document.querySelectorAll('#bar .tab[data-r]').forEach((a) => { const on = a.dataset.r === r || (a.dataset.r === 'trade' && (r === 'session' || r === 'trade')) || (a.dataset.r === 'journal' && r.startsWith('trade-')) || (a.dataset.r === 'learn' && r === 'lesson'); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  $('#spend').textContent = 'Coach $' + fx(S.spent) + ' / $' + S.cap;
+  if (aid) { const el = document.getElementById(aid); if (el && el.focus) { el.focus(); try { if (sel != null && el.setSelectionRange) el.setSelectionRange(sel, sel); } catch (e) { } } }
+  if (ro) ro.disconnect(); ro = new ResizeObserver(drawAll); ['#pchart', '#lchart', '#dchart'].forEach((s) => { const el = $(s); if (el) ro.observe(el); });
+  drawAll(); save();
+}
+function startSession() {
+  const f = S.form, noBlind = f.mode === 'live' || f.mode === 'chosen';
+  S.sessCount++; const seed = 11 + S.sessCount * 7;
+  const labels = { replay: 'Blind replay', chosen: 'Chosen period', drill: 'Trend drill', assess: 'Assessment', live: 'Live (simulated)', handson: 'Hands-on: lesson 6' };
+  const blind = noBlind ? false : (f.mode === 'drill' || f.mode === 'assess') ? true : f.blind;
+  S.sess = { mode: f.mode, modeLabel: labels[f.mode], tf: f.tf, blind, seed, coinLabel: blind ? 'Coin ' + 'ABCDEFG'[S.sessCount % 7] : (f.coin === 'hidden' ? 'BTC' : f.coin) + ' / USDT' };
+  D = gen(seed); S.cursor = 70; S.pos = null; S.orders = []; S.sellNext = null; S.lastClose = ''; S.balance = S.start; S.side = 'ticket'; S.playing = false; S.ot.side = 'buy'; prefill();
+}
+let timer = null;
+function setPlay(on) { S.playing = on; clearInterval(timer); if (on) timer = setInterval(() => { if (!S.playing || route() !== 'trade') { setPlay(false); render(); return; } advance(1); }, S.sess && S.sess.mode === 'live' ? 2000 : 450); }
+
+const A = {
+  agree: () => { S.agreed = !S.agreed; if (location.hash.slice(1) !== 'welcome') history.replaceState(null, '', '#welcome'); }, 'go-home': () => { location.hash = 'home'; },
+  'sel-lesson': (el) => { S.selLesson = +el.dataset.i; }, 'review-me': () => { if (!S.note && S.cred !== 'none' && S.spent + MODEL[S.model][1] <= S.cap) { S.note = true; S.spent += MODEL[S.model][1]; } },
+  'quiz-pick': (el) => { const Qa = [0, 1, 1, 1, 1]; const k = +el.dataset.k; if (S.quiz.pick === null) { S.quiz.pick = k; if (k === Qa[S.quiz.i]) S.quiz.score++; } },
+  'quiz-next': () => { if (S.quiz.i === 4) { S.quiz.done = true; if (S.quiz.score >= 4) S.quizPassed = true; } else { S.quiz.i++; S.quiz.pick = null; } },
+  handson: () => { S.handson = { status: 'active', msg: '' }; const m = S.form.mode; S.form.mode = 'handson'; startSession(); S.form.mode = m === 'handson' ? 'replay' : m; S.tk.trend = false; location.hash = 'trade'; return 'done'; },
+  otype: (el) => { S.ot.type = el.dataset.k; }, oside: (el) => { S.ot.side = el.dataset.k; }, stype: (el) => { S.ot.stype = el.dataset.k; if (S.pos) S.ot.sellpx = fx(S.pos.target); },
+  pct: (el) => { const e = S.ot.type === 'market' ? D[S.cursor - 1].c : num(S.ot.price) || D[S.cursor - 1].c; S.ot.amount = fx(S.balance * (+el.dataset.k) / 100 / (e * (1 + S.fee / 100)), 4); },
+  risk1: () => { S.ot.amount = fx(sizeFor(1), 4); },
+  cancel: (el) => { S.orders = S.orders.filter((x) => x.id !== +el.dataset.id); S.lastClose = 'Order cancelled.'; },
+  testkey: () => {
+    const v = ($('#apikey') || {}).value || '';
+    S.keyTest = v.trim() ? (/^sk-ant-[A-Za-z0-9_-]{20,}$/.test(v.trim()) ? '✓ Key works (mock): Anthropic accepted it and 4 models are available. It isn’t saved yet: press Save key.' : '✗ Rejected (mock): that doesn’t look like an Anthropic API key. Keys start with sk-ant-.') : S.cred !== 'none' ? '✓ Your saved key works (mock): checked just now, 4 models available.' : 'No key to test yet. Paste one first.';
+    const el = $('#keytest'); if (el) { el.textContent = S.keyTest; el.className = 'xs ' + (S.keyTest.startsWith('✓') ? 'ok' : S.keyTest.startsWith('✗') ? 'dn' : 'fa'); }
+    save(); return 'done';
+  },
+  'quiz-retry': () => { S.quiz = { i: 0, pick: null, score: 0, done: false }; },
+  mode: (el) => { S.form.mode = el.dataset.k; if (['drill', 'assess'].includes(S.form.mode)) S.form.blind = true; }, blind: () => { S.form.blind = !S.form.blind; },
+  'start-session': () => { startSession(); location.hash = 'trade'; },
+  step: (el) => { advance(+el.dataset.n); return 'done'; }, play: () => { setPlay(!S.playing); },
+  side: (el) => { S.side = el.dataset.k; }, accept: (el) => { const id = +el.dataset.id, rv = S.reviews[id]; if (rv && rv.rule && !rv.accepted) { rv.accepted = true; S.rules.push({ text: rv.rule, from: 'Trade #' + id }); } },
+  filter: (el) => { S.filter = el.dataset.k; }, open: (el) => { location.hash = 'trade-' + el.dataset.id; return 'done'; },
+  'start-review': (el) => { startReview(+el.dataset.id); }, skill: (el) => { S.selSkill = +el.dataset.i; },
+  ptab: (el) => { S.ptab = el.dataset.k; }, theme: (el) => { S.theme = el.dataset.k; }, cred: (el) => { S.cred = el.dataset.k; }, model: (el) => { S.model = el.dataset.k; }, everywin: () => { S.everyWin = !S.everyWin; },
+  backup: () => { S.backup = 'Backed up just now (mock).'; }, export: () => { S.exportOpen = !S.exportOpen; },
+  copy: () => { const t = $('#exportbox'); if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(() => { S.backup = 'Copied to the clipboard.'; render(); }, () => { t.select(); }); return 'done'; },
+  'reset-acc': () => { S.balance = S.start; S.resetMsg = 'Account archived. New sandbox balance: $' + S.start.toLocaleString() + '. Journal and skills kept.'; },
+  'full-reset': () => { const keep = { agreed: true }; S = Object.assign(fresh(), keep); S.resetMsg = 'Everything was reset.'; S.ptab = 'data'; D = []; }
+};
+document.addEventListener('click', (e) => { const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'INPUT') return; const f = A[el.dataset.act]; if (!f) return; e.preventDefault(); if (f(el) !== 'done') render(); });
+document.addEventListener('change', (e) => {
+  const el = e.target, d = el.dataset;
+  if (d.act && A[d.act] && el.tagName === 'INPUT') { A[d.act](el); render(); return; }
+  if (d.tk && el.type === 'checkbox') { S.tk[d.tk] = el.checked; render(); return; }
+  if (d.set) { S[d.set] = el.value; render(); return; }
+  if (d.form) { S.form[d.form] = el.value; render(); return; }
+  if (d.num) { const v = parseFloat(el.value); if (v > 0) S[d.num] = v; render(); return; }
+  if (d.tk) { S.tk[d.tk] = el.value; render(); }
+});
+document.addEventListener('input', (e) => { const el = e.target, d = el.dataset; if (d.ot) { S.ot[d.ot] = el.value; refreshTicket(); } if (d.tk && el.type !== 'checkbox' && el.tagName !== 'SELECT') { S.tk[d.tk] = el.value; refreshTicket(); } if (d.set === 'confirm') { S.confirm = el.value; const b = document.querySelector('[data-act="full-reset"]'); if (b) b.disabled = S.confirm !== 'RESET'; } });
+function refreshTicket() { const v = document.createElement('div'); v.innerHTML = V.trade(); ['#quote', '#warns', '#hint', '#total', '#tppct', '#slpct'].forEach((s) => { const a = $(s), b = v.querySelector(s); if (a && b) a.innerHTML = b.innerHTML; }); const pb = $('#place'), nb = v.querySelector('#place'); if (pb && nb) pb.disabled = nb.disabled; save(); }
+document.addEventListener('submit', (e) => {
+  e.preventDefault(); const f = e.target;
+  if (f.id === 'ticket') {
+    const q = quote(), b = D[S.cursor - 1]; if (S.pos || S.orders.length || !q.ok || !sigNames().length || S.tk.thesis.trim().length < 5) return;
+    const tags = tradeTagsAt(q, b, D[S.cursor - 6]), o = S.ot;
+    const ord = { id: ++S.orderSeq, type: o.type, price: o.type === 'market' ? q.last : q.entry, trig: q.trig, qty: q.qty, sl: q.stop, tp: q.target, tags, sigs: sigNames(), thesis: S.tk.thesis, mood: S.tk.mood, conf: S.tk.conf };
+    S.orders.push(ord); S.tk.thesis = '';
+    S.lastClose = (o.type === 'market' ? 'Market buy sent: it fills at the next candle’s open.' : (o.type === 'limit' ? 'Limit' : 'Stop-limit') + ' buy placed: it waits until price reaches it. You can cancel it on the left.');
+    if (o.type === 'market') { advance(1); return; }
+    render();
+  }
+  if (f.id === 'sellform') {
+    if (!S.pos) return;
+    if (S.ot.stype === 'limit') { const px = num(S.ot.sellpx), last = D[S.cursor - 1].c; if (!(px > last)) { S.lastClose = 'A sell limit must be above the last price (' + fx(last) + ').'; render(); return; } S.pos.target = px; S.lastClose = 'Take profit moved to ' + fx(px) + '.'; render(); return; }
+    S.sellNext = $('#reason').value; S.lastClose = 'Market sell sent: it fills at the next candle’s open.'; advance(1);
+  }
+  if (f.id === 'coachform') { sendReply(+f.dataset.id, $('#ans').value); render(); }
+  if (f.id === 'keyform') { const i = $('#apikey'); if (i.value.trim().length >= 8) { i.value = ''; S.cred = 'key'; render(); } }
+});
+addEventListener('keydown', (e) => {
+  if (route() !== 'trade' || !S.sess || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); advance(e.shiftKey ? 10 : 1); }
+  if (e.key === ' ') { e.preventDefault(); setPlay(!S.playing); render(); }
+});
+addEventListener('hashchange', () => { if (S.playing && route() !== 'trade') setPlay(false); render(); });
+function start(d) { if (d && d.trades) { S = Object.assign(fresh(), d, { playing: false }); if (S.sess) { D = gen(S.sess.seed); if (!S.ot.price) prefill(); } } render(); }
+hot && hot.ready ? hot.ready(start) : start((hot && hot.data) || {});
+}
+</script>
+</body>
+</html>

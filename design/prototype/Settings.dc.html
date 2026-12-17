@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/e11fe03024250ffe882443fdd87faa9a">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="app" data-theme="{{ theme }}">
+<dc-import name="TitleBar" active="settings" theme="{{ theme }}" hint-size="100%,70px"></dc-import>
+<main style="flex: 1; display: flex; flex-wrap: wrap">
+<nav aria-label="Settings sections" style="flex: 1 1 200px; max-width: 240px; background: var(--dd-surface); border-right: 1px solid var(--dd-line); padding: 12px 8px; display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0 8px 8px; font-size: 16px; font-weight: 600">Settings</h1>
+<sc-for list="{{ sections }}" as="s" hint-placeholder-count="4">
+<button type="button" onClick="{{ s.go }}" aria-current="{{ s.current }}" class="{{ s.cls }}" style="justify-content: flex-start; width: 100%">{{ s.label }}</button>
+</sc-for>
+</nav>
+<section style="flex: 999 1 560px; min-width: 0; padding: 24px 32px; display: flex; flex-direction: column; gap: 16px; max-width: 860px">
+
+<sc-if value="{{ isCoach }}" hint-placeholder-val="{{ true }}">
+<h2 style="margin: 0; font-size: 20px; font-weight: 600">Coach</h2>
+<div class="card" style="padding: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+<span style="width: 10px; height: 10px; border-radius: 5px; background: {{ dot }}"></span>
+<div style="display: flex; flex-direction: column; gap: 2px; flex: 1"><span style="font-weight: 600">{{ credTitle }}</span><span class="faint" style="font-size: 12.5px">{{ credSub }}</span></div>
+<sc-if value="{{ hasCred }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ signOut }}">{{ removeLabel }}</button></sc-if>
+</div>
+
+<div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 8px"><span style="font-weight: 600">Option A · Sign in with your Claude Console account</span><span class="chip chip-ok">Recommended</span></div>
+<ol class="muted" style="margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.7">
+<li>Install Anthropic's <code>ant</code> command-line tool (Settings shows the command).</li>
+<li>Run <code>ant auth login</code> in a terminal. A browser tab opens: sign in, pick a workspace. No key to copy or store.</li>
+<li>Come back and press Check again.</li>
+</ol>
+<div style="display: flex; gap: 8px"><button type="button" class="btn" onClick="{{ checkAnt }}">Check again</button></div>
+</div>
+
+<form onSubmit="{{ saveKey }}" class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-weight: 600">Option B · Paste an API key</span>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px"><span class="muted">API key (create one at platform.claude.com → API keys)</span>
+<input type="password" autocomplete="off" class="in" value="{{ keyDraft }}" onChange="{{ onKey }}" placeholder="sk-ant-…"></label>
+<div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap"><button type="submit" class="btn-p" disabled="{{ cantSave }}">Save key</button><span class="faint" style="font-size: 12px">{{ keyHint }}</span></div>
+<p class="note-w" style="margin: 0">Prototype: anything typed here is discarded on Save. Nothing is stored or sent. Don't paste a real key. In the real app the key goes once to the local server, is written to the git-ignored <code>.env</code>, and is never shown again (finding PF-5).</p>
+</form>
+
+<div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<span style="font-weight: 600">Model and effort</span>
+<fieldset style="border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+<legend class="muted" style="padding: 0; margin-bottom: 6px; font-size: 13px">Coach model (cost per interview is an estimate)</legend>
+<sc-for list="{{ models }}" as="m" hint-placeholder-count="3">
+<label style="display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 10px; border: 1px solid {{ m.border }}; border-radius: 6px; font-size: 13px"><input type="radio" name="model" checked="{{ m.on }}" onChange="{{ m.pick }}"><span style="flex: 1">{{ m.name }}</span><span class="faint" style="font-size: 12px">{{ m.cost }}</span></label>
+</sc-for>
+</fieldset>
+<label style="display: flex; align-items: center; gap: 12px; font-size: 13px"><span class="muted" style="width: 120px">Effort</span><select class="in" value="{{ effort }}" onChange="{{ onEffort }}"><option value="low">Low: shorter, cheaper</option><option value="medium">Medium (default)</option><option value="high">High: more thorough</option></select></label>
+</div>
+
+<div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-weight: 600">Spending</span>
+<label style="display: flex; align-items: center; gap: 12px; font-size: 13px"><span class="muted" style="width: 120px">Monthly cap ($)</span><input type="number" min="1" step="1" class="in" style="width: 100px" value="{{ cap }}" onChange="{{ onCap }}"></label>
+<div style="height: 8px; border-radius: 4px; background: var(--dd-raised)"><div style="height: 8px; border-radius: 4px; width: {{ spendPct }}%; background: var(--dd-fg)"></div></div>
+<span class="faint" style="font-size: 12.5px">This month: $0.42 of ${{ cap }} ({{ spendPct }}%). At the cap the coach pauses and interviews wait in a queue; trading and grading keep working.</span>
+<label style="display: flex; align-items: center; gap: 10px; font-size: 13px"><input type="checkbox" checked="{{ everyWin }}" onChange="{{ toggleWins }}"><span>Also interview me after every winning trade (not only losses and sloppy wins)</span></label>
+</div>
+<p class="faint" style="margin: 0; font-size: 12.5px; line-height: 1.5">Privacy: when you send a reply, the trade's facts and your answers go to Anthropic through the Claude API under your Console account. Nothing else leaves your computer.</p>
+</sc-if>
+
+<sc-if value="{{ isTrading }}" hint-placeholder-val="{{ false }}">
+<h2 style="margin: 0; font-size: 20px; font-weight: 600">Trading</h2>
+<div class="card" style="padding: 16px; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 12px 16px; align-items: center; font-size: 13px">
+<label for="bal" class="muted">Starting balance ($)</label><input id="bal" type="number" class="in" style="width: 140px" value="10000">
+<label for="fee" class="muted">Fee per fill (%)</label><input id="fee" type="number" step="0.01" class="in" style="width: 140px" value="0.10">
+<span class="muted">Slippage</span><span>BTC, ETH: 2 bps · others: 5–10 bps · plus 5% of the candle's ATR on market and stop fills</span>
+<label for="tf" class="muted">Default timeframe</label><select id="tf" class="in" style="width: 140px"><option>1h</option><option>4h</option><option>15m</option><option>1d</option></select>
+<span class="muted">Blind mode</span><label style="display: flex; gap: 8px; align-items: center"><input type="checkbox" checked="{{ true }}"><span>On by default for random starts, drills and assessments</span></label>
+<span class="muted">Shorting, leverage</span><span class="faint">Not in v1. Lesson 14 explains why.</span>
+</div>
+</sc-if>
+
+<sc-if value="{{ isDisplay }}" hint-placeholder-val="{{ false }}">
+<h2 style="margin: 0; font-size: 20px; font-weight: 600">Display</h2>
+<div class="card" style="padding: 16px; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 12px 16px; align-items: center; font-size: 13px">
+<span class="muted">Theme</span><span>Dark, light or slate (in this prototype: each screen's Tweaks)</span>
+<label for="tz" class="muted">Time shown in</label><select id="tz" class="in" style="width: 180px"><option>UTC (exchange time)</option><option>My local time</option></select>
+<span class="muted">Candles</span><label style="display: flex; gap: 8px; align-items: center"><input type="checkbox" checked="{{ true }}"><span>Hollow up candles, filled down candles (readable without colour)</span></label>
+<span class="muted">Keyboard</span><span class="faint">→ step · Shift+→ step 10 · Space play/pause</span>
+</div>
+</sc-if>
+
+<sc-if value="{{ isData }}" hint-placeholder-val="{{ false }}">
+<h2 style="margin: 0; font-size: 20px; font-weight: 600">Your data</h2>
+<div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 12px; font-size: 13px">
+<span class="muted">Stored on this computer only: <code>trading-coach\data\coach.db</code>. Backed up daily, last 7 kept.</span>
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><button type="button" class="btn" onClick="{{ backup }}">Back up now</button><button type="button" class="btn">Export everything (JSON)</button><button type="button" class="btn">Import</button></div>
+<span class="faint" style="font-size: 12.5px">{{ backupMsg }}</span>
+</div>
+<div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; border-color: var(--dd-danger-soft)">
+<span style="font-weight: 600">Reset</span>
+<span class="muted">Reset account archives your sandbox balance and history; nothing is deleted. Full reset also clears the journal and skill map.</span>
+<div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center"><button type="button" class="btn" onClick="{{ resetAcc }}">Reset account</button>
+<label style="display: flex; gap: 8px; align-items: center"><span class="faint">Type RESET to enable full reset</span><input class="in" style="width: 110px" value="{{ confirmText }}" onChange="{{ onConfirm }}"></label>
+<button type="button" class="btn" disabled="{{ cantFull }}" style="color: var(--dd-danger); border-color: var(--dd-danger)" onClick="{{ fullReset }}">Full reset</button></div>
+<span class="faint" style="font-size: 12.5px">{{ resetMsg }}</span>
+</div>
+</sc-if>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light","slate"],"default":"dark"},"$preview":{"width":1440,"height":1220}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { section: 'coach', cred: 'ant', keyDraft: '', model: 'opus', effort: 'medium', cap: '5', everyWin: false, backupMsg: 'Last backup: today 09:00', confirmText: '', resetMsg: '' };
+  }
+  renderVals() {
+    const st = this.state;
+    const sections = [['coach', 'Coach'], ['trading', 'Trading'], ['display', 'Display'], ['data', 'Your data']].map(([k, label]) => ({ label, go: () => this.setState({ section: k }), current: st.section === k ? 'page' : undefined, cls: st.section === k ? 'tabn tabn-on' : 'tabn' }));
+    const credMap = {
+      none: ['Coach not set up', 'Pick option A or B below. Until then, trading, grading and lessons all still work; interviews wait.', 'var(--dd-warn)'],
+      ant: ['Connected · signed in with ant auth login', 'Console workspace "Default". Billing goes to your Console credits, not your claude.ai plan.', 'var(--dd-ok)'],
+      key: ['Connected · API key saved', 'Stored on this computer only, never shown again. (Prototype: nothing was actually saved.)', 'var(--dd-ok)']
+    };
+    const [credTitle, credSub, dot] = credMap[st.cred];
+    const models = [['opus', 'Claude Opus 5.5 (default, most capable)', '≈ $0.10–0.40 per interview'], ['sonnet', 'Claude Sonnet 5.5', '≈ $0.05–0.20'], ['haiku', 'Claude Haiku 5.5 (cheapest)', '≈ $0.01']].map(([k, name, cost]) => ({ name, cost, on: st.model === k, border: st.model === k ? 'var(--dd-fg)' : 'var(--dd-line)', pick: () => this.setState({ model: k }) }));
+    const capN = Math.max(1, parseFloat(st.cap) || 1);
+    return {
+      theme: this.props.theme ?? 'dark', sections,
+      isCoach: st.section === 'coach', isTrading: st.section === 'trading', isDisplay: st.section === 'display', isData: st.section === 'data',
+      credTitle, credSub, dot, hasCred: st.cred !== 'none', removeLabel: st.cred === 'key' ? 'Remove key' : 'Sign out',
+      signOut: () => this.setState({ cred: 'none' }), checkAnt: () => this.setState({ cred: 'ant' }),
+      keyDraft: st.keyDraft, onKey: (e) => this.setState({ keyDraft: e.target.value }), cantSave: st.keyDraft.trim().length < 8,
+      saveKey: (e) => { if (e && e.preventDefault) e.preventDefault(); if (st.keyDraft.trim().length < 8) return; this.setState({ keyDraft: '', cred: 'key' }); },
+      keyHint: st.cred === 'key' ? 'A key is saved. Saving again replaces it.' : 'The key is never displayed after saving.',
+      models, effort: st.effort, onEffort: (e) => this.setState({ effort: e.target.value }),
+      cap: st.cap, onCap: (e) => this.setState({ cap: e.target.value }), spendPct: Math.min(100, Math.round(0.42 / capN * 100)),
+      everyWin: st.everyWin, toggleWins: () => this.setState({ everyWin: !st.everyWin }),
+      backup: () => this.setState({ backupMsg: 'Backed up just now · data\\backups\\coach-2026-12-17.db' }), backupMsg: st.backupMsg,
+      confirmText: st.confirmText, onConfirm: (e) => this.setState({ confirmText: e.target.value }), cantFull: st.confirmText !== 'RESET',
+      resetAcc: () => this.setState({ resetMsg: 'Account archived. New sandbox balance: $10,000. Your journal and skills are kept.' }),
+      fullReset: () => this.setState({ resetMsg: 'Prototype: a full reset would clear the journal and skill map here.', confirmText: '' }), resetMsg: st.resetMsg
+    };
+  }
+}
+</script>
+</body>
+</html>

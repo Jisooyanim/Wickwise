@@ -1,0 +1,438 @@
+# P0a tasks
+
+| Field | Value |
+|---|---|
+| Phase | P0a |
+| Spec | `specs/P0a-scaffold-spec.md` |
+| Spec sha256 | `5f2fd1ec51bbde7d70142dc3e2ef008d5fd8cbf42d53bb6711b7be1ed359ebfa` |
+
+**Billed API calls:** only task P0a-09.2, at most $0.50 in total (about $0.29 worst case at unverified prices), after the owner's separate go.
+
+**Needs the owner:** P0a-07.2 (installer check), P0a-09.2 (go, key, Console check), P0a-10.2 (look at the mock site).
+
+## Work item index
+
+| Work item | Tasks |
+|---|---|
+| P0a-00 | P0a-00.1 |
+| P0a-01 | P0a-01.1 |
+| P0a-02 | P0a-02.1, P0a-02.2, P0a-02.3, P0a-02.4 |
+| P0a-03 | P0a-03.1 |
+| P0a-04 | P0a-04.1, P0a-04.2, P0a-04.3, P0a-04.4, P0a-04.5 |
+| P0a-05 | P0a-05.1, P0a-05.2 |
+| P0a-06 | P0a-06.1 |
+| P0a-07 | P0a-07.1, P0a-07.2 |
+| P0a-08 | P0a-08.1 |
+| P0a-09 | P0a-09.1, P0a-09.2 |
+| P0a-10 | P0a-10.1, P0a-10.2 |
+| P0a-11 | P0a-11.1 |
+| P0a-12 | P0a-12.1 |
+
+## Session map
+
+| Session | Tasks |
+|---|---|
+| S0 | P0a-00.1 |
+| S1 | P0a-01.1, P0a-02.1, P0a-02.2, P0a-02.3, P0a-02.4, P0a-03.1 |
+| S2 | P0a-04.1, P0a-04.2, P0a-04.3, P0a-04.4, P0a-04.5 |
+| S3 | P0a-05.1, P0a-05.2, P0a-06.1, P0a-07.1, P0a-07.2, P0a-08.1 |
+| S4 | P0a-09.1, P0a-09.2 |
+| S5 | P0a-10.1, P0a-10.2, P0a-11.1, P0a-12.1 |
+
+P0a-10.1 depends only on the toolchain, so it may run alongside S2 to S4.
+
+## Tasks
+
+### P0a-00.1: Point process files at HTML plans
+
+**Work item:** P0a-00 · **Decisions:** DEC-42 · **Spec:** specs/P0a-scaffold-spec.md §2.3 journey J0
+**Description:** Every reader of the phase plan reads the `.html` file.
+
+**Acceptance criteria:**
+- [x] The search in P0a-00's Done-when finds nothing
+- [x] One AM row per changed file
+
+**Verification:** search; `/plan-to-tasks` read the `.html` hash
+**Dependencies:** none
+**Files likely touched:** CLAUDE.md, skills, templates
+**Size:** S · **Session:** S0
+**Status:** done 2026-12-18 · **Commit:** —
+
+### P0a-01.1: Initialise the repository
+
+**Work item:** P0a-01 · **Decisions:** DEC-41 · **Spec:** specs/P0a-scaffold-spec.md §2.3 journey J1
+**Description:** A git repository whose stored bytes keep signed hashes.
+
+**Acceptance criteria:**
+- [ ] `git status --short` empty after the first commit
+- [ ] `git cat-file blob HEAD:planning/plan.html | sha256sum` equals the sign-off row
+- [ ] Fail closed: a different hash stops the phase
+
+**Verification:** the two commands
+**Dependencies:** P0a-00.1
+**Files likely touched:** `.gitignore`, `.gitattributes`
+**Size:** XS · **Session:** S1
+**Status:** todo · **Commit:** —
+
+#### Checkpoint P0a-A (after 00.1, 01.1)
+- [ ] Tests and typecheck that exist are green; checked by hand (guard not yet on)
+
+### P0a-02.1: Pin versions and set up the toolchain
+
+**Work item:** P0a-02 · **Decisions:** DEC-24, DEC-30 · **Spec:** specs/P0a-scaffold-spec.md §2.3 journey J2
+**Description:** Exact-pinned packages, TypeScript projects and the IPC contract.
+
+**Acceptance criteria:**
+- [ ] Install-script list written in this card before the first install
+- [ ] Versions exact; typecheck green
+- [ ] Contract unit test rejects a wrong shape
+
+**Verification:** `npm run typecheck`; `npm test`
+**Dependencies:** P0a-01.1
+**Files likely touched:** package.json, tsconfig*, electron.vite.config.ts, contract.ts
+**Size:** M · **Session:** S1
+**Status:** todo · **Commit:** —
+
+### P0a-02.2: Lock down the window and data folder
+
+**Work item:** P0a-02 · **Decisions:** DEC-35, DEC-47, DEC-50 · **Spec:** specs/P0a-scaffold-spec.md §2.3 journey J2
+**Description:** Window factory, CSP, single instance, permissions, separate dev data folder.
+
+**Acceptance criteria:**
+- [ ] Unit tests: DevTools off when packaged, second instance focuses, data folder per DEC-50
+- [ ] Fail closed: a permission request returns false
+
+**Verification:** `npm test`
+**Dependencies:** P0a-02.1
+**Files likely touched:** src/main/index.ts, window.ts, index.html, tests
+**Size:** M · **Session:** S1
+**Status:** todo · **Commit:** —
+
+### P0a-02.3: Wire the one channel and page
+
+**Work item:** P0a-02 · **Decisions:** DEC-24 · **Spec:** specs/P0a-scaffold-spec.md §2.3 journey J2
+**Description:** Preload, handler wrapper and the placeholder page.
+
+**Acceptance criteria:**
+- [ ] The page shows name, version and disclaimer
+- [ ] Fail closed: bad payload, bad response and foreign frame rejected
+
+**Verification:** `npm test`; `npm run dev`
+**Dependencies:** P0a-02.2
+**Files likely touched:** ipc/register.ts, preload/index.ts, renderer, tests
+**Size:** M · **Session:** S1
+**Status:** todo · **Commit:** —
+
+#### Checkpoint P0a-B (after 02.1–02.3)
+- [ ] Tests and typecheck that exist are green; checked by hand (guard not yet on)
+
+### P0a-02.4: Prove the security boundary end to end
+
+**Work item:** P0a-02 · **Decisions:** DEC-35 · **Spec:** specs/P0a-scaffold-spec.md §2.3 journey J2
+**Description:** Playwright cases against a fresh unpackaged build.
+
+**Acceptance criteria:**
+- [ ] Every P0a-02 end-to-end case passes
+- [ ] Fail closed: if a local file can be read, stop for a DEC
+
+**Verification:** `npm run test:e2e`
+**Dependencies:** P0a-02.3
+**Files likely touched:** tests/e2e/security.spec.ts, playwright.config.ts
+**Size:** S · **Session:** S1
+**Status:** todo · **Commit:** —
+
+### P0a-03.1: Add the npm scripts and check tools
+
+**Work item:** P0a-03 · **Decisions:** DEC-44 · **Spec:** specs/P0a-scaffold-spec.md §2.3 journey J3
+**Description:** All ten commands, the lesson schema and the lint boundaries.
+
+**Acceptance criteria:**
+- [ ] Exit codes as in P0a-03
+- [ ] Commands listed in CLAUDE.md
+- [ ] Fail closed: `deps:check` exits 2
+
+**Verification:** each command
+**Dependencies:** P0a-02.4
+**Files likely touched:** package.json, scripts/tools/, src/shared/lessons/schema.ts, eslint.config.mjs, vitest.config.ts
+**Size:** M · **Session:** S1
+**Status:** todo · **Commit:** —
+
+#### Checkpoint P0a-C (after 02.4, 03.1)
+- [ ] Tests and typecheck that exist are green; checked by hand (guard not yet on)
+
+### P0a-04.1: Update the constraint rows
+
+**Work item:** P0a-04 · **Decisions:** DEC-43, DEC-46, DEC-47, DEC-48 · **Spec:** specs/P0a-scaffold-spec.md §2.3 journey J4
+**Description:** CONSTRAINTS.md says what the guard will check.
+
+**Acceptance criteria:**
+- [ ] Rows C05, C06, C09–C12 and the Check column match the DECs
+- [ ] Own commit (commit 1)
+
+**Verification:** read the diff
+**Dependencies:** P0a-03.1
+**Files likely touched:** CONSTRAINTS.md
+**Size:** XS · **Session:** S2
+**Status:** todo · **Commit:** —
+
+### P0a-04.2: Build the guard core and rules C01–C05
+
+**Work item:** P0a-04 · **Decisions:** DEC-43, DEC-46 · **Spec:** specs/P0a-scaffold-spec.md §2.3 journey J4
+**Description:** Scopes, exit codes and the first five rules.
+
+**Acceptance criteria:**
+- [ ] A firing and a passing fixture per rule
+- [ ] Fail closed: a crash gives exit 2; no secret printed
+
+**Verification:** `node --test scripts/check/floor-guard.test.mjs`
+**Dependencies:** P0a-04.1
+**Files likely touched:** floor-guard.mjs, floor-guard.test.mjs
+**Size:** M · **Session:** S2
+**Status:** todo · **Commit:** —
+
+### P0a-04.3: Add rules C06–C10 and ratchets
+
+**Work item:** P0a-04 · **Decisions:** DEC-47, DEC-48 · **Spec:** specs/P0a-scaffold-spec.md §2.3 journey J4
+**Description:** Leak sweep, imports, ratchets and self rules.
+
+**Acceptance criteria:**
+- [ ] A firing and a passing fixture per rule
+- [ ] Fail closed: a lowered count without a C09 DEC fails
+
+**Verification:** the guard tests
+**Dependencies:** P0a-04.2
+**Files likely touched:** floor-guard.mjs, floor-guard.test.mjs
+**Size:** M · **Session:** S2
+**Status:** todo · **Commit:** —
+
+#### Checkpoint P0a-D (after 04.1–04.3)
+- [ ] Tests and typecheck that exist are green; checked by hand (guard not yet on)
+
+### P0a-04.4: Add rules C11–C14 and C16
+
+**Work item:** P0a-04 · **Decisions:** DEC-44, DEC-47 · **Spec:** specs/P0a-scaffold-spec.md §2.3 journey J4
+**Description:** Window, lesson, test-call, key and IPC rules.
+
+**Acceptance criteria:**
+- [ ] A firing and a passing fixture per rule, with the import forms of DEC-47
+- [ ] Fail closed: unparsable contract gives exit 2
+
+**Verification:** the guard tests
+**Dependencies:** P0a-04.3
+**Files likely touched:** floor-guard.mjs, floor-guard.test.mjs
+**Size:** M · **Session:** S2
+**Status:** todo · **Commit:** —
+
+### P0a-04.5: Switch the hooks on and sweep
+
+**Work item:** P0a-04 · **Decisions:** DEC-46, DEC-48 · **Spec:** specs/P0a-scaffold-spec.md §2.3 journey J4
+**Description:** Leak sweep, hooks, ratchets, then a whole-tree and range run.
+
+**Acceptance criteria:**
+- [ ] A `.skip` commit is refused; output saved here
+- [ ] `all` and `range` exit 0; `--no-verify` ban and repair steps in CLAUDE.md
+
+**Verification:** `npm run guard`; `floor-guard all`
+**Dependencies:** P0a-04.4
+**Files likely touched:** leak-sweep.test.ts, .githooks/, ratchets.json, package.json, CLAUDE.md
+**Size:** M · **Session:** S2
+**Status:** todo · **Commit:** —
+
+#### Checkpoint P0a-E (after 04.4, 04.5)
+- [ ] Tests and typecheck that exist are green; `npm run guard` green; local commit made
+
+### P0a-05.1: Build the spike harness with SQLite and safeStorage
+
+**Work item:** P0a-05 · **Decisions:** DEC-49, DEC-24 · **Spec:** specs/P0a-scaffold-spec.md §2.3 journey J5
+**Description:** The two riskiest platform facts, unpackaged first.
+
+**Acceptance criteria:**
+- [ ] Pass or fail per check in docs/ref/platform.md
+- [ ] Fail closed: any SQLite fail selects better-sqlite3; a dummy string only
+
+**Verification:** run the harness
+**Dependencies:** P0a-02.4, P0a-04.5
+**Files likely touched:** scripts/verify/harness/, docs/ref/platform.md
+**Size:** M · **Session:** S3
+**Status:** todo · **Commit:** —
+
+### P0a-05.2: Prove the WebSocket stream
+
+**Work item:** P0a-05 · **Decisions:** DEC-24 · **Spec:** specs/P0a-scaffold-spec.md §2.3 journey J5
+**Description:** The main-process client holds a public stream for 90 seconds.
+
+**Acceptance criteria:**
+- [ ] Result recorded
+- [ ] Fail closed: a drop before 90 seconds is a fail
+
+**Verification:** run the harness
+**Dependencies:** P0a-05.1
+**Files likely touched:** harness, platform.md
+**Size:** S · **Session:** S3
+**Status:** todo · **Commit:** —
+
+### P0a-06.1: Prove charts and read the indicator library
+
+**Work item:** P0a-06 · **Decisions:** DEC-12 · **Spec:** specs/P0a-scaffold-spec.md §2.3 journey J5
+**Description:** lightweight-charts panes under the CSP; trading-signals seeding.
+
+**Acceptance criteria:**
+- [ ] L1, L5 and the chart row updated
+- [ ] Fail closed: a CSP violation is a fail
+
+**Verification:** run the harness
+**Dependencies:** P0a-05.1
+**Files likely touched:** harness, platform.md, market-data-and-libs.md
+**Size:** S · **Session:** S3
+**Status:** todo · **Commit:** —
+
+#### Checkpoint P0a-F (after 05.1–06.1)
+- [ ] Tests and typecheck that exist are green; `npm run guard` green; local commit made
+
+### P0a-07.1: Configure packaging and fuses
+
+**Work item:** P0a-07 · **Decisions:** DEC-35, DEC-49 · **Spec:** specs/P0a-scaffold-spec.md §2.3 journey J6
+**Description:** A packaged app with fuses, and the harness packaged too.
+
+**Acceptance criteria:**
+- [ ] `npm run package` exits 0; packaged SQLite result recorded
+- [ ] Fail closed: a test pins the fuse list; needing admin rights stops to ask
+
+**Verification:** `npm run package`; `npm test`
+**Dependencies:** P0a-05.2, P0a-06.1
+**Files likely touched:** electron-builder.yml, harness config, tests
+**Size:** M · **Session:** S3
+**Status:** todo · **Commit:** —
+
+### P0a-07.2: Run the installer check (owner)
+
+**Work item:** P0a-07 · **Decisions:** DEC-50 · **Spec:** specs/P0a-scaffold-spec.md §2.3 journey J6
+**Description:** The owner installs and uninstalls; data survives.
+
+**Acceptance criteria:**
+- [ ] Fuse readback, second launch and marker recorded
+- [ ] Fail closed: an existing data folder refuses
+
+**Verification:** owner runs `node scripts/verify/installer.mjs`
+**Dependencies:** P0a-07.1
+**Files likely touched:** installer.mjs, platform.md
+**Size:** S · **Session:** S3
+**Status:** todo · **Commit:** —
+
+### P0a-08.1: Prove the two market hosts
+
+**Work item:** P0a-08 · **Decisions:** DEC-24 · **Spec:** specs/P0a-scaffold-spec.md §2.3 journey J7
+**Description:** Two closed klines from each public host.
+
+**Acceptance criteria:**
+- [ ] D4, D6, D10 updated
+- [ ] Fail closed: a non-200 is recorded as a fail
+
+**Verification:** run the script
+**Dependencies:** P0a-01.1
+**Files likely touched:** scripts/verify/, market-data-and-libs.md
+**Size:** XS · **Session:** S3
+**Status:** todo · **Commit:** —
+
+#### Checkpoint P0a-G (after 07.1–08.1)
+- [ ] Tests and typecheck that exist are green; `npm run guard` green; local commit made
+
+### P0a-09.1: Write and review the API spike script
+
+**Work item:** P0a-09 · **Decisions:** DEC-45, DEC-51 · **Spec:** specs/P0a-scaffold-spec.md §2.3 journey J8
+**Description:** A script proven against a loopback mock, reviewed before any key.
+
+**Acceptance criteria:**
+- [ ] Prices checked; mock run passes; code-reviewer has no Critical
+- [ ] Fail closed: non-TTY or a set variable stops it
+
+**Verification:** mock mode run
+**Dependencies:** P0a-04.5
+**Files likely touched:** scripts/verify/claude-api.mjs and test
+**Size:** M · **Session:** S4
+**Status:** todo · **Commit:** —
+
+### P0a-09.2: Run the billed spike (owner, after a go)
+
+**Work item:** P0a-09 · **Decisions:** DEC-45, DEC-51 · **Spec:** specs/P0a-scaffold-spec.md §2.3 journey J8
+**Description:** Real replies from each priced family.
+
+**Acceptance criteria:**
+- [ ] docs/ref rows updated; Console total compared
+- [ ] Fail closed: stops at $0.50; key revoked after
+
+**Verification:** owner runs it; `floor-guard all`
+**Dependencies:** P0a-09.1
+**Files likely touched:** docs/ref/claude-api.md
+**Size:** S · **Session:** S4
+**Status:** todo · **Commit:** —
+
+#### Checkpoint P0a-H (after 09.1, 09.2)
+- [ ] Tests and typecheck that exist are green; `npm run guard` green; local commit made
+
+### P0a-10.1: Reconcile the mock site with the decisions
+
+**Work item:** P0a-10 · **Decisions:** DEC-25, DEC-33, DEC-36, DEC-37, DEC-38 · **Spec:** specs/P0a-scaffold-spec.md §2.3 journey J9
+**Description:** A list of every screen change, then the screens.
+
+**Acceptance criteria:**
+- [ ] A CHANGES.md row per DEC
+- [ ] Fail closed: no invented grade; live trades show tags only
+
+**Verification:** open the page
+**Dependencies:** P0a-02.1
+**Files likely touched:** design/mock-site/index.html, CHANGES.md
+**Size:** M · **Session:** S5
+**Status:** todo · **Commit:** —
+
+### P0a-10.2: Screenshot and republish
+
+**Work item:** P0a-10 · **Decisions:** DEC-41 · **Spec:** specs/P0a-scaffold-spec.md §2.3 journey J9
+**Description:** Evidence, the published page and the renamed prototype.
+
+**Acceptance criteria:**
+- [ ] A screenshot per change; published copy matches
+- [ ] No "Trading Coach" under design/ or in either title
+
+**Verification:** `mock-screens.mjs`; search
+**Dependencies:** P0a-10.1
+**Files likely touched:** scripts/tools/mock-screens.mjs, design/
+**Size:** M · **Session:** S5
+**Status:** todo · **Commit:** —
+
+### P0a-11.1: Name the pattern files
+
+**Work item:** P0a-11 · **Decisions:** DEC-44 · **Spec:** specs/P0a-scaffold-spec.md §2.3 journey J10
+**Description:** CLAUDE.md points at one file per kind that exists.
+
+**Acceptance criteria:**
+- [ ] Three existing paths listed
+- [ ] Fail closed: a path that does not exist fails review
+
+**Verification:** read CLAUDE.md
+**Dependencies:** P0a-03.1
+**Files likely touched:** CLAUDE.md
+**Size:** XS · **Session:** S5
+**Status:** todo · **Commit:** —
+
+#### Checkpoint P0a-I (after 10.1–11.1)
+- [ ] Tests and typecheck that exist are green; `npm run guard` green; local commit made
+
+### P0a-12.1: Close the phase
+
+**Work item:** P0a-12 · **Decisions:** DEC-46 · **Spec:** specs/P0a-scaffold-spec.md §2.3 journey J10
+**Description:** Reviews, blind audit, evidence per exit row.
+
+**Acceptance criteria:**
+- [ ] Two reviews and blind-audit have no open finding
+- [ ] All 11 exit rows have real output below
+
+**Verification:** `floor-guard all`, `range`
+**Dependencies:** all tasks
+**Files likely touched:** planning/tasks/P0a-tasks.md, planning/retro.md
+**Size:** M · **Session:** S5
+**Status:** todo · **Commit:** —
+
+## Close-out evidence
+
+Filled by P0a-12.1, one entry per exit row of the plan's §5.

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P0a: Scaffold, quality floor, spikes, mock-site update</title>
+<style>
+:root{--bg:#fff;--fg:#1c1f24;--mu:#5b6370;--line:#dde1e7;--soft:#f5f6f8;--acc:#1f6feb}
+@media (prefers-color-scheme:dark){:root{--bg:#14171c;--fg:#e6e8eb;--mu:#9aa3af;--line:#2c323b;--soft:#1c2027;--acc:#6ea8ff}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 "Segoe UI",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:32px 20px 80px}
+h1{font-size:28px;line-height:1.25;margin:0 0 8px}
+h2{font-size:21px;margin:40px 0 12px;padding-bottom:6px;border-bottom:2px solid var(--line)}
+h3{font-size:17px;margin:28px 0 8px;color:var(--acc)}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:8px 0}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--soft)}
+code{background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:.9em}
+.done{background:var(--soft);border-left:4px solid var(--acc);padding:8px 12px;margin:8px 0}
+.mu{color:var(--mu)}
+ul.check{list-style:"☐  "}
+</style>
+</head>
+<body>
+<main>
+
+<h1>P0a: Scaffold, quality floor, spikes, mock-site update</h1>
+<div class="wrap"><table>
+<tr><th>Objective</th><td>A secure, empty Wickwise desktop app that builds, tests and packages; a quality check that refuses bad commits; the platform facts proven on the owner's PC; and a mock website that matches the accepted decisions.</td></tr>
+<tr><th>Rule for the phase</th><td>No trading feature, grading rule, market-data feature, database table or coach screen. Spike code proves a fact and is never imported by the app.</td></tr>
+<tr><th>Requirements</th><td>R11, R17 (prepares the model), R30, R32, R40–R44, R46, R47, R48, R51. Foundations only for R10, R31, R33.</td></tr>
+<tr><th>Depends on</th><td>The master plan sign-off (<code>planning/signoff.md</code>).</td></tr>
+<tr><th>Status</th><td>Sign-off is recorded only in <code>planning/signoff.md</code>. Exempt from the architecture gate (DEC-40).</td></tr>
+</table></div>
+
+<p><b>Words used here.</b> <i>Scaffold</i>: the empty skeleton of the app. <i>Spike</i>: a small throwaway experiment that proves one technical fact. <i>Commit</i>: a saved snapshot of the work. <i>Floor-guard</i>: a script that runs before every commit and refuses it if a rule in <code>CONSTRAINTS.md</code> is broken. <i>IPC</i>: the typed messages between the app's screen part and its trusted background part. <i>Fuses</i>: switches set inside the built program that turn off risky features. <i>CSP</i>: the list of places the screen part is allowed to load from.</p>
+
+<h2>1. Inherited decisions and boundaries</h2>
+<ul>
+<li><b>DEC-15, DEC-27, DEC-40</b>: skills and agents govern the build; P0a runs before the architecture model; C15 (the module-map check) stays off until P0b.</li>
+<li><b>DEC-24, DEC-35</b>: Electron with electron-vite and React; sandboxed renderer, strict CSP, typed preload; single instance, fuses, permissions denied; async <code>safeStorage</code>.</li>
+<li><b>DEC-29, DEC-30</b>: no Docker, no Python, one SQLite file, TypeScript.</li>
+<li><b>DEC-16, DEC-19, DEC-34, DEC-39</b>: Claude API with the owner's key, built with an explicit <code>apiKey</code>; the key is never logged, stored in a database or pasted in chat.</li>
+<li><b>DEC-28, DEC-41</b>: the name is Wickwise, the folder is <code>Wickwise/</code>.</li>
+<li><b>DEC-42 to DEC-51</b> (proposed; accepted by signing off P0a): plan files are HTML; the secret check matches real key shapes; how floor-guard behaves, what it may not miss and how it is repaired; the Claude client's address and logging are pinned; where spikes that need Electron run; test and development runs use their own data folder.</li>
+</ul>
+<p><b>Always:</b> test first with a failing (fail-closed) case; one writer per file; unverified facts logged as assumptions; spike results written into <code>docs/ref/</code>.</p>
+<p><b>Ask first:</b> any dependency or download not listed below; the billed Claude API spike (a separate go at the time); any change to <code>CONSTRAINTS.md</code> beyond DEC-43, DEC-46, DEC-47 and DEC-48.</p>
+<p><b>Approved by signing off P0a:</b> the downloads below; the <code>CONSTRAINTS.md</code> edits of DEC-43, DEC-46, DEC-47 and DEC-48; the process-file edits of P0a-00; installing and uninstalling the test builds on this PC (P0a-07); republishing the private mock-site page and republishing the private prototype canvas with only its name changed (P0a-10).</p>
+<p><b>Never:</b> app code before "sign off P0a"; <code>git push</code>; <code>git commit --no-verify</code> (DEC-46 gives the only repair path); an edit to <code>planning/plan.html</code> without an accepted DEC; a key in chat, a file or a log; loosening a window security setting.</p>
+<p><b>Assumptions this plan rests on</b> (each is proven by the work item named):</p>
+<div class="wrap"><table>
+<tr><th>Assumption</th><th>Proven in</th></tr>
+<tr><td>The pinned Electron has the async <code>safeStorage</code> calls and <code>node:sqlite</code></td><td>P0a-05</td></tr>
+<tr><td>The inspect fuse stops Playwright driving the packaged app, so end-to-end tests use the unpackaged build</td><td>P0a-07</td></tr>
+<tr><td>Folders created from inside the Claude app under <code>%APPDATA%</code> may be private to it, so the installer check runs in the owner's own terminal</td><td>P0a-07</td></tr>
+<tr><td>The single-instance lock and all of Chromium's data follow the user-data folder set before <code>ready</code></td><td>P0a-02</td></tr>
+<tr><td>The owner's terminal is a real TTY, so the typed key is hidden</td><td>P0a-09</td></tr>
+<tr><td>The SDK option names <code>authToken</code>, <code>baseURL</code>, <code>logLevel</code> behave as DEC-45 expects</td><td>P0a-09</td></tr>
+<tr><td>The artifact host adds at most a wrapper around the published page</td><td>P0a-10</td></tr>
+<tr><td>The existing mock page can be updated in place and the canvas retitled, so the links in the master plan stay valid</td><td>P0a-10</td></tr>
+<tr><td>Electron's main process has a built-in WebSocket client that answers server pings</td><td>P0a-05</td></tr>
+<tr><td>A silent uninstall may return before it has finished</td><td>P0a-07</td></tr>
+</table></div>
+<p><b>Dependencies.</b> Signing off approves downloading these packages (and what they depend on) from the npm registry, pinned exactly in <code>package-lock.json</code>; the Electron program from the Electron project's GitHub releases; and the installer tools <code>electron-builder</code> fetches from its own GitHub releases.</p>
+<div class="wrap"><table>
+<tr><th>Use</th><th>Packages</th></tr>
+<tr><td>App and build</td><td><code>electron</code>, <code>electron-vite</code>, <code>vite</code>, <code>@vitejs/plugin-react</code>, <code>typescript</code>, <code>react</code>, <code>react-dom</code>, <code>zod</code>, their <code>@types</code></td></tr>
+<tr><td>Tests, lint, packaging</td><td><code>vitest</code>, <code>@playwright/test</code>, <code>electron-builder</code>, <code>@electron/fuses</code>, <code>eslint</code>, <code>@eslint/js</code>, <code>typescript-eslint</code></td></tr>
+<tr><td>Spikes only</td><td><code>lightweight-charts</code>, <code>@anthropic-ai/sdk</code>, <code>trading-signals</code> (dev); <code>better-sqlite3</code> and <code>@electron/rebuild</code> only if <code>node:sqlite</code> fails</td></tr>
+</table></div>
+
+<h2>2. Sessions</h2>
+<div class="wrap"><table>
+<tr><th>Session</th><th>Work items</th><th>Owner present?</th></tr>
+<tr><td>S0</td><td>P0a-00 (right after sign-off, before <code>/plan-to-tasks</code>)</td><td>No</td></tr>
+<tr><td>S1</td><td>P0a-01, 02, 03</td><td>No</td></tr>
+<tr><td>S2</td><td>P0a-04</td><td>No</td></tr>
+<tr><td>S3</td><td>P0a-05 to 08 (platform, packaging and public-data spikes)</td><td>Yes: runs the installer check (07) in their own terminal</td></tr>
+<tr><td>S4</td><td>P0a-09 (Claude API spike)</td><td>Yes: go-ahead, runs the script, checks the Console</td></tr>
+<tr><td>S5</td><td>P0a-10, 11, 12</td><td>Yes: looks at the updated mock site</td></tr>
+</table></div>
+<p class="mu">Phases are not sized by hours (requirements Q-R1: "it will be just agents").</p>
+
+<h2>3. Work items</h2>
+
+<h3>P0a-00: Point the process files at HTML plans</h3>
+<ul class="check">
+<li>Coordinator only. Make DEC-42's edits in <code>CLAUDE.md</code>, <code>planning/status.md</code> and the four skills it names; a <code>docs-fixer</code> makes them in both <code>_TEMPLATE.md</code> files. In <code>CLAUDE.md</code> also add <code>docs/ref/platform.md</code> under "Where things are", and note DEC-40's P0a exemption beside the "app code before the architecture model" rule.</li>
+<li>Bring <code>constraint-driven-development</code> up to date: rows C01–C16, the parser rule of DEC-44, subcommands <code>electron</code> and <code>ipc</code> in place of <code>bind</code>, the scopes and command form of DEC-46, the ratchet rules of DEC-47, the C10 reading of DEC-48.</li>
+<li>In <code>security-and-hardening</code>, replace the "<code>maxRetries</code> 2" retry rule with DEC-39's and add DEC-45's pinned client options. In <code>test-driven-development</code>, put the leak sweep at <code>tests/security/leak-sweep.test.ts</code>.</li>
+<li>One AM row per change in <code>planning/decisions.md</code>.</li>
+</ul>
+<div class="done"><b>Done when:</b> a search of <code>.claude/</code>, <code>specs/_TEMPLATE.md</code>, <code>CLAUDE.md</code> and <code>planning/status.md</code> and <code>planning/plans/_TEMPLATE.md</code> finds no place that names a phase plan file <code>.md</code> (both <code>Pn-&lt;slug&gt;.md</code> and <code>&lt;Pn&gt;-&lt;slug&gt;.md</code>, with or without the folder; spec files under <code>specs/</code> stay <code>.md</code>); <code>/plan-to-tasks</code> reads this plan's hash from the <code>.html</code> file.<br><b>Depends on:</b> sign-off</div>
+<h3>P0a-01: Repository and hygiene</h3>
+<ul class="check">
+<li><code>git init</code>.</li>
+<li><code>.gitattributes</code> with <code>* -text</code>. The system git setting <code>core.autocrlf=true</code> rewrites line endings on checkout, which would change the bytes of signed files and so their sha256.</li>
+<li><code>.gitignore</code>: <code>node_modules/</code>, <code>out/</code>, <code>dist/</code>, <code>*.db</code>, <code>*.db-wal</code>, <code>*.db-shm</code>, backups, <code>.env*</code>, <code>settings.local.json</code>, test reports, <code>scripts/verify/out/</code>.</li>
+<li>First commit: every file that exists, plus these two.</li>
+</ul>
+<div class="done"><b>Done when:</b> <code>git status --short</code> is empty after the commit; <code>git cat-file blob HEAD:planning/plan.html | sha256sum</code> equals the signoff row.<br><b>Depends on:</b> P0a-00</div>
+<h3>P0a-02: App scaffold</h3>
+<ul class="check">
+<li>Before the first <code>npm install</code>, list in the task card every package that runs a script at install time, and what it fetches.</li>
+<li>Unpackaged runs use their own data folder (DEC-50).</li>
+<li>Electron pinned exactly: the newest supported stable major that has the async <code>safeStorage</code> calls and that electron-vite, Vite, Playwright's <code>_electron</code> and (in case of fallback) <code>better-sqlite3</code> prebuilt binaries all support.</li>
+<li>Written by hand, not from the electron-vite template, so no package outside §1 comes in. electron-vite app, product name Wickwise; folders <code>src/main</code>, <code>src/preload</code>, <code>src/renderer</code>, <code>src/shared</code>, <code>tests/</code>.</li>
+<li>TypeScript <code>strict</code> and <code>noUncheckedIndexedAccess</code>; separate type-check projects for main, preload, renderer and shared.</li>
+<li>One window factory, <code>src/main/window.ts</code>, with <code>contextIsolation</code>, <code>sandbox</code>, <code>webSecurity</code> on and <code>nodeIntegration</code> off written as literals; <code>preload</code> as <code>join(__dirname, …)</code>; <code>devTools: !app.isPackaged</code> (the only two expressions allowed, DEC-47). Navigation and new windows denied; every permission denied; single-instance lock.</li>
+<li>Strict CSP in <code>src/renderer/index.html</code> with no remote origin; the dev-server addition only in <code>electron.vite.config.ts</code>.</li>
+<li>One channel, <code>app:getVersion</code>, in <code>src/shared/ipc/contract.ts</code> with zod request and response schemas; the preload exposes only that typed method; the handler wrapper validates the request, the response and the sender frame.</li>
+<li>One placeholder page: "Wickwise", the version, the educational disclaimer.</li>
+<li>Tests written first. Unit (<code>tests/**/*.test.ts</code>): contract schemas; the handler wrapper rejects a bad payload, a bad response and a foreign sender frame; an unpackaged run never resolves to the installed app's data folder and a packaged one ignores <code>WICKWISE_USER_DATA</code>; the fuse list is pinned. End to end, on a fresh build: the built <code>out/renderer/index.html</code> carries the same CSP as the source; the page cannot read a local file by XHR, image or frame (if it can, stop: serving from a custom protocol needs a DEC); the window factory turns DevTools off when packaged; the second-instance handler calls <code>restore()</code> and <code>focus()</code>. End to end (<code>tests/e2e/*.spec.ts</code>, unpackaged build).</li>
+</ul>
+<div class="done"><b>Done when:</b> the unit tests and <code>tests/e2e/security.spec.ts</code> pass and prove: <code>require</code> and <code>process</code> are undefined in the page; a <code>fetch</code> to a loopback test server raises a <code>connect-src</code> policy violation and the server records no request; <code>window.open</code> and navigation are denied; the permission handler is called and returns false; a second launch exits.<br><b>Depends on:</b> P0a-01</div>
+<h3>P0a-03: npm scripts</h3>
+<ul class="check">
+<li><code>dev</code>, <code>build</code>, <code>test</code>, <code>test:e2e</code>, <code>typecheck</code>, <code>lint</code>, <code>guard</code>, <code>deps:check</code>, <code>lessons:check</code>, <code>package</code>.</li>
+<li>Vitest includes <code>tests/**/*.test.ts</code> only and never <code>tests/e2e/</code>; <code>passWithNoTests</code> stays off. <code>test</code> runs Vitest and, from P0a-04, <code>node --test scripts/check/floor-guard.test.mjs</code>.</li>
+<li><code>deps:check</code> exits 2 ("could not run: no module map yet") until P0b; the pre-commit hook does not call it.</li>
+<li>The two check scripts are <code>scripts/tools/deps-check.mjs</code> and <code>scripts/tools/lessons-check.mjs</code> (never under <code>scripts/check/</code>, which holds only the guard).</li>
+<li>A minimal lesson schema, <code>src/shared/lessons/schema.ts</code> (a non-empty <code>source</code>); Phase 4 extends it. <code>lessons:check</code> validates <code>resources/lessons/</code> with it and prints the number of lessons.</li>
+<li>A lint rule, with a test, forbids <code>src/</code> importing <code>scripts/</code> and the renderer importing main-process code.</li>
+<li>List each command in <code>CLAUDE.md</code>.</li>
+</ul>
+<div class="done"><b>Done when:</b> <code>typecheck</code>, <code>lint</code>, <code>test</code>, <code>test:e2e</code>, <code>build</code> and <code>lessons:check</code> exit 0, <code>deps:check</code> exits 2, and every name is under "Stack and commands" in <code>CLAUDE.md</code>. (<code>guard</code> is proven in P0a-04, <code>package</code> in P0a-07.)<br><b>Depends on:</b> P0a-02</div>
+<h3>P0a-04: Quality floor (floor-guard) and git hooks</h3>
+<ul class="check">
+<li><code>scripts/check/floor-guard.mjs</code>: exit 0 clean, 1 violation, 2 could not run; never prints a secret value; form <code>floor-guard &lt;pre-commit|all|range&gt; [rule…]</code>: the scope picks the files; a rule is picked by its id or by its name (<code>secrets</code>, <code>electron</code> and so on) (DEC-46). The Check column of <code>CONSTRAINTS.md</code> is rewritten to this form in commit (1).</li>
+<li>Rules C01–C14 and C16; C15 listed as off until P0b. Each runs its real check and prints how many things it examined; exit 2 if <code>src/</code> or <code>contract.ts</code> cannot be read or parsed.</li>
+<li>The violations of DEC-47, scanned in <code>src/</code> and root config only (a window or CSP outside its one place, a non-literal safety setting, coach code reading data outside <code>context.ts</code>, a stray lesson file, a lowered ratchet) and import forms (alias, re-export, <code>import()</code>, <code>require</code>).</li>
+<li>C11 and C16 parse with the <code>typescript</code> package and no other. Guard test fixtures are generated in a temporary folder from joined strings.</li>
+<li><code>tests/security/leak-sweep.test.ts</code>: one request fixture per channel, keyed by name, all sent by one driver that validates the response; <code>ratchets.json</code> (written only by the coordinator) with the test count (Vitest plus guard tests), the end-to-end test count, the channel count, the boundary-case count and each rule's examined count.</li>
+<li>Commit order, so C10 (as DEC-48 reads it) holds: (1) the <code>CONSTRAINTS.md</code> rows C05, C06, C09, C10, C11, C12 and the Check column; (2) guard and guard tests; (3) the leak-sweep test and the <code>package.json</code> change to <code>test</code>; (4) <code>.githooks/pre-commit</code>, <code>commit-msg</code> (C03) and <code>ratchets.json</code>; then <code>git config core.hooksPath .githooks</code>.</li>
+<li>Run <code>floor-guard all</code> once and <code>range</code> from the bootstrap commit (the first one, which <code>all</code> covers) to HEAD; fix anything found.</li>
+<li>The pre-commit hook also runs <code>npm run lint</code>. A lowered ratchet is checked by <code>commit-msg</code> and <code>range</code>, since no commit message exists yet at pre-commit.</li>
+<li>Add the <code>--no-verify</code> ban and repair steps to <code>CLAUDE.md</code>.</li>
+</ul>
+<div class="done"><b>Done when:</b> <code>node --test scripts/check/floor-guard.test.mjs</code> passes; a commit adding a test with <code>.skip</code> is refused by the hook and the output is saved in the task card; <code>floor-guard all</code> exits 0.<br><b>Depends on:</b> P0a-03</div>
+<h3>P0a-05: Spikes inside Electron (SQLite, key store, WebSocket)</h3>
+<ul class="check">
+<li>Harness <code>scripts/verify/harness/</code> (DEC-49), run unpackaged and packaged; before <code>ready</code> it sets its user-data folder to one named Wickwise Spike.</li>
+<li><b>SQLite:</b> <code>node:sqlite</code> without any runtime flag: open, WAL, a transaction that rolls back, INTEGER round trip of a millisecond timestamp, <code>VACUUM INTO</code>. Use <code>better-sqlite3</code> only if any of these fails. All database access will stay behind <code>src/main/db/</code>.</li>
+<li><b>safeStorage:</b> <code>isAsyncEncryptionAvailable</code>, encrypt and decrypt a dummy string (never a real key); record the Electron version to pin and its bundled Node.</li>
+<li><b>WebSocket:</b> from the main process, connect to <code>btcusdt@kline_1m</code> on <code>data-stream.binance.vision</code>, receive an update, stay connected for 90 seconds (past the server's 1-minute pong deadline, D8), close. No key, no account.</li>
+</ul>
+<div class="done"><b>Done when:</b> <code>docs/ref/platform.md</code> (new) has a pass or fail row for each of the three, unpackaged and packaged, with version, command and output, and names the SQLite driver and the pinned Electron.<br><b>Depends on:</b> P0a-02</div>
+<h3>P0a-06: Spikes for libraries (charts, indicator oracle)</h3>
+<ul class="check">
+<li><b>lightweight-charts 5,</b> in the harness under the app's CSP: two panes with <code>addSeries(…, paneIndex)</code>, markers with <code>createSeriesMarkers</code>, the attribution logo; read the licence file.</li>
+<li><b>trading-signals:</b> read the pinned version's source and record EMA, RSI, ATR, Bollinger and MACD seeding against L5.</li>
+</ul>
+<div class="done"><b>Done when:</b> <code>docs/ref/platform.md</code> (charts) and <code>docs/ref/market-data-and-libs.md</code> L1 and L5 record version and result.<br><b>Depends on:</b> P0a-05</div>
+<h3>P0a-07: Spikes for packaging (fuses, installer)</h3>
+<ul class="check">
+<li>electron-builder NSIS config, <code>productName</code> Wickwise; fuses RunAsNode, NODE_OPTIONS and inspect arguments off, ASAR integrity on. One fuse list shared with the harness.</li>
+<li><code>scripts/verify/installer.mjs</code>, run before any other packaged launch of the app: read the fuses back from the packaged exe; launch twice (single instance); silent install (<code>/S</code>), launch, write a marker into the user-data folder, uninstall, check the marker survived, pause so the owner can see it in Explorer, then delete it. It refuses to start if <code>%APPDATA%\Wickwise</code> already exists, and at the end removes that folder, which it created itself. Before the check after uninstalling, it closes the app and waits until the install folder and the uninstall registry entry are gone.</li>
+<li>The owner runs it with <code>node</code> in their own terminal.</li>
+<li>After S3, confirm <code>%APPDATA%\Wickwise</code> does not exist.</li>
+<li>Then record whether Playwright can drive the packaged app with the inspect fuse off.</li>
+</ul>
+<div class="done"><b>Done when:</b> <code>npm run package</code> exits 0 and <code>docs/ref/platform.md</code> records the fuse readback, the second launch and the marker surviving uninstall.<br><b>Depends on:</b> P0a-05</div>
+<h3>P0a-08: Verify script for the public market-data host</h3>
+<ul class="check">
+<li>Fetch two closed klines from <code>api.binance.com</code> and from <code>data-api.binance.vision</code>; record status and row layout (D4, D6, D10).</li>
+</ul>
+<div class="done"><b>Done when:</b> both results are in <code>docs/ref/market-data-and-libs.md</code>.<br><b>Depends on:</b> P0a-01</div>
+<h3>P0a-09: Claude API spike (billed; only after a separate go)</h3>
+<ul class="check">
+<li>A <code>code-reviewer</code> reads the script before the go. Everything it prints, to the screen as well as to file, passes the same key-fragment filter.</li>
+<li>Before asking for the go: check the prices in A5 on Anthropic's pricing page, confirm the Console has credits, and test the script against a mock server (free, A13). Mock mode accepts only <code>http://127.0.0.1:&lt;port&gt;</code> and never asks for a key.</li>
+<li>The owner makes a key just for this spike, suggested with a Console workspace spend limit, and runs the script with <code>node</code> in their own terminal. It stops if the terminal is not a TTY or if any <code>ANTHROPIC_*</code>, <code>NODE_*</code> or proxy variable is set (names matched ignoring case), asks for the key with hidden input, keeps it in memory only, and prints no whole error object.</li>
+<li>Client: explicit <code>apiKey</code>, <code>authToken: null</code>, <code>baseURL: 'https://api.anthropic.com'</code>, <code>logLevel: 'off'</code> (DEC-45), <code>timeout</code> 180000 ms, <code>maxRetries</code> 0.</li>
+<li>Per priced family (Opus, Sonnet, Haiku): a <code>messages.parse()</code> call with a zod schema, fallbacks, a beta header for fallbacks, <code>cache_control</code>, adaptive <code>thinking</code>, <code>output_config.effort</code> <code>low</code> and a non-ASCII system and user prompt of about 1,500 tokens, <code>max_tokens</code> 2048 (a <code>max_tokens</code> stop is recorded as its own result), then a repeat to read cache usage. A rejected parameter may be retried once without it. At most 4 calls per family. The worst case is printed first and the script stops above $0.50 in total across all runs (running total kept in <code>scripts/verify/out/spend.json</code>).</li>
+<li>One <code>models.list()</code> call; the owner checks in the Console that it was not billed, and the next day compares the billed total with the script's figure: a gap above 20% and above $0.01 is raised to the owner and A5 stays [S].</li>
+<li>A fixed made-up key, built from parts in the script, returns <code>AuthenticationError</code>.</li>
+<li>Results go to <code>scripts/verify/out/claude-api.json</code> (git-ignored). Before writing, the script checks the text holds no 8-character piece of the key's secret part. The owner then revokes the key.</li>
+</ul>
+<div class="done"><b>Done when:</b> <code>docs/ref/claude-api.md</code> rows A5–A11, A13, A14 and a new row for the DEC-45 option names record what each model accepted, usage fields, latency and cost, and <code>floor-guard all</code> exits 0. Without the go, those rows stay [S], the phase cannot close, and it is raised again.<br><b>Depends on:</b> P0a-04</div>
+<h3>P0a-10: Mock-site and prototype update</h3>
+<ul class="check">
+<li>Read the live artifact first and compare it with <code>design/mock-site/index.html</code>; keep any change made only there.</li>
+<li>Bring it up to every accepted DEC, not superseded or withdrawn, that changes a screen. At least: the name Wickwise; the 13-parameter weighted breakdown with caps (DEC-37); the guided ticket for levels 1–3 and the 6% refusal (DEC-36, DEC-37); the Sell tab with Market and Limit only (DEC-38); blind mode hiding amounts and volume (DEC-33); the 12-level curriculum (DEC-25); Coach settings with More options and priced models only (DEC-34).</li>
+<li>The seeded trades take their grades from the worked examples in <code>docs/ref/grading-model.md</code>. A trade placed live in the mock shows its tags and "Sample: real grading arrives in Phase 3", never a grade; the review script picks by tags. The old points formula (<code>gradeOf</code>) is removed.</li>
+<li><code>design/mock-site/CHANGES.md</code>: one row per DEC, DEC-01 to the newest: screen, what changed or why nothing did, and, for each change, a screenshot in <code>design/mock-site/screens/</code>, taken by <code>scripts/tools/mock-screens.mjs</code> with Electron's <code>capturePage</code>.</li>
+<li>Republish the same artifact from the local file (private), titled "Wickwise mock app". If it cannot be updated in place, publish a new private one, record its link in <code>CLAUDE.md</code> and <code>planning/handoff.md</code> (AM rows) and note in a DEC that the link in plan.html is stale.</li>
+<li>Prototype (DEC-41): replace "Trading Coach" in <code>design/prototype/</code> and in the canvas title, and mark it superseded in <code>FINDINGS.md</code>. Republish the canvas from the renamed files; nothing else on it changes.</li>
+</ul>
+<div class="done"><b>Done when:</b> "Trading Coach" is in no file under <code>design/</code> and in neither title; every row of <code>CHANGES.md</code> is filled and each change seen on screen; the published page equals the local file apart from any wrapper the host adds; the owner has been shown the page.<br><b>Depends on:</b> P0a-02</div>
+<h3>P0a-11: Pattern files and project rules</h3>
+<ul class="check">
+<li>Name in <code>CLAUDE.md</code> one pattern file for each kind P0a really creates: IPC channel, renderer page, test.</li>
+<li>Engine module, teacher rule and lesson are named by the phase that writes the first one (DEC-44).</li>
+</ul>
+<div class="done"><b>Done when:</b> the "Pattern files" section of <code>CLAUDE.md</code> lists three existing paths.<br><b>Depends on:</b> P0a-02</div>
+<h3>P0a-12: Close-out</h3>
+<ul class="check">
+<li>Two context-blind reviews of the phase diff, then <code>blind-audit</code>; fix every finding.</li>
+<li><code>floor-guard all</code> and <code>range</code>; record the real output for each exit row in a close-out section of <code>planning/tasks/P0a-tasks.md</code> (this signed plan is never edited); run <code>retro</code>.</li>
+</ul>
+<div class="done"><b>Done when:</b> every row of §5 has its evidence and the latest blind audit has no open finding.<br><b>Depends on:</b> P0a-00 to 11</div>
+
+<h2>4. Deliverable map</h2>
+<div class="wrap"><table>
+<tr><th>Deliverable</th><th>Path</th><th>Writer</th><th>Read by</th></tr>
+<tr><td>Process files</td><td><code>CLAUDE.md</code>, <code>planning/status.md</code>, the named skills</td><td>coordinator</td><td>every session</td></tr>
+<tr><td>Templates</td><td>both <code>_TEMPLATE.md</code></td><td><code>docs-fixer</code></td><td>planners</td></tr>
+<tr><td>Amendment log and retro</td><td><code>planning/decisions.md</code> §2, <code>planning/retro.md</code></td><td>coordinator; <code>docs-fixer</code> for its own AM rows</td><td>every session</td></tr>
+<tr><td>Small tools</td><td><code>scripts/tools/</code></td><td>builder</td><td>npm scripts, P0a-10</td></tr>
+<tr><td>Exit evidence</td><td><code>planning/tasks/P0a-tasks.md</code></td><td>coordinator</td><td>owner</td></tr>
+<tr><td>Ratchets</td><td><code>scripts/check/ratchets.json</code></td><td>coordinator</td><td>guard</td></tr>
+<tr><td>Constraints</td><td><code>CONSTRAINTS.md</code></td><td>coordinator</td><td>guard, reviewers</td></tr>
+<tr><td>Git hygiene</td><td><code>.gitignore</code>, <code>.gitattributes</code></td><td>coordinator</td><td>git, guard</td></tr>
+<tr><td>Build config</td><td><code>package.json</code>, <code>package-lock.json</code>, <code>tsconfig*.json</code>, <code>electron.vite.config.ts</code>, <code>vitest.config.ts</code>, <code>playwright.config.ts</code>, <code>eslint.config.mjs</code>, <code>electron-builder.yml</code></td><td>coordinator</td><td>npm</td></tr>
+<tr><td>App shell</td><td><code>src/main/index.ts</code>, <code>window.ts</code>, <code>ipc/register.ts</code>, <code>src/preload/index.ts</code>, <code>src/renderer/</code></td><td>builder</td><td>Electron, tests, harness</td></tr>
+<tr><td>IPC contract</td><td><code>src/shared/ipc/contract.ts</code></td><td>coordinator (DEC-40)</td><td>main, preload, renderer, guard</td></tr>
+<tr><td>Lesson schema</td><td><code>src/shared/lessons/schema.ts</code></td><td>builder</td><td><code>lessons:check</code>, P4</td></tr>
+<tr><td>Guard and hooks</td><td><code>scripts/check/</code>, <code>.githooks/</code></td><td>builder (own commits)</td><td>every commit</td></tr>
+<tr><td>Tests</td><td><code>tests/</code>, including <code>security/</code> and <code>e2e/</code></td><td>builder</td><td>guard, reviewers</td></tr>
+<tr><td>Spikes</td><td><code>scripts/verify/</code>, including <code>harness/</code> and <code>installer.mjs</code></td><td>builder</td><td>P0b</td></tr>
+<tr><td>Spike results</td><td><code>docs/ref/platform.md</code>, <code>market-data-and-libs.md</code>, <code>claude-api.md</code></td><td><code>docs-fixer</code>, from the spike output</td><td>P0b architecture model</td></tr>
+<tr><td>Mock site</td><td><code>design/mock-site/index.html</code>, <code>CHANGES.md</code>, <code>screens/</code></td><td>builder</td><td>owner, P0b, later phases</td></tr>
+<tr><td>Prototype</td><td><code>design/prototype/</code>, <code>FINDINGS.md</code></td><td>builder</td><td>owner</td></tr>
+<tr><td>Audit record</td><td><code>planning/plans/P0a-audit.md</code></td><td>coordinator</td><td>owner, fixers</td></tr>
+</table></div>
+
+<h2>5. Exit checklist</h2>
+<div class="wrap"><table>
+<tr><th>#</th><th>Criterion</th><th>Pass rule</th><th>Evidence</th></tr>
+<tr><td>1</td><td>The app builds and runs securely</td><td>all security cases pass</td><td><code>npm run build</code>, <code>test</code>, <code>test:e2e</code></td></tr>
+<tr><td>2</td><td>Types, lint and tests are clean</td><td>exit 0, no skipped tests</td><td><code>npm run typecheck</code>, <code>lint</code>, <code>test</code></td></tr>
+<tr><td>3</td><td>Every active constraint has a firing and a passing test</td><td>15 of 15 (C01–C14, C16)</td><td>guard test output</td></tr>
+<tr><td>4</td><td>The hook refuses a violation</td><td>one refused commit</td><td>task card P0a-04</td></tr>
+<tr><td>5</td><td>Spikes are answered</td><td>9 of 9 (SQLite, safeStorage and version, fuses and lock, WebSocket, installer, charts, indicator oracle, Claude API, market host) recorded pass or fail; every fail has a DEC</td><td><code>docs/ref/</code></td></tr>
+<tr><td>6</td><td>The installer works and keeps data</td><td>install, launch, uninstall, marker present</td><td><code>docs/ref/platform.md</code></td></tr>
+<tr><td>7</td><td>The mock site matches the decisions</td><td>every DEC row filled and a screenshot per change; copies match; owner shown</td><td><code>CHANGES.md</code>, artifact</td></tr>
+<tr><td>8</td><td>No secret and no user data is tracked</td><td>zero hits in the whole tree</td><td><code>floor-guard all C04 C05</code></td></tr>
+<tr><td>9</td><td>The signed master plan is untouched</td><td>sha256 equals the signoff row</td><td><code>sha256sum planning/plan.html</code></td></tr>
+<tr><td>10</td><td>Commands and patterns are written down</td><td>10 commands and 3 pattern paths</td><td><code>CLAUDE.md</code></td></tr>
+<tr><td>11</td><td>Process files read HTML plans</td><td>no old plan file name left</td><td>search in P0a-00</td></tr>
+</table></div>
+
+<h2>6. Risks and residuals</h2>
+<div class="wrap"><table>
+<tr><th>Id</th><th>Risk</th><th>Mitigation</th></tr>
+<tr><td>K1</td><td><code>node:sqlite</code> is missing or unstable in Electron's Node</td><td>Fallback <code>better-sqlite3</code>, prebuilt binary first. Compiling it with the Visual Studio 2019 Build Tools is unproven.</td></tr>
+<tr><td>K2</td><td>The newest Electron is not yet supported by the other tools</td><td>P0a-02's pin rule; record the set in <code>platform.md</code>.</td></tr>
+<tr><td>K3</td><td>The unsigned installer shows SmartScreen warnings</td><td>Accepted in the signed master plan.</td></tr>
+<tr><td>K4</td><td>C05 is narrowed and misses a secret of another shape</td><td>Only Anthropic keys are used; <code>.env*</code> is ignored and checked by C04.</td></tr>
+<tr><td>K5</td><td>Spike code drifts into the app</td><td>The lint rule and its test (P0a-03), run by the pre-commit hook.</td></tr>
+<tr><td>K6</td><td>The mock site's behaviour is mistaken for the specification</td><td>Decisions win over the mock (master plan, "Prototype and mock site").</td></tr>
+<tr><td>K7</td><td>Building the installer fails (a tool download, or Windows refusing to unpack it without extra rights)</td><td>Unproven until P0a-07; if it needs administrator rights or Developer Mode, the owner is asked first.</td></tr>
+<tr><td>K8</td><td>A guard can be defeated on purpose by code written to evade it</td><td>Guards catch mistakes; the context-blind reviewers and blind audit catch intent.</td></tr>
+</table></div>
+
+</main>
+</body>
+</html>

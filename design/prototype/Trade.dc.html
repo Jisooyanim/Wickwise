@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Trade</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/e11fe03024250ffe882443fdd87faa9a">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="app" data-theme="{{ theme }}">
+<dc-import name="TitleBar" active="trade" theme="{{ theme }}" spend="{{ spendLabel }}" mode="Replay · blind · Coin A · 1h" hint-size="100%,70px"></dc-import>
+<main style="flex: 1; display: flex; flex-wrap: wrap; min-height: 0">
+
+<aside aria-label="Session" style="flex: 1 1 220px; max-width: 280px; min-width: 220px; background: var(--dd-surface); border-right: 1px solid var(--dd-line); display: flex; flex-direction: column">
+<h2 style="margin: 0; padding: 8px 16px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--dd-muted); border-bottom: 1px solid var(--dd-line)">Session</h2>
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 14px; font-size: 13px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="color: var(--dd-faint); font-size: 12px">Sandbox balance</span>
+<span style="font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums">{{ balanceLabel }}</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="color: var(--dd-faint); font-size: 12px">Position</span>
+<span style="font-variant-numeric: tabular-nums">{{ posLabel }}</span>
+<span style="font-size: 12px; color: {{ posPnlColor }}; font-variant-numeric: tabular-nums">{{ posPnl }}</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="color: var(--dd-faint); font-size: 12px">Your rules</span>
+<sc-for list="{{ rules }}" as="r" hint-placeholder-count="2">
+<div style="padding: 8px 10px; border: 1px solid var(--dd-line); border-radius: 8px; background: var(--dd-canvas); font-size: 12.5px; line-height: 1.45">{{ r.text }}<div style="margin-top: 4px; font-size: 11px; color: var(--dd-faint)">{{ r.meta }}</div></div>
+</sc-for>
+</div>
+<div style="padding: 10px; border-radius: 8px; background: var(--dd-warn-soft); color: var(--dd-warn); font-size: 12.5px; line-height: 1.45">{{ nudge }}</div>
+</div>
+</aside>
+
+<section aria-label="Chart" style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--dd-line); flex-wrap: wrap">
+<h2 style="margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--dd-muted)">Chart</h2>
+<span style="font-size: 12px; color: var(--dd-faint)">bar #{{ cursor }} · EMA 20 · RSI 14</span>
+<span style="flex: 1"></span>
+<button type="button" onClick="{{ step1 }}" style="height: 30px; padding: 0 12px; border: 1px solid var(--dd-strong); border-radius: 6px; background: transparent; color: var(--dd-fg); font-size: 12.5px">Step →</button>
+<button type="button" onClick="{{ step10 }}" style="height: 30px; padding: 0 12px; border: 1px solid var(--dd-strong); border-radius: 6px; background: transparent; color: var(--dd-fg); font-size: 12.5px">Step ×10</button>
+<button type="button" onClick="{{ restart }}" style="height: 30px; padding: 0 12px; border: none; border-radius: 6px; background: transparent; color: var(--dd-muted); font-size: 12.5px">Restart</button>
+</div>
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div role="img" aria-label="{{ chartLabel }}" style="position: relative; height: 380px; border: 1px solid var(--dd-line); border-radius: 8px; background: var(--dd-surface); overflow: hidden">
+<div style="position: absolute; left: 12px; right: 64px; top: 12px; bottom: 12px">
+<sc-for list="{{ candles }}" as="c" hint-placeholder-count="60">
+<div style="position: absolute; left: {{ c.wx }}%; top: {{ c.wt }}%; height: {{ c.wh }}%; width: 1px; background: {{ c.col }}"></div>
+<div style="position: absolute; left: {{ c.bx }}%; width: {{ c.bw }}%; top: {{ c.bt }}%; height: {{ c.bh }}%; box-sizing: border-box; border: 1px solid {{ c.col }}; background: {{ c.fill }}"></div>
+</sc-for>
+<svg aria-hidden="true" viewBox="0 0 1000 100" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%"><polyline points="{{ emaPoints }}" fill="none" stroke="var(--dd-muted)" stroke-width="1.5" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"></polyline></svg>
+<sc-if value="{{ hasPos }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 0; right: 0; top: {{ entryY }}%; border-top: 1px solid var(--dd-muted)"></div>
+<div style="position: absolute; left: 0; right: 0; top: {{ stopY }}%; border-top: 1px dashed var(--dd-danger)"></div>
+<div style="position: absolute; left: 0; right: 0; top: {{ targetY }}%; border-top: 1px dashed var(--dd-ok)"></div>
+</sc-if>
+</div>
+<sc-for list="{{ axis }}" as="a" hint-placeholder-count="4">
+<span style="position: absolute; right: 8px; top: {{ a.y }}; font-size: 11px; color: var(--dd-faint); font-variant-numeric: tabular-nums">{{ a.v }}</span>
+</sc-for>
+<sc-if value="{{ hasPos }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 20px; bottom: 16px; display: flex; gap: 12px; font-size: 11px; color: var(--dd-faint)"><span>— entry</span><span style="color: var(--dd-danger)">- - stop</span><span style="color: var(--dd-ok)">- - target</span></div>
+</sc-if>
+</div>
+<div style="position: relative; height: 90px; border: 1px solid var(--dd-line); border-radius: 8px; background: var(--dd-surface)">
+<span style="position: absolute; left: 10px; top: 6px; font-size: 11px; color: var(--dd-faint)">RSI 14 · {{ rsiNow }}</span>
+<div style="position: absolute; left: 12px; right: 64px; top: 22px; bottom: 8px">
+<div style="position: absolute; left: 0; right: 0; top: 30%; border-top: 1px dotted var(--dd-strong)"></div>
+<div style="position: absolute; left: 0; right: 0; top: 70%; border-top: 1px dotted var(--dd-strong)"></div>
+<svg aria-hidden="true" viewBox="0 0 1000 100" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%"><polyline points="{{ rsiPoints }}" fill="none" stroke="var(--dd-fg)" stroke-width="1.25" vector-effect="non-scaling-stroke"></polyline></svg>
+</div>
+</div>
+<p style="margin: 0; font-size: 12px; color: var(--dd-faint)">Blind replay: dates hidden, prices rebased to 100, coin hidden, so you can't recognise the period. Up candles are hollow, down candles filled.</p>
+</div>
+</section>
+
+<aside aria-label="Ticket and coach" style="flex: 1 1 340px; max-width: 400px; min-width: 300px; border-left: 1px solid var(--dd-line); display: flex; flex-direction: column; background: var(--dd-surface)">
+<div role="tablist" style="display: flex; gap: 4px; padding: 6px 8px; border-bottom: 1px solid var(--dd-line)">
+<button type="button" role="tab" aria-selected="{{ ticketOn }}" onClick="{{ showTicket }}" style="height: 28px; padding: 0 10px; border: none; border-radius: 6px; font-size: 12.5px; background: {{ ticketBg }}; color: var(--dd-fg)">Order ticket</button>
+<button type="button" role="tab" aria-selected="{{ coachOn }}" onClick="{{ showCoach }}" style="height: 28px; padding: 0 10px; border: none; border-radius: 6px; font-size: 12.5px; background: {{ coachBg }}; color: var(--dd-fg)">Coach{{ coachBadge }}</button>
+</div>
+
+<sc-if value="{{ ticketOn }}" hint-placeholder-val="{{ true }}">
+<form onSubmit="{{ place }}" style="padding: 16px; display: flex; flex-direction: column; gap: 14px; font-size: 13px">
+<fieldset style="border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
+<legend style="padding: 0; margin-bottom: 6px; font-weight: 600">1. Signals you're relying on</legend>
+<sc-for list="{{ sigs }}" as="s" hint-placeholder-count="4">
+<label style="display: flex; align-items: center; gap: 8px; min-height: 28px; color: {{ s.color }}"><input type="checkbox" checked="{{ s.checked }}" disabled="{{ s.locked }}" onChange="{{ s.toggle }}"><span>{{ s.label }}</span><span style="margin-left: auto; font-size: 11px; color: var(--dd-faint)">{{ s.note }}</span></label>
+</sc-for>
+</fieldset>
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">2. Your thesis</span>
+<textarea rows="3" value="{{ thesis }}" onChange="{{ onThesis }}" placeholder="Why now? What would prove you wrong?" style="resize: vertical; padding: 8px; border: 1px solid var(--dd-strong); border-radius: 6px; background: var(--dd-canvas); color: var(--dd-fg); font: inherit"></textarea></label>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--dd-muted)">Stop −%<input type="number" step="0.1" min="0.1" value="{{ stopPct }}" onChange="{{ onStop }}" style="padding: 6px; border: 1px solid var(--dd-strong); border-radius: 6px; background: var(--dd-canvas); color: var(--dd-fg); font: inherit"></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--dd-muted)">Target +%<input type="number" step="0.1" min="0.1" value="{{ targetPct }}" onChange="{{ onTarget }}" style="padding: 6px; border: 1px solid var(--dd-strong); border-radius: 6px; background: var(--dd-canvas); color: var(--dd-fg); font: inherit"></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--dd-muted)">Risk %<input type="number" step="0.1" min="0.1" value="{{ riskPct }}" onChange="{{ onRisk }}" style="padding: 6px; border: 1px solid var(--dd-strong); border-radius: 6px; background: var(--dd-canvas); color: var(--dd-fg); font: inherit"></label>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">3. How do you feel? <span style="font-weight: 400; color: var(--dd-faint)">(never graded)</span></span>
+<select value="{{ mood }}" onChange="{{ onMood }}" style="padding: 6px; border: 1px solid var(--dd-strong); border-radius: 6px; background: var(--dd-canvas); color: var(--dd-fg); font: inherit"><option value="calm">Calm</option><option value="fomo">FOMO</option><option value="revenge">Want to win it back</option><option value="bored">Bored</option></select></label>
+<div style="padding: 10px; border: 1px solid var(--dd-line); border-radius: 8px; background: var(--dd-canvas); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; font-size: 12.5px; font-variant-numeric: tabular-nums">
+<span style="color: var(--dd-faint)">Entry (next open)</span><span>{{ q.entry }}</span>
+<span style="color: var(--dd-faint)">Size (app-calculated)</span><span>{{ q.qty }}</span>
+<span style="color: var(--dd-faint)">Real risk incl. fees</span><span style="color: {{ q.riskColor }}">{{ q.risk }}</span>
+<span style="color: var(--dd-faint)">Reward : risk (net)</span><span style="color: {{ q.rrColor }}">{{ q.rr }}</span>
+</div>
+<sc-if value="{{ hasWarn }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; padding: 8px 10px; border-radius: 6px; background: var(--dd-warn-soft); color: var(--dd-warn); font-size: 12.5px">{{ warn }}</p>
+</sc-if>
+<button type="submit" disabled="{{ cantPlace }}" style="height: 40px; border: none; border-radius: 6px; background: var(--dd-accent); color: var(--dd-on-accent); font-size: 13px; font-weight: 600">{{ placeLabel }}</button>
+<span style="font-size: 12px; color: var(--dd-faint)">{{ placeHint }}</span>
+</form>
+</sc-if>
+
+<sc-if value="{{ coachOn }}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; display: flex; flex-direction: column; min-height: 0">
+<sc-if value="{{ noReview }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; padding: 16px; font-size: 13px; color: var(--dd-faint); line-height: 1.5">No trade to review yet. After a losing trade (or a sloppy win) the coach opens here and asks about your thinking. Claude is only called when you send a reply.</p>
+</sc-if>
+<sc-if value="{{ hasReview }}" hint-placeholder-val="{{ true }}">
+<div style="padding: 12px 16px; border-bottom: 1px solid var(--dd-line); display: flex; gap: 12px; align-items: center">
+<span style="width: 44px; height: 44px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; background: var(--dd-raised); color: {{ rv.gradeColor }}">{{ rv.grade }}</span>
+<div style="display: flex; flex-direction: column; gap: 4px; font-size: 12.5px">
+<span style="font-weight: 600">Trade #{{ rv.id }} · {{ rv.result }}</span>
+<span style="color: var(--dd-faint)">Process grade computed by the app, not by Claude</span>
+<span style="display: flex; gap: 4px; flex-wrap: wrap"><sc-for list="{{ rv.tags }}" as="tg" hint-placeholder-count="2"><span style="padding: 1px 6px; border-radius: 4px; background: var(--dd-danger-soft); color: var(--dd-danger); font-size: 11px">{{ tg.name }}</span></sc-for></span>
+</div>
+</div>
+<div aria-live="polite" style="flex: 1; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; font-size: 13px; line-height: 1.55">
+<sc-for list="{{ msgs }}" as="m" hint-placeholder-count="2">
+<div style="align-self: {{ m.align }}; max-width: 90%; padding: 9px 12px; border-radius: 10px; background: {{ m.bg }}">{{ m.text }}<div style="margin-top: 4px; font-size: 11px; color: var(--dd-faint)">{{ m.note }}</div></div>
+</sc-for>
+<sc-if value="{{ hasLesson }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 12px; border: 1px solid var(--dd-strong); border-radius: 8px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--dd-muted)">Lesson saved to your journal</span>
+<span>{{ lessonText }}</span>
+<sc-if value="{{ canAccept }}" hint-placeholder-val="{{ true }}">
+<a href="TradeDetail.dc.html" class="btn" style="align-self: flex-start">Open in journal</a>
+<button type="button" onClick="{{ acceptRule }}" style="align-self: flex-start; height: 32px; padding: 0 12px; border: 1px solid var(--dd-strong); border-radius: 6px; background: transparent; color: var(--dd-fg); font-size: 12.5px">Add as a rule card</button>
+</sc-if>
+</div>
+</sc-if>
+</div>
+<form onSubmit="{{ send }}" style="padding: 12px 16px; border-top: 1px solid var(--dd-line); display: flex; flex-direction: column; gap: 8px">
+<label for="coach-reply" style="font-size: 12px; color: var(--dd-faint)">Your answer</label>
+<textarea id="coach-reply" rows="3" value="{{ draft }}" onChange="{{ onDraft }}" disabled="{{ chatDone }}" placeholder="Explain your thinking in your own words" style="resize: vertical; padding: 8px; border: 1px solid var(--dd-strong); border-radius: 6px; background: var(--dd-canvas); color: var(--dd-fg); font: inherit"></textarea>
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="font-size: 11px; color: var(--dd-faint)">Sends to Claude · est. $0.03</span>
+<span style="flex: 1"></span>
+<button type="submit" disabled="{{ cantSend }}" style="height: 32px; padding: 0 14px; border: none; border-radius: 6px; background: var(--dd-accent); color: var(--dd-on-accent); font-size: 12.5px; font-weight: 600">Send</button>
+</div>
+</form>
+</sc-if>
+</div>
+</sc-if>
+</aside>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light","slate"],"default":"dark"},"$preview":{"width":1440,"height":980}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.data = this.gen();
+    this.state = this.fresh();
+  }
+  fresh() {
+    return {
+      screen: 'trade', cursor: 70, sig: { level: true, candle: false, gut: false },
+      thesis: '', stopPct: '1.0', targetPct: '2.6', riskPct: '1', mood: 'calm',
+      balance: 10000, pos: null, side: 'ticket', review: null, draft: '', spent: 0.42,
+      trades: [
+        { id: 1, coin: 'Coin B', sigs: 'Planned level', r: 2.0, grade: 'A', tags: '—', review: 'Praise card' },
+        { id: 2, coin: 'Coin C', sigs: 'Candle direction', r: -1.0, grade: 'B', tags: '—', review: 'Reviewed: variance' },
+        { id: 3, coin: 'Coin A', sigs: 'Practice / gut', r: 0.6, grade: 'D', tags: 'oversized, chasing', review: 'Reviewed: lucky win' }
+      ],
+      rules: [{ text: 'Risk no more than 1% per trade; let the app size it.', meta: 'From trade #3 · broken 0 of last 5' }],
+      quizPick: null
+    };
+  }
+  gen() {
+    let s = 11;
+    const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647 - 0.5; };
+    const out = []; let c = 100;
+    for (let i = 0; i < 160; i++) {
+      const drift = i < 70 ? 0.0016 : i < 84 ? -0.0045 : 0.0032;
+      const o = c * (1 + r() * 0.002);
+      const cl = o * (1 + drift + r() * 0.012);
+      const h = Math.max(o, cl) * (1 + Math.abs(r()) * 0.007);
+      const l = Math.min(o, cl) * (1 - Math.abs(r()) * 0.007);
+      out.push({ o, h, l, c: cl }); c = cl;
+    }
+    const ema = (n) => { const k = 2 / (n + 1); let e = out[0].c; return out.map((b) => (e = b.c * k + e * (1 - k))); };
+    const e20 = ema(20), e50 = ema(50);
+    let atr = out[0].h - out[0].l; const atrs = out.map((b, i) => { const pc = i ? out[i - 1].c : b.o; const tr = Math.max(b.h - b.l, Math.abs(b.h - pc), Math.abs(b.l - pc)); atr = (atr * 13 + tr) / 14; return atr; });
+    let g = 0, d = 0; const rsi = out.map((b, i) => { if (!i) return 50; const ch = b.c - out[i - 1].c; g = (g * 13 + Math.max(ch, 0)) / 14; d = (d * 13 + Math.max(-ch, 0)) / 14; return d === 0 ? 100 : 100 - 100 / (1 + g / d); });
+    out.forEach((b, i) => { b.e20 = e20[i]; b.e50 = e50[i]; b.atr = atrs[i]; b.rsi = rsi[i]; });
+    return out;
+  }
+  quote() {
+    const st = this.state, b = this.data[st.cursor - 1];
+    const entry = b.c, stopPct = Math.max(0.05, parseFloat(st.stopPct) || 0), tgtPct = Math.max(0.05, parseFloat(st.targetPct) || 0), riskPct = Math.max(0.05, parseFloat(st.riskPct) || 0);
+    const stop = entry * (1 - stopPct / 100), target = entry * (1 + tgtPct / 100), cost = entry * 0.003;
+    let qty = (st.balance * riskPct / 100) / (entry - stop + cost);
+    const capped = qty * entry > st.balance; if (capped) qty = st.balance / entry;
+    const realRisk = qty * (entry - stop + cost) / st.balance * 100;
+    const rr = (target - entry - cost) / (entry - stop + cost);
+    return { entry, stop, target, qty, realRisk, rr, capped, stopPct, b };
+  }
+  tagsFor(q) {
+    const st = this.state, b = q.b, tags = [];
+    if (q.realRisk > 1.5) tags.push('oversized');
+    if (q.rr < 1.5) tags.push('bad-rr');
+    if (st.sig.candle && b.c < b.o) tags.push('signal-misread');
+    if ((q.entry - b.e20) / b.atr > 2) tags.push('chasing');
+    if (b.e20 < b.e50 && b.e50 < this.data[st.cursor - 6].e50) tags.push('counter-trend');
+    return tags;
+  }
+  grade(tags) {
+    const w = { oversized: 30, 'bad-rr': 15, 'signal-misread': 15, chasing: 10, 'counter-trend': 15 };
+    const p = 100 - tags.reduce((a, t) => a + w[t], 0);
+    return p >= 90 ? 'A' : p >= 75 ? 'B' : p >= 60 ? 'C' : p >= 40 ? 'D' : 'F';
+  }
+  sigNames() {
+    const s = this.state.sig, n = [];
+    if (s.level) n.push('Planned level'); if (s.candle) n.push('Candle direction'); if (s.gut) n.push('Practice / gut');
+    return n;
+  }
+  advance(n) {
+    let st = { ...this.state }, pos = st.pos, done = null;
+    for (let k = 0; k < n && st.cursor < this.data.length; k++) {
+      const bar = this.data[st.cursor]; st.cursor += 1;
+      if (pos) {
+        let exit = null;
+        if (bar.o <= pos.stop) exit = bar.o; else if (bar.l <= pos.stop) exit = pos.stop * 0.9995; else if (bar.h >= pos.target) exit = pos.target;
+        if (exit !== null) { done = { pos, exit }; pos = null; break; }
+      }
+    }
+    st.pos = pos;
+    if (done) {
+      const p = done.pos, pnl = p.qty * (done.exit - p.entry) - p.qty * (p.entry + done.exit) * 0.001;
+      const R = pnl / (p.qty * (p.entry - p.stop + p.entry * 0.003));
+      const id = st.trades.length + 1;
+      const tr = { id, coin: 'Coin A', sigs: p.sigs.join(', '), r: R, grade: p.grade, tags: p.tags.join(', ') || '—', review: '' };
+      st.balance += pnl;
+      const loss = pnl < 0, sloppy = 'CDF'.includes(p.grade);
+      if (loss || sloppy) {
+        const script = !loss ? 'lucky' : (p.grade === 'A' || p.tags.length === 0) ? 'variance' : 'mistakes';
+        tr.review = 'Pending review';
+        st.review = { id, grade: p.grade, tags: p.tags, R, script, turn: 0, lesson: null, accepted: false, p,
+          msgs: [{ from: 'coach', text: loss ? 'Your stop was hit. Walk me through it: why did you take this trade, and what did you expect to happen next?' : 'This one made money, but the process had problems. Before we look at them: why did you take it?', note: 'Written by the app · no Claude call' }] };
+        st.side = 'coach';
+      } else { tr.review = p.grade <= 'B' ? 'Praise card' : 'Not needed'; }
+      st.trades = [...st.trades, tr];
+    }
+    this.setState(st);
+  }
+  coachReply(rv) {
+    const p = rv.p, b = p.b, top = rv.tags[0];
+    const facts = p.sigs.map((s) => s === 'Candle direction' ? 'candle direction: last candle was ' + (b.c >= b.o ? 'up ✓' : 'down ✗') : s === 'Planned level' ? 'planned level: self-reported, not auto-checked' : 'practice / gut: nothing to check').join('; ');
+    const why = { oversized: 'you risked ' + p.realRisk.toFixed(1) + '% of the account, above the 1.5% line', 'bad-rr': 'your target was only ' + p.rr.toFixed(2) + '× the risk after fees', 'signal-misread': 'you named candle direction, but the last candle was down', chasing: 'you bought more than 2 ATR above the 20 EMA, after the move', 'counter-trend': 'you bought while the 20 EMA was under a falling 50 EMA' };
+    const rule = { oversized: 'Risk no more than 1% per trade; let the app size the position.', 'bad-rr': 'Only take trades whose target is at least 1.5× the stop distance, after fees.', 'signal-misread': 'Check each signal on the chart before naming it.', chasing: 'Don’t enter more than 2 ATR above the 20 EMA; wait for a pullback.', 'counter-trend': 'When the 50 EMA is falling, skip longs unless a mean-reversion signal is verified.' };
+    if (rv.turn === 0) {
+      if (rv.script === 'variance') return 'Thanks. The facts the app checked: ' + facts + '. Your stop sat ' + (p.stopPct / (b.atr / b.c * 100)).toFixed(1) + '× the average candle range below entry, and you risked ' + p.realRisk.toFixed(1) + '%. ' + (top ? 'Mostly a sound process, with one small flag: ' + why[top] + '.' : 'Nothing broke a rule.') + ' What, before entry, could have told you this might fail?';
+      return 'Thanks for being straight about it. The facts the app checked: ' + facts + '. The biggest issue: ' + why[top] + '. Looking back, what made that feel OK at the time?';
+    }
+    if (rv.script === 'variance') return { text: 'Good instinct. A sound trade can still lose: with a 2:1 target you only need to win about 1 in 3 to come out ahead.' + (top ? ' If you want, keep the small flag as a rule.' : ' Keep doing exactly this.'), lesson: 'Mostly variance, not a mistake. Process grade ' + rv.grade + '.' + (top ? ' Optional rule: ' + rule[top] : ' No new rule.'), rule: top ? rule[top] : null };
+    if (rv.script === 'lucky') return { text: 'This time the market moved your way anyway. Do it again and the same plan loses money over time. Here’s the rule that would have kept this trade clean.', lesson: 'Lucky win: ' + why[top] + '. Rule: ' + rule[top], rule: rule[top] };
+    return { text: 'That’s a common trap for beginners. Here’s a rule that would have stopped this trade, and the app will check it for you on every future trade.', lesson: 'Mistake: ' + why[top] + '. Rule: ' + rule[top], rule: rule[top] };
+  }
+  renderVals() {
+    const st = this.state, D = this.data, theme = this.props.theme ?? 'dark';
+    const go = (s) => () => this.setState({ screen: s });
+    const tabs = [['learn', 'Learn'], ['trade', 'Trade'], ['journal', 'Journal'], ['progress', 'Progress']].map(([k, label]) => ({ label, on: st.screen === k, go: go(k), bg: st.screen === k ? 'var(--dd-strong)' : 'transparent', fg: st.screen === k ? 'var(--dd-fg)' : 'var(--dd-muted)' }));
+    const from = Math.max(0, st.cursor - 60), win = D.slice(from, st.cursor), n = 60;
+    let hi = Math.max(...win.map((b) => b.h)), lo = Math.min(...win.map((b) => b.l));
+    if (st.pos) { hi = Math.max(hi, st.pos.target); lo = Math.min(lo, st.pos.stop); }
+    const pad = (hi - lo) * 0.06; hi += pad; lo -= pad;
+    const y = (v) => ((hi - v) / (hi - lo)) * 100;
+    const candles = win.map((b, j) => { const up = b.c >= b.o, col = up ? 'var(--dd-ok)' : 'var(--dd-danger)', x = (j + 0.5) / n * 100, top = y(Math.max(b.o, b.c)); return { wx: x.toFixed(2), wt: y(b.h).toFixed(2), wh: (y(b.l) - y(b.h)).toFixed(2), bx: (x - 0.55).toFixed(2), bw: '1.1', bt: top.toFixed(2), bh: Math.max(0.5, y(Math.min(b.o, b.c)) - top).toFixed(2), col, fill: up ? 'var(--dd-surface)' : col }; });
+    const pts = (key, f) => win.map((b, j) => ((j + 0.5) / n * 1000).toFixed(1) + ',' + f(b[key]).toFixed(2)).join(' ');
+    const axis = [0.1, 0.37, 0.63, 0.9].map((t) => ({ y: 'calc(12px + ' + (t * 100).toFixed(0) + '% - ' + (t * 24).toFixed(0) + 'px - 7px)', v: (hi - t * (hi - lo)).toFixed(2) }));
+    const q = this.quote(), tags = this.tagsFor(q), last = D[st.cursor - 1];
+    const sigs = [
+      { k: 'level', label: 'Planned level', note: 'self-reported' },
+      { k: 'candle', label: 'Candle direction', note: 'auto-checked' },
+      { k: 'gut', label: 'Practice / gut', note: 'starter' },
+      { k: 'rsi', label: 'RSI oversold', note: 'Lesson 9', locked: true }
+    ].map((s) => ({ ...s, checked: !!st.sig[s.k], locked: !!s.locked, color: s.locked ? 'var(--dd-faint)' : 'var(--dd-fg)', toggle: () => this.setState({ sig: { ...st.sig, [s.k]: !st.sig[s.k] } }) }));
+    const hasSig = this.sigNames().length > 0, hasThesis = st.thesis.trim().length >= 5;
+    const place = (e) => { if (e && e.preventDefault) e.preventDefault(); if (st.pos || !hasSig || !hasThesis) return; this.setState({ pos: { entry: q.entry, stop: q.stop, target: q.target, qty: q.qty, realRisk: q.realRisk, rr: q.rr, stopPct: q.stopPct, sigs: this.sigNames(), tags, grade: this.grade(tags), b: last }, thesis: '' }); };
+    const warns = [];
+    if (tags.includes('oversized')) warns.push('Risk above 1.5%: this will be tagged oversized.');
+    if (tags.includes('bad-rr')) warns.push('Target is less than 1.5× the risk after fees.');
+    if (tags.includes('signal-misread')) warns.push('You named candle direction, but the last candle closed down.');
+    if (tags.includes('chasing')) warns.push('Price is more than 2 ATR above the 20 EMA: buying now is chasing the move.');
+    if (tags.includes('counter-trend')) warns.push('The 20 EMA is under a falling 50 EMA: this long goes against the trend.');
+    if (q.capped) warns.push('Your stop is so tight that this risk would need leverage; size capped to your cash.');
+    if (st.mood === 'revenge' || st.mood === 'fomo') warns.push('Noted, thanks for being honest. It never lowers your grade.');
+    const rv = st.review;
+    const send = (e) => { if (e && e.preventDefault) e.preventDefault(); if (!rv || rv.lesson || !st.draft.trim()) return; const reply = this.coachReply(rv); const you = { from: 'you', text: st.draft, note: '' }; let nr; if (typeof reply === 'string') nr = { ...rv, turn: 1, msgs: [...rv.msgs, you, { from: 'coach', text: reply, note: 'Claude · scripted in this prototype' }] }; else nr = { ...rv, turn: 2, lesson: reply.lesson, rule: reply.rule, msgs: [...rv.msgs, you, { from: 'coach', text: reply.text, note: 'Claude · scripted in this prototype' }] }; const trades = st.trades.map((t) => t.id === rv.id && nr.lesson ? { ...t, review: 'Reviewed' } : t); this.setState({ review: nr, draft: '', spent: st.spent + 0.03, trades }); };
+    const lessons = ['What crypto markets are', 'Candles and timeframes', 'Orders, fees, slippage', 'Risk and position size', 'Probability and expectancy', 'Trend', 'Support and resistance', 'Volume', 'RSI', 'MACD', 'Bollinger Bands and ATR', 'Candlestick patterns', 'Confluence', 'Leverage: why we don’t', 'Altcoin risks', 'Psychology'].map((t, i) => ({ n: i + 1, title: t, status: i < 5 ? 'Done' : i === 5 ? 'Current' : 'Locked', stColor: i < 5 ? 'var(--dd-ok)' : 'var(--dd-faint)', bg: i === 5 ? 'var(--dd-strong)' : 'transparent', fg: i > 5 ? 'var(--dd-faint)' : 'var(--dd-fg)' }));
+    const opts = ['Buyers have been in control: an uptrend', 'Sellers have been in control: a downtrend', 'It tells you nothing on its own'];
+    const quiz = opts.map((t, i) => { const picked = st.quizPick === i, right = i === 0; return { text: t, pick: () => this.setState({ quizPick: i }), border: picked ? (right ? 'var(--dd-ok)' : 'var(--dd-danger)') : 'var(--dd-strong)', bg: picked ? (right ? 'var(--dd-ok-soft)' : 'var(--dd-danger-soft)') : 'transparent' }; });
+    const gColor = (g) => (g <= 'B' ? 'var(--dd-ok)' : g === 'C' ? 'var(--dd-warn)' : 'var(--dd-danger)');
+    const skillNames = ['Market basics', 'Candles', 'Orders and execution', 'Position sizing', 'Stop placement', 'Trend', 'Support and resistance', 'Volume', 'RSI', 'MACD', 'Volatility', 'Candle patterns', 'Confluence', 'Discipline'];
+    const skillVals = [78, 71, 64, 48, 52, 55, null, null, null, null, null, null, null, 61];
+    const skills = skillNames.map((name, i) => { const v = skillVals[i]; return { name, pct: v ?? 0, color: v === null ? 'var(--dd-raised)' : v < 55 ? 'var(--dd-warn)' : 'var(--dd-fg)', label: v === null ? 'not enough data' : v + (v < 55 ? ' · weak' : '') }; });
+    const gh = { A: 76, B: 62, C: 46, D: 30, F: 14 };
+    const pos = st.pos, curPnl = pos ? pos.qty * (last.c - pos.entry) : 0;
+    return {
+      theme, tabs, isTrade: st.screen === 'trade', isLearn: st.screen === 'learn', isJournal: st.screen === 'journal', isProgress: st.screen === 'progress',
+      spendLabel: '$' + st.spent.toFixed(2), cursor: st.cursor,
+      balanceLabel: '$' + st.balance.toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 2 }),
+      posLabel: pos ? 'Long ' + pos.qty.toFixed(2) + ' @ ' + pos.entry.toFixed(2) : 'Flat',
+      posPnl: pos ? (curPnl >= 0 ? '+' : '−') + '$' + Math.abs(curPnl).toFixed(2) + ' unrealised · stop ' + pos.stop.toFixed(2) + ' · target ' + pos.target.toFixed(2) : 'No open trade',
+      posPnlColor: pos ? (curPnl >= 0 ? 'var(--dd-ok)' : 'var(--dd-danger)') : 'var(--dd-faint)',
+      rules: st.rules, nudge: 'Nudge: 2 of your last 3 trades had a stop under 1 ATR. Normal noise can hit stops that tight.',
+      step1: () => this.advance(1), step10: () => this.advance(10), restart: () => this.setState(this.fresh()),
+      candles, emaPoints: pts('e20', y), rsiPoints: pts('rsi', (v) => 100 - v), rsiNow: last.rsi.toFixed(0), axis,
+      chartLabel: 'Candlestick chart of the last 60 bars, last close ' + last.c.toFixed(2),
+      hasPos: !!pos, entryY: pos ? y(pos.entry).toFixed(2) : 0, stopY: pos ? y(pos.stop).toFixed(2) : 0, targetY: pos ? y(pos.target).toFixed(2) : 0,
+      ticketOn: st.side === 'ticket', coachOn: st.side === 'coach', ticketBg: st.side === 'ticket' ? 'var(--dd-strong)' : 'transparent', coachBg: st.side === 'coach' ? 'var(--dd-strong)' : 'transparent',
+      coachBadge: rv && !rv.lesson ? ' · 1 to review' : '', showTicket: () => this.setState({ side: 'ticket' }), showCoach: () => this.setState({ side: 'coach' }),
+      sigs, thesis: st.thesis, stopPct: st.stopPct, targetPct: st.targetPct, riskPct: st.riskPct, mood: st.mood,
+      onThesis: (e) => this.setState({ thesis: e.target.value }), onStop: (e) => this.setState({ stopPct: e.target.value }), onTarget: (e) => this.setState({ targetPct: e.target.value }), onRisk: (e) => this.setState({ riskPct: e.target.value }), onMood: (e) => this.setState({ mood: e.target.value }),
+      q: { entry: q.entry.toFixed(2), qty: q.qty.toFixed(2) + ' units ($' + (q.qty * q.entry).toFixed(0) + ')', risk: q.realRisk.toFixed(2) + '%', riskColor: q.realRisk > 1.5 ? 'var(--dd-danger)' : 'var(--dd-fg)', rr: q.rr.toFixed(2) + ' : 1', rrColor: q.rr < 1.5 ? 'var(--dd-danger)' : 'var(--dd-fg)' },
+      hasWarn: warns.length > 0, warn: warns.join(' '),
+      cantPlace: !!pos || !hasSig || !hasThesis, place,
+      placeLabel: pos ? 'Trade open: step the chart' : 'Place trade',
+      placeHint: pos ? 'Watch the stop and target lines while you step.' : !hasSig ? 'Pick at least one signal.' : !hasThesis ? 'Write your thesis first: it is what the coach asks about.' : 'Fills at the next candle’s open. Fees 0.1% per fill.',
+      noReview: !rv, hasReview: !!rv,
+      rv: rv ? { id: rv.id, grade: rv.grade, gradeColor: gColor(rv.grade), result: (rv.R >= 0 ? '+' : '−') + Math.abs(rv.R).toFixed(2) + 'R', tags: rv.tags.length ? rv.tags.map((name) => ({ name })) : [{ name: 'no process tags' }] } : { id: '', grade: '', gradeColor: '', result: '', tags: [] },
+      msgs: rv ? rv.msgs.map((m) => ({ text: m.text, note: m.note, align: m.from === 'you' ? 'flex-end' : 'flex-start', bg: m.from === 'you' ? 'var(--dd-bubble)' : 'var(--dd-raised)' })) : [],
+      hasLesson: !!(rv && rv.lesson), lessonText: rv && rv.lesson ? rv.lesson : '', canAccept: !!(rv && rv.rule && !rv.accepted),
+      acceptRule: () => this.setState({ rules: [...st.rules, { text: rv.rule, meta: 'From trade #' + rv.id + ' · accepted by you' }], review: { ...rv, accepted: true } }),
+      draft: st.draft, onDraft: (e) => this.setState({ draft: e.target.value }), chatDone: !rv || !!rv.lesson, cantSend: !rv || !!rv.lesson || !st.draft.trim(), send,
+      lessons, quiz, quizAnswered: st.quizPick !== null, quizColor: st.quizPick === 0 ? 'var(--dd-ok)' : 'var(--dd-danger)',
+      quizFeedback: st.quizPick === 0 ? 'Correct. Mastery for Trend goes up.' : 'Not quite: when the fast average is above the slow one and both rise, buyers have been in control.',
+      showNote: !!st.note, reviewMe: () => { if (!st.note) this.setState({ note: true, spent: st.spent + 0.03 }); },
+      goTrade: (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ screen: 'trade' }); },
+      assignments: [
+        { kind: 'Goal · checked by the app', text: 'Next 10 qualifying trades: stop at least 1 ATR from entry.', pct: 30, progress: '3 of 10', why: 'stop placement is your weakest skill' },
+        { kind: 'Lesson to revisit', text: 'Lesson 4: Risk and position size. Pass the quiz again.', pct: 0, progress: 'not started', why: 'tag oversized on trade #3' },
+        { kind: 'Blind drill', text: 'Trend drill: 5 trades, no counter-trend entries.', pct: 40, progress: '2 of 5', why: 'prepares lesson 6' }
+      ],
+      journal: [...st.trades].reverse().map((t) => ({ id: t.id, coin: t.coin, sigs: t.sigs, r: (t.r >= 0 ? '+' : '−') + Math.abs(t.r).toFixed(2) + 'R', rColor: t.r >= 0 ? 'var(--dd-ok)' : 'var(--dd-danger)', grade: t.grade, gColor: gColor(t.grade), tags: t.tags, review: t.review })),
+      tradeCount: st.trades.length, skills,
+      gradeBars: st.trades.slice(-10).map((t) => ({ h: gh[t.grade], letter: t.grade }))
+    };
+  }
+}
+</script>
+</body>
+</html>

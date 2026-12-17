@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/e11fe03024250ffe882443fdd87faa9a">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="app" data-theme="{{ theme }}">
+<dc-import name="TitleBar" active="home" theme="{{ theme }}" hint-size="100%,70px"></dc-import>
+<main style="flex: 1; padding: 28px 32px; display: flex; flex-direction: column; gap: 24px; max-width: 1280px; width: 100%; margin: 0 auto">
+<div style="display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span class="faint" style="font-size: 13px">Level: Beginner · Lesson 6 of 16</span>
+<h1 style="margin: 0; font-size: 26px; font-weight: 600">Good to see you. Here's what's next.</h1>
+</div>
+<span style="flex: 1"></span>
+<a href="Settings.dc.html" class="chip chip-ok" style="text-decoration: none; padding: 4px 10px; font-size: 12px">Coach ready · signed in with ant</a>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px">
+<a href="Lesson.dc.html" class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 10px; text-decoration: none">
+<span class="lbl">Continue learning</span>
+<span style="font-size: 17px; font-weight: 600">Lesson 6 · Trend</span>
+<span class="muted" style="font-size: 13px; line-height: 1.5">Higher highs, the 20 and 50 EMA, and why trading with the trend helps.</span>
+<div style="height: 6px; border-radius: 3px; background: var(--dd-raised)"><div style="height: 6px; width: 40%; border-radius: 3px; background: var(--dd-fg)"></div></div>
+<span class="faint" style="font-size: 12px">2 of 5 sections read · quiz not taken</span>
+</a>
+<a href="TradeDetail.dc.html" class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 10px; text-decoration: none; border-color: var(--dd-strong)">
+<span class="lbl">Coach</span>
+<span style="font-size: 17px; font-weight: 600">1 trade waiting for review</span>
+<span class="muted" style="font-size: 13px; line-height: 1.5">Trade #3 made money but was graded D (oversized, chasing, early exit). A lucky win is worth 3 minutes.</span>
+<span class="faint" style="font-size: 12px">The first question is free · Claude is called only when you reply</span>
+</a>
+<a href="NewSession.dc.html" class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 10px; text-decoration: none">
+<span class="lbl">Practise</span>
+<span style="font-size: 17px; font-weight: 600">Start a blind replay</span>
+<span class="muted" style="font-size: 13px; line-height: 1.5">A random coin and period, with dates and prices hidden. Your own $10,000 sandbox account.</span>
+<span class="faint" style="font-size: 12px">Recommended timeframe for beginners: 1h</span>
+</a>
+</div>
+
+<div style="display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start">
+<section aria-label="Your learning path" class="card" style="flex: 2 1 480px; min-width: 0">
+<div style="display: flex; align-items: center"><h2 class="ph" style="flex: 1; border-bottom: none">Your path · picked by the app from your trades</h2><a href="Learn.dc.html" class="tabn" style="margin-right: 8px">Open Learn</a></div>
+<div style="padding: 0 16px 16px; display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{ path }}" as="p" hint-placeholder-count="3">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--dd-line); border-radius: 8px; background: var(--dd-canvas)">
+<div style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 13.5px">{{ p.text }}</span><span class="faint" style="font-size: 12px">{{ p.kind }} · why: {{ p.why }}</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-end"><span class="faint" style="font-size: 12px">{{ p.progress }}</span><div style="width: 100%; height: 6px; border-radius: 3px; background: var(--dd-raised)"><div style="height: 6px; border-radius: 3px; width: {{ p.pct }}%; background: var(--dd-fg)"></div></div></div>
+</div>
+</sc-for>
+</div>
+</section>
+<section aria-label="Snapshot" class="card" style="flex: 1 1 300px; min-width: 280px">
+<div style="display: flex; align-items: center"><h2 class="ph" style="flex: 1; border-bottom: none">Snapshot</h2><a href="Progress.dc.html" class="tabn" style="margin-right: 8px">Open Progress</a></div>
+<div style="padding: 0 16px 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{ stats }}" as="s" hint-placeholder-count="4">
+<div style="padding: 12px; border-radius: 8px; background: var(--dd-canvas); border: 1px solid var(--dd-line); display: flex; flex-direction: column; gap: 4px"><span class="faint" style="font-size: 12px">{{ s.label }}</span><span style="font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums">{{ s.value }}</span><span class="faint" style="font-size: 11.5px">{{ s.sub }}</span></div>
+</sc-for>
+</div>
+</section>
+</div>
+
+<section aria-label="Your rules" class="card">
+<h2 class="ph">Your rules · shown before each trade</h2>
+<div style="padding: 16px; display: flex; gap: 12px; flex-wrap: wrap">
+<div style="flex: 1 1 280px; padding: 12px; border: 1px solid var(--dd-line); border-radius: 8px; background: var(--dd-canvas); font-size: 13px; line-height: 1.5">Risk no more than 1% per trade; let the app size the position.<div class="faint" style="margin-top: 4px; font-size: 11.5px">From trade #3 · broken 0 of the last 5 trades</div></div>
+<div style="flex: 1 1 280px; padding: 12px; border: 1px dashed var(--dd-strong); border-radius: 8px; font-size: 13px; line-height: 1.5" class="faint">New rules come from coach reviews. You accept or edit each one before it counts.</div>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light","slate"],"default":"dark"},"$preview":{"width":1440,"height":920}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      theme: this.props.theme ?? 'dark',
+      path: [
+        { text: 'Next 10 qualifying trades: stop at least 1 ATR from entry', kind: 'Goal, checked by the app', why: 'stop placement is your weakest skill', progress: '3 of 10', pct: 30 },
+        { text: 'Revisit lesson 4: Risk and position size, and pass its quiz', kind: 'Lesson', why: 'oversized on trade #3', progress: 'not started', pct: 0 },
+        { text: 'Trend drill: 5 blind trades with no counter-trend entries', kind: 'Blind drill', why: 'prepares lesson 6', progress: '2 of 5', pct: 40 }
+      ],
+      stats: [
+        { label: 'Average process grade', value: 'B', sub: 'last 3 trades' },
+        { label: 'Trades', value: '3', sub: 'stats unlock at 20' },
+        { label: 'Average result', value: '+0.53R', sub: 'small sample: mostly luck' },
+        { label: 'Tags per trade', value: '0.67', sub: 'lower is better' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

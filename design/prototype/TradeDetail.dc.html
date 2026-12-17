@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Trade #3</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/e11fe03024250ffe882443fdd87faa9a">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="app" data-theme="{{ theme }}">
+<dc-import name="TitleBar" active="journal" theme="{{ theme }}" hint-size="100%,70px"></dc-import>
+<main style="flex: 1; display: flex; flex-wrap: wrap">
+<div style="flex: 999 1 640px; min-width: 0; padding: 24px 32px; display: flex; flex-direction: column; gap: 16px">
+<a href="Journal.dc.html" class="faint" style="font-size: 12.5px; text-decoration: none">← Journal</a>
+<div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap">
+<span style="width: 52px; height: 52px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 700; background: var(--dd-raised); color: var(--dd-danger)">D</span>
+<div style="display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font-size: 22px; font-weight: 600">Trade #3 · <span style="color: var(--dd-ok)">+0.60R</span> · a lucky win</h1><span class="faint" style="font-size: 13px">Blind replay · Coin A · 1h · bars #58–66 · long · closed by you ("other")</span></div>
+</div>
+
+<div role="img" aria-label="Chart of trade 3: entry far above the 20 EMA, stop and target lines, closed early with a small profit" class="card" style="position: relative; height: 260px; overflow: hidden">
+<div style="position: absolute; left: 16px; right: 70px; top: 16px; bottom: 16px">
+<sc-for list="{{ candles }}" as="c" hint-placeholder-count="40">
+<div style="position: absolute; left: {{ c.wx }}%; top: {{ c.wt }}%; height: {{ c.wh }}%; width: 1px; background: {{ c.col }}"></div>
+<div style="position: absolute; left: {{ c.bx }}%; width: 1.6%; top: {{ c.bt }}%; height: {{ c.bh }}%; border: 1px solid {{ c.col }}; background: {{ c.fill }}"></div>
+</sc-for>
+<div style="position: absolute; left: {{ entryX }}%; right: 0; top: {{ entryY }}%; border-top: 1px solid var(--dd-muted)"></div>
+<div style="position: absolute; left: {{ entryX }}%; right: 0; top: {{ stopY }}%; border-top: 1px dashed var(--dd-danger)"></div>
+<div style="position: absolute; left: {{ entryX }}%; right: 0; top: {{ targetY }}%; border-top: 1px dashed var(--dd-ok)"></div>
+<div style="position: absolute; left: {{ entryX }}%; top: {{ entryY }}%; transform: translate(-50%, -150%); font-size: 11px; padding: 1px 5px; border-radius: 4px; background: var(--dd-raised)">entry</div>
+<div style="position: absolute; left: {{ exitX }}%; top: {{ exitY }}%; transform: translate(-50%, -150%); font-size: 11px; padding: 1px 5px; border-radius: 4px; background: var(--dd-raised)">you closed</div>
+</div>
+<div style="position: absolute; right: 8px; top: 12px; display: flex; flex-direction: column; gap: 6px; font-size: 11px"><span class="muted">— entry</span><span style="color: var(--dd-danger)">- - stop</span><span style="color: var(--dd-ok)">- - target</span></div>
+</div>
+
+<div style="display: flex; gap: 16px; flex-wrap: wrap">
+<section aria-label="What you wrote before entry" class="card" style="flex: 1 1 300px; padding: 16px; display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+<span class="lbl">Before entry (your checklist)</span>
+<span class="muted">Thesis</span><span style="line-height: 1.5">"It's ripping, I don't want to miss it."</span>
+<span class="muted">Signals named</span><span>Practice / gut</span>
+<span class="muted">Mood</span><span>FOMO <span class="faint">· never graded, thanks for being honest</span></span>
+<span class="muted">Confidence</span><span>4 of 5</span>
+</section>
+<section aria-label="Grade breakdown" class="card" style="flex: 1 1 300px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<span class="lbl">How the grade was computed (by the app)</span>
+<table class="tbl" style="font-size: 13px">
+<thead><tr><th scope="col" style="width: 70%" class="muted">Rule</th><th scope="col" style="width: 30%; text-align: right" class="muted">Points</th></tr></thead>
+<tbody>
+<tr><th scope="row" style="font-weight: 400">Start</th><td style="text-align: right">100</td></tr>
+<tr><th scope="row" style="font-weight: 400"><span class="chip chip-d">oversized</span> real risk 3.1% (limit 1.5%)</th><td style="text-align: right; color: var(--dd-danger)">−30</td></tr>
+<tr><th scope="row" style="font-weight: 400"><span class="chip chip-d">chasing</span> entry 2.4 ATR above the 20 EMA</th><td style="text-align: right; color: var(--dd-danger)">−10</td></tr>
+<tr><th scope="row" style="font-weight: 400"><span class="chip chip-d">early-exit</span> winner closed at +0.6R, reason "other"</th><td style="text-align: right; color: var(--dd-danger)">−10</td></tr>
+</tbody>
+<tfoot><tr><th scope="row" style="font-weight: 600">Process grade</th><td style="text-align: right; font-weight: 600">50 = D</td></tr></tfoot>
+</table>
+</section>
+</div>
+
+<section aria-label="Facts at entry" class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<span class="lbl">Facts at entry · what you said vs what the chart showed</span>
+<table class="tbl" style="font-size: 13px">
+<thead><tr><th scope="col" style="width: 24%" class="muted">Check</th><th scope="col" style="width: 22%" class="muted">You said</th><th scope="col" style="width: 34%" class="muted">Measured on 1h</th><th scope="col" style="width: 20%" class="muted">Result</th></tr></thead>
+<tbody>
+<tr><th scope="row" style="font-weight: 400">Practice / gut</th><td>used</td><td class="muted">nothing to check</td><td class="faint">—</td></tr>
+<tr><th scope="row" style="font-weight: 400">Trend</th><td class="faint">not named</td><td>20 EMA above 50 EMA, both rising</td><td style="color: var(--dd-ok)">with you</td></tr>
+<tr><th scope="row" style="font-weight: 400">Distance from 20 EMA</th><td class="faint">not named</td><td>2.4 × ATR above</td><td style="color: var(--dd-danger)">chasing</td></tr>
+<tr><th scope="row" style="font-weight: 400">RSI 14</th><td class="faint">locked (lesson 9)</td><td>78</td><td class="faint">info only</td></tr>
+</tbody>
+</table>
+</section>
+</div>
+
+<aside aria-label="Coach" style="flex: 1 1 360px; max-width: 420px; min-width: 300px; border-left: 1px solid var(--dd-line); background: var(--dd-surface); display: flex; flex-direction: column">
+<h2 class="ph">Coach review</h2>
+<sc-if value="{{ notStarted }}" hint-placeholder-val="{{ true }}">
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px; font-size: 13px; line-height: 1.55">
+<p style="margin: 0">This trade made money, but the process was graded D. Reviewing lucky wins stops luck from teaching you bad habits.</p>
+<button type="button" class="btn-p" onClick="{{ start }}" style="align-self: flex-start">Start review</button>
+<span class="faint" style="font-size: 12px">The first question is written by the app: free. Claude is called only when you send an answer (≈ $0.03 each, at most 6).</span>
+<a href="Journal.dc.html" class="faint" style="font-size: 12.5px">Review later</a>
+</div>
+</sc-if>
+<sc-if value="{{ started }}" hint-placeholder-val="{{ false }}">
+<div aria-live="polite" style="flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 12px; font-size: 13px; line-height: 1.55">
+<sc-for list="{{ msgs }}" as="m" hint-placeholder-count="2">
+<div style="align-self: {{ m.align }}; max-width: 90%; padding: 9px 12px; border-radius: 10px; background: {{ m.bg }}">{{ m.text }}<div class="faint" style="margin-top: 4px; font-size: 11px">{{ m.note }}</div></div>
+</sc-for>
+<sc-if value="{{ hasLesson }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 12px; border: 1px solid var(--dd-strong); border-radius: 8px; display: flex; flex-direction: column; gap: 8px">
+<span class="lbl">Lesson saved</span>
+<span>Lucky win: you risked 3.1%, about three times your limit. Rule: risk no more than 1% per trade and let the app size the position.</span>
+<sc-if value="{{ canAccept }}" hint-placeholder-val="{{ true }}"><div style="display: flex; gap: 8px"><button type="button" class="btn" onClick="{{ accept }}">Add as a rule card</button><button type="button" class="btn" onClick="{{ accept }}">Edit wording</button></div></sc-if>
+<sc-if value="{{ accepted }}" hint-placeholder-val="{{ false }}"><span style="color: var(--dd-ok)">Rule card added. It shows before each trade.</span></sc-if>
+</div>
+</sc-if>
+</div>
+<form onSubmit="{{ send }}" style="padding: 12px 16px; border-top: 1px solid var(--dd-line); display: flex; flex-direction: column; gap: 8px">
+<label for="ans" class="faint" style="font-size: 12px">Your answer</label>
+<textarea id="ans" rows="3" class="in" value="{{ draft }}" onChange="{{ onDraft }}" disabled="{{ done }}" style="resize: vertical" placeholder="Explain your thinking in your own words"></textarea>
+<div style="display: flex; align-items: center; gap: 8px"><span class="faint" style="font-size: 11px">Sends to Claude · ≈ $0.03</span><span style="flex: 1"></span><button type="submit" class="btn-p" disabled="{{ cantSend }}" style="min-height: 32px">Send</button></div>
+</form>
+</sc-if>
+</aside>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light","slate"],"default":"dark"},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { started: false, msgs: [], turn: 0, draft: '', accepted: false };
+    let s = 9; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647 - 0.5; };
+    const out = []; let c = 100;
+    for (let i = 0; i < 40; i++) { const d = i < 22 ? 0.006 : i < 30 ? -0.001 : 0.002; const o = c * (1 + r() * 0.002); const cl = o * (1 + d + r() * 0.008); out.push({ o, c: cl, h: Math.max(o, cl) * (1 + Math.abs(r()) * 0.005), l: Math.min(o, cl) * (1 - Math.abs(r()) * 0.005) }); c = cl; }
+    this.bars = out;
+  }
+  renderVals() {
+    const st = this.state, B = this.bars, n = B.length, ei = 23, xi = 31;
+    const entry = B[ei].o, stop = entry * 0.99, target = entry * 1.025, exit = B[xi].c;
+    const hi = Math.max(target, ...B.map((b) => b.h)) * 1.004, lo = Math.min(stop, ...B.map((b) => b.l)) * 0.996, y = (v) => ((hi - v) / (hi - lo)) * 100;
+    const candles = B.map((b, j) => { const up = b.c >= b.o, col = up ? 'var(--dd-ok)' : 'var(--dd-danger)', x = (j + 0.5) / n * 100, t = y(Math.max(b.o, b.c)); return { wx: x.toFixed(2), wt: y(b.h).toFixed(2), wh: (y(b.l) - y(b.h)).toFixed(2), bx: (x - 0.8).toFixed(2), bt: t.toFixed(2), bh: Math.max(0.6, y(Math.min(b.o, b.c)) - t).toFixed(2), col, fill: up ? 'var(--dd-surface)' : col }; });
+    const script = [
+      'Thanks for being honest about it. The app’s facts: you named no checkable signal, you risked 3.1% (your limit is 1.5%), and you bought 2.4 ATR above the 20 EMA, after most of the move. What made 3% feel OK at that moment?',
+      'That fear of missing out is the most common trap there is. Here it paid, but the same plan loses over time: one stop at 3% risk wipes out three good 1% trades. Want a rule the app checks for you on every trade?'
+    ];
+    const send = (e) => { if (e && e.preventDefault) e.preventDefault(); if (!st.draft.trim() || st.turn >= 2) return; const msgs = [...st.msgs, { from: 'you', text: st.draft, note: '' }, { from: 'coach', text: script[st.turn], note: 'Claude · scripted in this prototype' }]; this.setState({ msgs, turn: st.turn + 1, draft: '' }); };
+    return {
+      theme: this.props.theme ?? 'dark', candles,
+      entryX: ((ei + 0.5) / n * 100).toFixed(1), exitX: ((xi + 0.5) / n * 100).toFixed(1), entryY: y(entry).toFixed(1), stopY: y(stop).toFixed(1), targetY: y(target).toFixed(1), exitY: y(exit).toFixed(1),
+      notStarted: !st.started, started: st.started,
+      start: () => this.setState({ started: true, msgs: [{ from: 'coach', text: 'This one made money, but the process had problems. Before we look at them: why did you take this trade, in your own words?', note: 'Written by the app · free' }] }),
+      msgs: st.msgs.map((m) => ({ text: m.text, note: m.note, align: m.from === 'you' ? 'flex-end' : 'flex-start', bg: m.from === 'you' ? 'var(--dd-bubble)' : 'var(--dd-raised)' })),
+      hasLesson: st.turn >= 2, canAccept: st.turn >= 2 && !st.accepted, accepted: st.accepted, accept: () => this.setState({ accepted: true }),
+      draft: st.draft, onDraft: (e) => this.setState({ draft: e.target.value }), done: st.turn >= 2, cantSend: st.turn >= 2 || !st.draft.trim(), send
+    };
+  }
+}
+</script>
+</body>
+</html>

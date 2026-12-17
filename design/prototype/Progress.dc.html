@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Progress</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/e11fe03024250ffe882443fdd87faa9a">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="app" data-theme="{{ theme }}">
+<dc-import name="TitleBar" active="progress" theme="{{ theme }}" hint-size="100%,70px"></dc-import>
+<main style="flex: 1; padding: 28px 32px; display: flex; flex-direction: column; gap: 20px; max-width: 1280px; width: 100%; margin: 0 auto">
+<div style="display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap"><h1 style="margin: 0; font-size: 24px; font-weight: 600">Progress</h1><span class="faint" style="font-size: 13px">Measured on how you trade, not on how much you made</span></div>
+<div style="display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start">
+<section aria-label="Skill map" class="card" style="flex: 2 1 520px; min-width: 0; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<span class="lbl">Skill map · mastery 0–100 · click a skill</span>
+<sc-for list="{{ skills }}" as="k" hint-placeholder-count="14">
+<button type="button" onClick="{{ k.pick }}" aria-pressed="{{ k.on }}" style="display: grid; grid-template-columns: 170px minmax(0, 1fr) 130px; gap: 12px; align-items: center; min-height: 32px; padding: 4px 8px; border: none; border-radius: 6px; text-align: left; background: {{ k.bg }}"><span>{{ k.name }}</span><span style="height: 8px; border-radius: 4px; background: var(--dd-raised); display: block"><span style="display: block; height: 8px; border-radius: 4px; width: {{ k.pct }}%; background: {{ k.color }}"></span></span><span class="faint" style="font-size: 12px; font-variant-numeric: tabular-nums">{{ k.label }}</span></button>
+</sc-for>
+</section>
+<div style="flex: 1 1 320px; min-width: 300px; display: flex; flex-direction: column; gap: 16px">
+<section aria-label="Skill detail" class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+<span class="lbl">{{ sel.name }}</span>
+<span style="font-size: 22px; font-weight: 600">{{ sel.label }}</span>
+<span class="faint" style="font-size: 12.5px; line-height: 1.5">Mastery moves with each piece of evidence (quiz answers, drills, tags on your trades). Recent evidence counts more. A skill needs 5 pieces before it can be called weak.</span>
+<ul style="margin: 0; padding-left: 18px; line-height: 1.7" class="muted">
+<sc-for list="{{ sel.evidence }}" as="e" hint-placeholder-count="3"><li>{{ e.text }}</li></sc-for>
+</ul>
+</section>
+<section aria-label="Level" class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 6px; font-size: 13px">
+<span class="lbl">Level · Beginner → Apprentice</span>
+<span style="color: var(--dd-ok)">✓ Lessons 1–5 passed</span>
+<span class="muted">○ Lesson 6 passed</span>
+<span class="muted">○ 30 trades (4 so far)</span>
+<span class="muted">○ Assessment average C or better</span>
+</section>
+</div>
+</div>
+<div style="display: flex; gap: 20px; flex-wrap: wrap; align-items: stretch">
+<section aria-label="Process grades" class="card" style="flex: 1 1 300px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<span class="lbl">Process grade per trade</span>
+<div style="display: flex; align-items: flex-end; gap: 8px; height: 90px">
+<sc-for list="{{ bars }}" as="g" hint-placeholder-count="4">
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px"><span style="width: 100%; height: {{ g.h }}px; border-radius: 3px; background: var(--dd-fg); display: block"></span><span class="faint" style="font-size: 11px">#{{ g.id }} {{ g.letter }}</span></div>
+</sc-for>
+</div>
+</section>
+<section aria-label="Assessment" class="card" style="flex: 1 1 300px; padding: 16px; display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+<span class="lbl">Assessment · 10 fixed blind scenarios</span>
+<span>Baseline (day 1): average grade <b>C</b>, 1.4 tags per trade</span>
+<span class="muted">Next: at level-up, so you can compare like for like</span>
+<a href="NewSession.dc.html" class="btn" style="align-self: flex-start">Take it now</a>
+</section>
+<section aria-label="Results versus chance" class="card" style="flex: 1 1 300px; padding: 16px; display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+<span class="lbl">Are your entries better than chance?</span>
+<span class="muted" style="line-height: 1.5">Your stops and sizes, replayed 200 times with random entries, compared with your real results.</span>
+<div style="height: 8px; border-radius: 4px; background: var(--dd-raised)"><div style="height: 8px; width: 13%; border-radius: 4px; background: var(--dd-faint)"></div></div>
+<span class="faint">Unlocks at 20 trades (4 of 20). Win rate per signal stays hidden until then: smaller samples are mostly luck.</span>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light","slate"],"default":"dark"},"$preview":{"width":1440,"height":920}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { sel: 4 }; }
+  renderVals() {
+    const S = [
+      ['Market basics', 78, ['Lesson 1 quiz: 5 of 5', 'No exchange-risk mistakes in trades']],
+      ['Candles', 71, ['Lesson 2 quiz: 4 of 5', 'Candle direction named correctly on trade #2']],
+      ['Orders and execution', 64, ['Lesson 3 quiz: 4 of 5', 'Limit order cancelled correctly in a drill']],
+      ['Position sizing', 48, ['oversized on trade #3 (−)', 'Lesson 4 quiz: 3 of 5', 'App-sized trades #1, #2 and #4 (+)']],
+      ['Stop placement', 46, ['Stop under 1 ATR on trades #2 and #4 (−)', 'Stop never widened (+)', 'Drill: 1 of 3 stops placed well']],
+      ['Trend', 55, ['chasing on trades #3 and #4 (−)', 'Lesson 6 sections read', 'With-trend entries on #1 and #2 (+)']],
+      ['Support and resistance', null, []], ['Volume', null, []], ['RSI', null, []], ['MACD', null, []], ['Volatility', null, []], ['Candle patterns', null, []], ['Confluence', null, []],
+      ['Discipline', 61, ['early-exit on trade #3 (−)', 'No revenge trades (+)', 'Honest mood answers (+)']]
+    ];
+    const st = this.state;
+    const skills = S.map(([name, v], i) => ({ name, pct: v ?? 0, on: st.sel === i, bg: st.sel === i ? 'var(--dd-raised)' : 'transparent', color: v === null ? 'var(--dd-raised)' : v < 50 ? 'var(--dd-warn)' : 'var(--dd-fg)', label: v === null ? 'not enough data' : v + (v < 50 ? ' · weakest' : ''), pick: () => this.setState({ sel: i }) }));
+    const s = S[st.sel];
+    const gh = { A: 80, B: 64, C: 48, D: 32, F: 16 };
+    return {
+      theme: this.props.theme ?? 'dark', skills,
+      sel: { name: s[0], label: s[1] === null ? 'Not enough data yet' : s[1] + ' / 100', evidence: s[2].length ? s[2].map((text) => ({ text })) : [{ text: 'Unlocks with its lesson. No evidence yet.' }] },
+      bars: [['1', 'A'], ['2', 'B'], ['3', 'D'], ['4', 'A']].map(([id, letter]) => ({ id, letter, h: gh[letter] }))
+    };
+  }
+}
+</script>
+</body>
+</html>
