@@ -83,7 +83,8 @@ async function fusesOf(exe) {
       nodeOptions: 'EnableNodeOptionsEnvironmentVariable',
       inspectArguments: 'EnableNodeCliInspectArguments',
       asarIntegrity: 'EnableEmbeddedAsarIntegrityValidation',
-      onlyLoadAppFromAsar: 'OnlyLoadAppFromAsar'
+      onlyLoadAppFromAsar: 'OnlyLoadAppFromAsar',
+      fileProtocolPrivileges: 'GrantFileProtocolExtraPrivileges'
     }).map(([name, option]) => [name, String.fromCharCode(wire[FuseV1Options[option]])])
   )
 }
@@ -100,7 +101,8 @@ async function check() {
   const fuses = await fusesOf(exe)
   record(
     'fuses',
-    fuses.runAsNode === '0' && fuses.nodeOptions === '0' && fuses.inspectArguments === '0' && fuses.asarIntegrity === '1',
+    fuses.runAsNode === '0' && fuses.nodeOptions === '0' && fuses.inspectArguments === '0' &&
+      fuses.asarIntegrity === '1' && fuses.onlyLoadAppFromAsar === '1' && fuses.fileProtocolPrivileges === '0',
     fuses
   )
 

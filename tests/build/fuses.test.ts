@@ -21,12 +21,14 @@ describe('packaging', () => {
   const app = read('electron-builder.yml')
   const harness = read('scripts/verify/harness/electron-builder.yml')
 
-  it('turns off Node mode, NODE_OPTIONS and inspect, and turns on ASAR integrity', () => {
+  it('turns off Node mode, NODE_OPTIONS, inspect and file privileges, and loads only the sealed archive', () => {
     expect(block(app, 'electronFuses')).toEqual({
       runAsNode: 'false',
       enableNodeOptionsEnvironmentVariable: 'false',
       enableNodeCliInspectArguments: 'false',
-      enableEmbeddedAsarIntegrityValidation: 'true'
+      enableEmbeddedAsarIntegrityValidation: 'true',
+      onlyLoadAppFromAsar: 'true',
+      grantFileProtocolExtraPrivileges: 'false'
     })
   })
 
