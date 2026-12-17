@@ -281,14 +281,16 @@ commit exit 1
 **Description:** The two riskiest platform facts, unpackaged first.
 
 **Acceptance criteria:**
-- [ ] Pass or fail per check in docs/ref/platform.md
-- [ ] Fail closed: any SQLite fail selects better-sqlite3; a dummy string only
+- [x] Pass or fail per check in docs/ref/platform.md
+- [x] Fail closed: any SQLite fail selects better-sqlite3; a dummy string only
+
+Evidence: `docs/ref/platform.md`. `node:sqlite` and async `safeStorage` pass unpackaged and packaged; `better-sqlite3` is not needed.
 
 **Verification:** run the harness
 **Dependencies:** P0a-02.4, P0a-04.5
 **Files likely touched:** scripts/verify/harness/, docs/ref/platform.md
 **Size:** M · **Session:** S3
-**Status:** todo · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** —
 
 ### P0a-05.2: Prove the WebSocket stream
 
@@ -296,14 +298,16 @@ commit exit 1
 **Description:** The main-process client holds a public stream for 90 seconds.
 
 **Acceptance criteria:**
-- [ ] Result recorded
-- [ ] Fail closed: a drop before 90 seconds is a fail
+- [x] Result recorded
+- [x] Fail closed: a drop before 90 seconds is a fail
+
+Evidence: `docs/ref/platform.md`. 90 seconds, at least one closed candle, unpackaged and packaged.
 
 **Verification:** run the harness
 **Dependencies:** P0a-05.1
 **Files likely touched:** harness, platform.md
 **Size:** S · **Session:** S3
-**Status:** todo · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** —
 
 ### P0a-06.1: Prove charts and read the indicator library
 
@@ -311,14 +315,16 @@ commit exit 1
 **Description:** lightweight-charts panes under the CSP; trading-signals seeding.
 
 **Acceptance criteria:**
-- [ ] L1, L5 and the chart row updated
-- [ ] Fail closed: a CSP violation is a fail
+- [x] L1, L5 and the chart row updated
+- [x] Fail closed: a CSP violation is a fail
+
+Evidence: `docs/ref/platform.md`, `market-data-and-libs.md` L1 and L5. The chart check FAILS under the app policy (the logo's style is blocked); recorded, with DEC-54 proposed.
 
 **Verification:** run the harness
 **Dependencies:** P0a-05.1
 **Files likely touched:** harness, platform.md, market-data-and-libs.md
 **Size:** S · **Session:** S3
-**Status:** todo · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** —
 
 #### Checkpoint P0a-F (after 05.1–06.1)
 - [ ] Tests and typecheck that exist are green; `npm run guard` green; local commit made
@@ -329,14 +335,16 @@ commit exit 1
 **Description:** A packaged app with fuses, and the harness packaged too.
 
 **Acceptance criteria:**
-- [ ] `npm run package` exits 0; packaged SQLite result recorded
-- [ ] Fail closed: a test pins the fuse list; needing admin rights stops to ask
+- [x] `npm run package` exits 0; packaged SQLite result recorded
+- [x] Fail closed: a test pins the fuse list; needing admin rights stops to ask
+
+`npm run package` exit 0 without administrator rights. Install-script review: `electron-winstaller@5.4.0` declares one (another installer format); it was not run. DEC-53 proposed (two more fuses). The WebSocket, SQLite and key-store checks pass packaged.
 
 **Verification:** `npm run package`; `npm test`
 **Dependencies:** P0a-05.2, P0a-06.1
 **Files likely touched:** electron-builder.yml, harness config, tests
 **Size:** M · **Session:** S3
-**Status:** todo · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** —
 
 ### P0a-07.2: Run the installer check (owner)
 
@@ -347,11 +355,13 @@ commit exit 1
 - [ ] Fuse readback, second launch and marker recorded
 - [ ] Fail closed: an existing data folder refuses
 
+Script written and reviewed; it refuses without a terminal. Waiting for the owner to run `npm run package` then `node scripts/verify/installer.mjs`.
+
 **Verification:** owner runs `node scripts/verify/installer.mjs`
 **Dependencies:** P0a-07.1
 **Files likely touched:** installer.mjs, platform.md
 **Size:** S · **Session:** S3
-**Status:** todo · **Commit:** —
+**Status:** in progress (step 1 of 2) · **Commit:** —
 
 ### P0a-08.1: Prove the two market hosts
 
@@ -359,17 +369,23 @@ commit exit 1
 **Description:** Two closed klines from each public host.
 
 **Acceptance criteria:**
-- [ ] D4, D6, D10 updated
-- [ ] Fail closed: a non-200 is recorded as a fail
+- [x] D4, D6, D10 updated
+- [x] Fail closed: a non-200 is recorded as a fail
+
+Evidence: `docs/ref/market-data-and-libs.md` D4, D6, D10: both hosts answered 200 with closed rows.
 
 **Verification:** run the script
 **Dependencies:** P0a-01.1
 **Files likely touched:** scripts/verify/, market-data-and-libs.md
 **Size:** XS · **Session:** S3
-**Status:** todo · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** —
 
 #### Checkpoint P0a-G (after 07.1–08.1)
 - [ ] Tests and typecheck that exist are green; `npm run guard` green; local commit made
+
+#### S3 review (2026-12-18)
+
+One context-blind review of the spikes and the installer script: 4 Major, 7 Minor and 1 Nit. No path was found where the script deletes something it did not create. Fixed: fuses are read from the installed exe; an "n" at the Explorer question fails the run; failure cleans up after itself and lists what is left; every tamper result has a control build where the attack succeeds; a dead price stream and a page without the policy now fail; fuses must read exactly on or off. The fixes were not re-reviewed.
 
 ### P0a-09.1: Write and review the API spike script
 

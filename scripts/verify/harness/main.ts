@@ -5,6 +5,10 @@
 // Run:      node_modules/electron/dist/electron.exe scripts/verify/harness/out/main/index.js
 // Package:  npx electron-builder --config scripts/verify/harness/electron-builder.yml --dir --publish never
 // Packaged: "dist/spike/win-unpacked/Wickwise Spike.exe"
+// Variant (DEC-53), added to the package command:
+//   -c.electronFuses.onlyLoadAppFromAsar=true -c.electronFuses.grantFileProtocolExtraPrivileges=false -c.directories.output=dist/spike-variant
+// Control for scripts/verify/fuses.mjs, on which the attacks succeed:
+//   -c.electronFuses.runAsNode=true -c.electronFuses.enableNodeOptionsEnvironmentVariable=true -c.electronFuses.enableNodeCliInspectArguments=true -c.electronFuses.enableEmbeddedAsarIntegrityValidation=false -c.directories.output=dist/spike-control
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { maxHeaderSize } from 'node:http'
 import { join } from 'node:path'

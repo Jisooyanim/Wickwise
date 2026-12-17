@@ -1,0 +1,82 @@
+# Platform: Electron, storage, packaging and tools
+
+| Field | Value |
+|---|---|
+| Verified on | 2026-12-17 (UTC times in the output files) on the owner's Windows 10 PC, by the P0a S3 spikes (tasks P0a-05.1 to 08.1; DEC-35, DEC-49, DEC-52), rerun after the S3 review. Recorded 2026-12-18; PL23 and PL24 were read from the installed packages that day |
+| Rule | Facts marked [S] are unverified until a verify task proves them |
+| Evidence | Output files are in `scripts/verify/out/`, which git ignores, so this page is the committed record. "Observed in session" means seen in a shell during the build session, with no file holding it |
+
+## Commands
+
+| Id | Command | Output |
+|---|---|---|
+| HB | Build the spike harness (`scripts/verify/harness/`, DEC-49): `npx electron-vite build --config scripts/verify/harness/electron.vite.config.ts` | `harness-build.log` |
+| HU | Run it unpackaged: `node_modules/electron/dist/electron.exe scripts/verify/harness/out/main/index.js`, with `WICKWISE_SPIKE=sqlite,safestorage,charts,websocket` | `harness-unpackaged-sqlite-safestorage-charts-websocket.json` |
+| HPK | Package it: `npx electron-builder --config scripts/verify/harness/electron-builder.yml --dir --publish never` | `dist/spike/win-unpacked` |
+| HP | Run it packaged: `"dist/spike/win-unpacked/Wickwise Spike.exe"`, same `WICKWISE_SPIKE` | `harness-packaged-sqlite-safestorage-charts-websocket.json` |
+| FU | `node scripts/verify/fuses.mjs` (throwaway copies of the packaged harness) | `fuses.json` |
+| FC | The same script, given the control build (`dist/spike-control/win-unpacked`): RunAsNode, NODE_OPTIONS and inspect arguments on, ASAR integrity off. It shows each attack working when the fuse does not stop it. Override flags: header of `scripts/verify/harness/main.ts` | `fuses-control.json` |
+| FV | The same script, given the DEC-53 variant build (`dist/spike-variant/win-unpacked`). Override flags: header of `scripts/verify/harness/main.ts` | `fuses-variant.json` |
+| PKG | `npm run package` | `package.log` |
+| RB | `getCurrentFuseWire` (`@electron/fuses` 2.1.3) on a built exe | observed in session |
+
+## Electron and storage
+
+| # | Fact | Version | Command | Observed | Status |
+|---|---|---|---|---|---|
+| PL1 | Pinned Electron | Electron 45.8.1, Node 24.24.0, Chrome 156.0.8078.157 | HU, HP | The same three versions in both reports | verified (local) |
+| PL2 | `node:sqlite`, unpackaged: loads without a runtime flag; WAL; rollback; millisecond INTEGER round trip; `VACUUM INTO` | SQLite 3.54.1 | HU | `journalMode` wal, 1 row after rollback, 1 row in the copy, no warnings. The check also requires the stored value `1765929600123` back with type `integer` | pass |
+| PL3 | The same, packaged | SQLite 3.54.1 | HP | The same values | pass |
+| PL4 | **SQLite driver: `node:sqlite`.** `better-sqlite3` is not needed | Electron 45.8.1 | HU, HP | PL2 and PL3 pass | decided by the pass rule (P0a questionnaire Q7) |
+| PL5 | `safeStorage` async API, unpackaged, with a made-up value only | Electron 45.8.1 | HU | available, 59 sealed bytes, round trip true, `shouldReEncrypt` false | pass |
+| PL6 | The same, packaged | Electron 45.8.1 | HP | The same values | pass |
+| PL7 | Node's global `WebSocket` in the main process holds `wss://data-stream.binance.vision/ws/btcusdt@kline_1m` for 90 s and delivers at least one closed candle, unpackaged | Node 24.24.0 | HU | opened after 275 ms, 90 s held, 45 messages, 2 closed candles, not closed early | pass |
+| PL8 | The same, packaged | Node 24.24.0 | HP | opened after 272 ms, 90 s held, 45 messages, 1 closed candle, not closed early | pass |
+
+## Charts and the app page
+
+The chart check passes only if the app's policy is on the page, canvases are drawn, there are 2 panes and 1 marker, the logo is present and styled, and there is no violation.
+
+| # | Fact | Version | Command | Observed | Status |
+|---|---|---|---|---|---|
+| PL9 | `lightweight-charts` under the app's CSP (read from `src/renderer/index.html`), unpackaged and packaged | `lightweight-charts` 5.4.0 | HU, HP | Policy on the page starts `default-src 'none'; script-src 'self'; style-src 'self'`; 2 panes, 1 marker, 11 canvases, logo present but unstyled; two `style-src-elem inline` violations (the logo injects a style that `style-src 'self'` blocks) | **FAIL** |
+| PL10 | The same page with `'sha256-3pRED1tOXas1FXFoPb9TGCjmYe9XQsmO9OV23khV2nY='` added to `style-src` | `lightweight-charts` 5.4.0 | HU, HP | Hash on the page's policy; 2 panes, 1 marker, 11 canvases, logo styled, no violations, no console errors. The app's CSP is unchanged: DEC-54 is Proposed | pass (harness page only) |
+| PL11 | The app page served from `app://wickwise/` works from inside `app.asar` (DEC-52) | Electron 45.8.1 | HP | Both harness pages loaded and drew their charts from the packaged build | pass |
+
+## Fuses and tampering
+
+Each attack is shown on the fused harness (FU) beside the control build (FC). Status is about the fused build.
+
+| # | Fact or attack | Command | Fused build (FU) | Control build (FC) | Status |
+|---|---|---|---|---|---|
+| PL12 | An untouched copy runs, so the rows below mean something | FU, FC | exit 0, ran, maximum HTTP header size 16384 | exit 0, ran, 16384 | pass |
+| PL13 | Fuses read back from the built exes (`@electron/fuses` 2.1.3) | RB | `dist/win-unpacked/Wickwise.exe` and `dist/spike/win-unpacked/Wickwise Spike.exe`: RunAsNode=0, NodeOptions=0, InspectArguments=0, AsarIntegrity=1, OnlyLoadAppFromAsar=0, GrantFileProtocolExtraPrivileges=1 (observed in session) | RunAsNode=1, NodeOptions=1, InspectArguments=1, AsarIntegrity=0, OnlyLoadAppFromAsar=0, GrantFileProtocolExtraPrivileges=1 (observed in session) | verified (local) |
+| PL14 | `NODE_OPTIONS=--max-http-header-size=12345` is ignored. Packaged apps refuse `--require` by themselves, so testing `--require` says nothing about the fuse | FU, FC | not honoured: size stayed 16384; the app ran | honoured: size 12345 | pass |
+| PL27 | Run as plain Node (`ELECTRON_RUN_AS_NODE=1` with a script) | FU, FC | the script did not run | the script ran | pass |
+| PL15 | A changed byte inside `app.asar` is refused | FU, FC | exit 1, app did not run, `Integrity Violation: got a hash mismatch` | exit 0, the changed app ran | pass |
+| PL16 | A `resources/app` folder planted beside `app.asar` is ignored while `app.asar` exists | FU, FC | planted code did not run; the sealed app ran | the same, so no fuse the control changes is behind it | pass |
+| PL17 | `app.asar` removed and a `resources/app` folder put in its place | FU, FC | **the planted code ran**, although ASAR integrity is on | the planted code ran | **FAIL** (DEC-53, Proposed) |
+| PL18 | Playwright `_electron` (`@playwright/test` 1.66.0) drives the packaged build | FU, FC | did not drive it: `Timeout 20000ms exceeded.` End-to-end tests therefore use the unpackaged build (`playwright.config.ts`) | drove it, so the fuses are the cause (the inspect argument fuse; the control changes it together with three others) | **FAIL** |
+
+## DEC-53 variant (Proposed)
+
+| # | Fact | Version | Command | Observed | Status |
+|---|---|---|---|---|---|
+| PL19 | Variant build: OnlyLoadAppFromAsar=1, GrantFileProtocolExtraPrivileges=0, other four fuses as the fused build | Electron 45.8.1 | RB (observed in session), FV | PL12, PL14, PL27, PL15, PL16 give the same results as the fused build; in the PL17 attack the planted code did **not** run; Playwright still does not drive it | pass (variant only) |
+| PL20 | The variant still passes SQLite, `safeStorage` and the `app://` page (rerun after the review). WebSocket was not run on it | Electron 45.8.1 | `variant/harness-packaged-sqlite-safestorage-charts.json` | SQLite and `safeStorage` pass; both pages loaded with the app policy and 11 canvases; logo unstyled under the app policy and styled with the hash, as PL9 and PL10 | pass |
+
+## Packaging and tools
+
+| # | Fact | Version | Command | Observed | Status |
+|---|---|---|---|---|---|
+| PL21 | `npm run package` builds an NSIS installer (`oneClick`, per user), unsigned, with the default Electron icon | `electron-builder` 26.18.0 | PKG | Exit 0 (observed in session; the log does not hold it). `dist\Wickwise Setup 0.0.1.exe` and its block map built; "signing is skipped"; "default Electron icon is used"; the log shows no error | pass |
+| PL22 | Packaging needs no administrator rights and no Developer Mode | Windows 10 | PKG; `whoami /groups`; registry query of `AllowDevelopmentWithoutDevLicense` | The log shows no rights or link error. On 2026-12-18 an agent shell on this PC ran at Medium (not elevated) integrity and the Developer Mode value was absent (observed in session). The rights of the shell that ran PKG were not recorded | pass (machine state read after the build) |
+| PL23 | Install scripts: only `electron-winstaller` declares one among the installed packages, and it was not run | `electron-winstaller` 5.4.0 (npm 11.19.1) | scan of `node_modules/**/package.json` for `preinstall`, `install`, `postinstall` | 446 packages scanned; one hit, `install: node ./script/select-7z-arch.js`; its outputs `vendor/7z.exe` and `vendor/7z.dll` are absent. The lockfile also flags `fsevents` 2.3.3 (macOS only, not installed) | verified (local) |
+| PL24 | TypeScript is pinned at 6.0.3 | `typescript-eslint` 8.76.0 | read its `peerDependencies` | requires `typescript >=4.8.4 <6.1.0` | verified (local) |
+| PL25 | Electron's program is downloaded by hand with `node node_modules/electron/install.js` | Electron 45.8.1 | recorded in task P0a-02.1 | Electron declares no install script (PL23 scan) | verified (local) |
+
+## Installer
+
+| # | Fact | Version | Command | Observed | Status |
+|---|---|---|---|---|---|
+| PL26 | Silent install, launch, second launch exits, close, uninstall, and the data folder survives | Wickwise 0.0.1 | `node scripts/verify/installer.mjs`, run by the owner in their own terminal (task P0a-07.2) | not run yet | **PENDING** [S] |
