@@ -187,14 +187,14 @@ Standards axis: 1 Critical, 4 Minor, 2 Nit. Spec axis: 1 Major, 5 Minor, 3 Nit.
 **Description:** CONSTRAINTS.md says what the guard will check.
 
 **Acceptance criteria:**
-- [ ] Rows C05, C06, C09–C12 and the Check column match the DECs
-- [ ] Own commit (commit 1)
+- [x] Rows C05, C06, C09–C12 and the Check column match the DECs
+- [x] Own commit (commit 1)
 
 **Verification:** read the diff
 **Dependencies:** P0a-03.1
 **Files likely touched:** CONSTRAINTS.md
 **Size:** XS · **Session:** S2
-**Status:** todo · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** —
 
 ### P0a-04.2: Build the guard core and rules C01–C05
 
@@ -202,14 +202,14 @@ Standards axis: 1 Critical, 4 Minor, 2 Nit. Spec axis: 1 Major, 5 Minor, 3 Nit.
 **Description:** Scopes, exit codes and the first five rules.
 
 **Acceptance criteria:**
-- [ ] A firing and a passing fixture per rule
-- [ ] Fail closed: a crash gives exit 2; no secret printed
+- [x] A firing and a passing fixture per rule
+- [x] Fail closed: a crash gives exit 2; no secret printed
 
 **Verification:** `node --test scripts/check/floor-guard.test.mjs`
 **Dependencies:** P0a-04.1
 **Files likely touched:** floor-guard.mjs, floor-guard.test.mjs
 **Size:** M · **Session:** S2
-**Status:** todo · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** —
 
 ### P0a-04.3: Add rules C06–C10 and ratchets
 
@@ -217,17 +217,17 @@ Standards axis: 1 Critical, 4 Minor, 2 Nit. Spec axis: 1 Major, 5 Minor, 3 Nit.
 **Description:** Leak sweep, imports, ratchets and self rules.
 
 **Acceptance criteria:**
-- [ ] A firing and a passing fixture per rule
-- [ ] Fail closed: a lowered count without a C09 DEC fails
+- [x] A firing and a passing fixture per rule
+- [x] Fail closed: a lowered count without a C09 DEC fails
 
 **Verification:** the guard tests
 **Dependencies:** P0a-04.2
 **Files likely touched:** floor-guard.mjs, floor-guard.test.mjs
 **Size:** M · **Session:** S2
-**Status:** todo · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** —
 
 #### Checkpoint P0a-D (after 04.1–04.3)
-- [ ] Tests and typecheck that exist are green; checked by hand (guard not yet on)
+- [x] Tests and typecheck that exist are green; checked by hand (guard not yet on)
 
 ### P0a-04.4: Add rules C11–C14 and C16
 
@@ -235,14 +235,14 @@ Standards axis: 1 Critical, 4 Minor, 2 Nit. Spec axis: 1 Major, 5 Minor, 3 Nit.
 **Description:** Window, lesson, test-call, key and IPC rules.
 
 **Acceptance criteria:**
-- [ ] A firing and a passing fixture per rule, with the import forms of DEC-47
-- [ ] Fail closed: unparsable contract gives exit 2
+- [x] A firing and a passing fixture per rule, with the import forms of DEC-47
+- [x] Fail closed: unparsable contract gives exit 2
 
 **Verification:** the guard tests
 **Dependencies:** P0a-04.3
 **Files likely touched:** floor-guard.mjs, floor-guard.test.mjs
 **Size:** M · **Session:** S2
-**Status:** todo · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** —
 
 ### P0a-04.5: Switch the hooks on and sweep
 
@@ -250,17 +250,30 @@ Standards axis: 1 Critical, 4 Minor, 2 Nit. Spec axis: 1 Major, 5 Minor, 3 Nit.
 **Description:** Leak sweep, hooks, ratchets, then a whole-tree and range run.
 
 **Acceptance criteria:**
-- [ ] A `.skip` commit is refused; output saved here
-- [ ] `all` and `range` exit 0; `--no-verify` ban and repair steps in CLAUDE.md
+- [x] A `.skip` commit is refused; output saved here
+- [x] `all` and `range` exit 0; `--no-verify` ban and repair steps in CLAUDE.md
 
 **Verification:** `npm run guard`; `floor-guard all`
 **Dependencies:** P0a-04.4
 **Files likely touched:** leak-sweep.test.ts, .githooks/, ratchets.json, package.json, CLAUDE.md
 **Size:** M · **Session:** S2
-**Status:** todo · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** —
 
 #### Checkpoint P0a-E (after 04.4, 04.5)
-- [ ] Tests and typecheck that exist are green; `npm run guard` green; local commit made
+- [x] Tests and typecheck that exist are green; `npm run guard` green; local commit made
+
+#### S2 evidence and review (2026-12-18)
+
+Refused commit (P0a-04.5), a test file with a skip:
+
+```
+C01 tests/tmp-refusal.test.ts:2 test skip
+commit exit 1
+```
+
+- `floor-guard all` exit 0; `floor-guard range cd511b9..HEAD` exit 0 (the commits made before the hooks, and after).
+- One context-blind review of the guard: 1 Critical, 7 Major, 8 Minor. All fixed with a failing test first (guard tests 18 to 31): UTF-16 secrets; amends, merges and commented messages (`post-commit`, `pre-merge-commit`); lint and tests run on the staged copy; test counts compared from the runners at task end; `CREATE TABLE candles` allowed; the C11, C14 and C16 gaps; inapplicable scopes and empty ranges exit 2; expired exceptions. The fixes were not re-reviewed.
+- Limit that remains: `post-commit` cannot block, it reports; `range` at task end is the backstop (DEC-46).
 
 ### P0a-05.1: Build the spike harness with SQLite and safeStorage
 

@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Rule | One row per decision. **Proposed** until the owner accepts (one word in chat is enough; the row then records the date). **Accepted** rows are never edited; a later DEC amends them ("Amends DEC-nn"). |
-| Ids | Next DEC: **DEC-53**. Next AM: **AM-21**. Find the current maximum with `grep -o 'DEC-[0-9]*' planning/decisions.md`. Never reuse or renumber an id. |
+| Ids | Next DEC: **DEC-53**. Next AM: **AM-22**. Find the current maximum with `grep -o 'DEC-[0-9]*' planning/decisions.md`. Never reuse or renumber an id. |
 | Who writes | `/spec-designer` proposes DECs. Plan fixers and docs fixers add AM rows. The owner accepts. |
 
 ## 1. Decisions
@@ -87,3 +87,4 @@
 | AM-18 | The phase plan template still named the plan `Pn-<slug>.md` with a Markdown skeleton (DEC-42) | The plan is `Pn-<slug>.html`, a readable styled HTML document; the skeleton is now HTML with the same sections and order (§1 to §6). Questionnaire and audit stay Markdown | `planning/plans/_TEMPLATE.md` | DEC-42 |
 | AM-19 | The spec template named the phase plan `planning/plans/Pn-<slug>.md` (DEC-42) | The Plan field names `planning/plans/Pn-<slug>.html`; spec files stay `.md` | `specs/_TEMPLATE.md` | DEC-42 |
 | AM-20 | Process files still named a Markdown phase plan and predated DEC-43..47 | `CLAUDE.md` (plan file, `platform.md`, DEC-40 exemption), `planning/status.md`, and the skills `spec-driven-development`, `functional-design`, `plan-to-tasks` (plan file name), `constraint-driven-development` (C01–C16, parser, command form, ratchets), `security-and-hardening` (retries and pinned client), `test-driven-development` (leak-sweep path). `planning-and-task-breakdown` needed no change | those files | DEC-42..47; task P0a-00.1 |
+| AM-21 | The C01–C16 rows did not say what the guard checks after DEC-43..48 | Every check column names the guard's command form; C05, C06, C09, C10, C11, C12 rewritten; C09 test counts are compared at task end | `CONSTRAINTS.md` | DEC-43, DEC-46, DEC-47, DEC-48; P0a-04 |
