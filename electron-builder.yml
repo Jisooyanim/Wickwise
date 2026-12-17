@@ -1,0 +1,20 @@
+appId: com.wickwise.app
+productName: Wickwise
+directories:
+  output: dist
+files:
+  - out/**
+  - package.json
+asar: true
+# Read back from the built exe by scripts/verify/installer.mjs; pinned by tests/build/fuses.test.ts.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+win:
+  target: nsis
+nsis:
+  oneClick: true
+  perMachine: false
+  deleteAppDataOnUninstall: false

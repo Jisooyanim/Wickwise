@@ -1,0 +1,16 @@
+# The spike harness, packaged with the app's fuses (DEC-49). Build the harness first.
+extends: ./electron-builder.yml
+appId: com.wickwise.spike
+productName: Wickwise Spike
+directories:
+  output: dist/spike
+extraMetadata:
+  name: wickwise-spike
+  productName: Wickwise Spike
+  main: scripts/verify/harness/out/main/index.js
+files:
+  - "!out/**"
+  - scripts/verify/harness/out/**
+  - package.json
+win:
+  target: dir

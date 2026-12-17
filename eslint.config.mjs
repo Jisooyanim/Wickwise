@@ -12,7 +12,7 @@ const untrusted = '^(electron|node:.*)$|(main|preload)[\\u002F]'
 const noScripts = { group: ['**/scripts/**'], message: 'The app never imports scripts/ (DEC-49).' }
 
 export default tseslint.config(
-  { ignores: ['node_modules/', 'out/', 'dist/', 'design/', 'test-results/', 'playwright-report/'] },
+  { ignores: ['node_modules/', '**/out/', 'dist/', 'design/', 'test-results/', 'playwright-report/'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

@@ -1,0 +1,156 @@
+// P0a-05 and 06 spikes inside Electron. Which run is chosen by WICKWISE_SPIKE, results go to
+// WICKWISE_SPIKE_OUT. A check that throws or does not finish is a fail.
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { app, safeStorage } from 'electron'
+import { APP_URL, registerAppScheme, serveAppFiles } from '../../../src/main/appProtocol'
+import { createWindow } from '../../../src/main/window'
+
+declare const LOGO_HASH: string
+
+interface Outcome {
+  pass: boolean
+  details: Record<string, unknown>
+}
+
+// Its own folder, so a spike never touches Wickwise's data.
+app.setPath('userData', join(app.getPath('appData'), 'Wickwise Spike'))
+registerAppScheme()
+
+const warnings: string[] = []
+process.on('warning', (warning) => warnings.push(`${warning.name}: ${warning.message}`))
+
+async function sqlite(): Promise<Outcome> {
+  const dir = join(app.getPath('userData'), 'sqlite-check')
+  rmSync(dir, { recursive: true, force: true })
+  mkdirSync(dir, { recursive: true })
+  const db = new DatabaseSync(join(dir, 'spike.db'))
+  const mode = db.prepare('PRAGMA journal_mode = WAL').get()?.['journal_mode']
+  db.exec('CREATE TABLE t (at INTEGER NOT NULL)')
+  const at = 1_765_929_600_123
+  db.prepare('INSERT INTO t VALUES (?)').run(at)
+  db.exec('BEGIN')
+  db.prepare('INSERT INTO t VALUES (?)').run(1)
+  db.exec('ROLLBACK')
+  const rows = db.prepare('SELECT at, typeof(at) AS kind FROM t').all()
+  const copy = join(dir, 'copy.db')
+  db.exec(`VACUUM INTO '${copy.replaceAll("'", "''")}'`)
+  const version = db.prepare('SELECT sqlite_version() AS v').get()?.['v']
+  db.close()
+  const again = new DatabaseSync(copy)
+  const copied = again.prepare('SELECT at FROM t').all()
+  again.close()
+  const pass =
+    mode === 'wal' &&
+    rows.length === 1 &&
+    rows[0]?.['at'] === at &&
+    rows[0]?.['kind'] === 'integer' &&
+    copied.length === 1 &&
+    copied[0]?.['at'] === at
+  return { pass, details: { sqlite: version, journalMode: mode, rowsAfterRollback: rows.length, rowsInCopy: copied.length } }
+}
+
+async function keystore(): Promise<Outcome> {
+  const available = await safeStorage.isAsyncEncryptionAvailable()
+  // A made-up value. No real key is ever used in a spike.
+  const value = 'wickwise-spike-made-up-value'
+  const sealed = await safeStorage.encryptStringAsync(value)
+  const opened = await safeStorage.decryptStringAsync(sealed)
+  return {
+    pass: available && opened.result === value && !sealed.includes(value),
+    details: { available, sealedBytes: sealed.length, roundTrip: opened.result === value, shouldReEncrypt: opened.shouldReEncrypt }
+  }
+}
+
+async function websocket(): Promise<Outcome> {
+  const url = 'wss://data-stream.binance.vision/ws/btcusdt@kline_1m'
+  const holdMs = 90_000
+  const socket = new WebSocket(url)
+  const started = Date.now()
+  let openedAfterMs: number | null = null
+  let messages = 0
+  let closedCandles = 0
+  let fields: string[] = []
+  const closedEarly = await new Promise<string | null>((done) => {
+    const timer = setTimeout(() => done(null), holdMs)
+    const stop = (why: string) => {
+      clearTimeout(timer)
+      done(why)
+    }
+    socket.addEventListener('open', () => (openedAfterMs = Date.now() - started))
+    socket.addEventListener('message', (event) => {
+      messages += 1
+      const data = JSON.parse(String(event.data)) as { e?: string; k?: Record<string, unknown> }
+      if (data.k && !fields.length) fields = Object.keys(data.k)
+      if (data.k?.['x'] === true) closedCandles += 1
+    })
+    socket.addEventListener('close', (event) => stop(`closed with code ${event.code}`))
+    socket.addEventListener('error', () => stop('error'))
+  })
+  const heldSeconds = Math.round((Date.now() - started) / 1000)
+  socket.close()
+  return {
+    pass: closedEarly === null && openedAfterMs !== null && messages > 0,
+    details: { url, openedAfterMs, heldSeconds, messages, closedCandles, klineFields: fields, closedEarly }
+  }
+}
+
+async function chartPage(page: string): Promise<Record<string, unknown>> {
+  const window = createWindow()
+  const consoleErrors: string[] = []
+  window.webContents.on('console-message', (event) => {
+    if (event.level === 'error') consoleErrors.push(event.message)
+  })
+  await window.loadURL(APP_URL.replace('index.html', page))
+  const report = (await window.webContents.executeJavaScript('window.chartReport')) as Record<string, unknown>
+  window.destroy()
+  return { ...report, consoleErrors }
+}
+
+async function charts(): Promise<Outcome> {
+  serveAppFiles(join(__dirname, '../renderer'))
+  const underAppPolicy = await chartPage('index.html')
+  const withLogoHash = await chartPage('hashed.html')
+  const clean = (report: Record<string, unknown>) =>
+    report['panes'] === 2 &&
+    report['markers'] === 1 &&
+    report['logo'] === true &&
+    report['logoStyled'] === true &&
+    (report['violations'] as string[]).length === 0
+  return {
+    pass: clean(underAppPolicy),
+    details: { underAppPolicy, withLogoHash, withLogoHashPasses: clean(withLogoHash), logoHash: LOGO_HASH }
+  }
+}
+
+const CHECKS: Record<string, () => Promise<Outcome>> = { sqlite, safestorage: keystore, websocket, charts }
+
+void app.whenReady().then(async () => {
+  const wanted = (process.env['WICKWISE_SPIKE'] ?? 'sqlite,safestorage').split(',')
+  const out = process.env['WICKWISE_SPIKE_OUT'] || join(app.getPath('userData'), 'out')
+  mkdirSync(out, { recursive: true })
+  // Closing a spike window must not end the run.
+  app.on('window-all-closed', () => {})
+  const report: Record<string, unknown> = {
+    at: new Date().toISOString(),
+    packaged: app.isPackaged,
+    versions: { electron: process.versions.electron, node: process.versions.node, chrome: process.versions.chrome }
+  }
+  let failed = false
+  for (const name of wanted) {
+    const check = CHECKS[name]
+    let outcome: Outcome
+    try {
+      if (!check) throw new Error('unknown check')
+      outcome = await check()
+    } catch (error) {
+      outcome = { pass: false, details: { error: error instanceof Error ? error.message : String(error) } }
+    }
+    failed ||= !outcome.pass
+    report[name] = outcome
+    report['warnings'] = warnings
+    writeFileSync(join(out, `harness-${app.isPackaged ? 'packaged' : 'unpackaged'}-${wanted.join('-')}.json`), JSON.stringify(report, null, 2) + '\n')
+  }
+  app.exit(failed ? 1 : 0)
+})
