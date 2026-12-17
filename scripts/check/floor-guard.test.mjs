@@ -7,6 +7,9 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { after, describe, it } from 'node:test'
 
+// Inside a git hook these point at the real repository; fixtures must never inherit them.
+for (const name of Object.keys(process.env)) if (name.startsWith('GIT_')) delete process.env[name]
+
 const guard = join(import.meta.dirname, 'floor-guard.mjs')
 const made = []
 after(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true })))

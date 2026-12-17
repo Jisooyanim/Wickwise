@@ -1,0 +1,3 @@
+#!/bin/sh
+# The two checks that need the commit message: C03 (thresholds) and C09 (lowered ratchets).
+exec node scripts/check/floor-guard.mjs --message "$1" pre-commit C03 C09

@@ -1,0 +1,10 @@
+{
+  "tests": 50,
+  "e2eTests": 10,
+  "boundaryCases": 0,
+  "channels": 1,
+  "contextBuilders": 0,
+  "windows": 1,
+  "cspSites": 1,
+  "lessons": 0
+}

@@ -1,0 +1,10 @@
+#!/bin/sh
+# The quality floor (CONSTRAINTS.md). Exit 1 (violation) and 2 (could not run) both block.
+# Never use --no-verify (DEC-46); repair steps are in CLAUDE.md.
+unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN
+node scripts/check/floor-guard.mjs pre-commit || exit $?
+
+# Git exports GIT_DIR and GIT_INDEX_FILE to hooks; tests that create repositories must not see them.
+unset $(git rev-parse --local-env-vars)
+npm run -s lint || exit 1
+npm test || exit 1
