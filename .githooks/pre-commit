@@ -2,9 +2,14 @@
 # The quality floor (CONSTRAINTS.md). Exit 1 (violation) and 2 (could not run) both block.
 # Never use --no-verify (DEC-46); repair steps are in CLAUDE.md.
 unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN
+
+# The hook runs the guard from the working tree, so guard changes are staged or nothing is committed.
+if git status --porcelain -- scripts/check .githooks | grep -qv '^[MADR] '; then
+  echo "pre-commit: stage or set aside every change under scripts/check and .githooks first" >&2
+  exit 1
+fi
+
 node scripts/check/floor-guard.mjs pre-commit || exit $?
 
-# Git exports GIT_DIR and GIT_INDEX_FILE to hooks; tests that create repositories must not see them.
-unset $(git rev-parse --local-env-vars)
-npm run -s lint || exit 1
-npm test || exit 1
+# Lint and tests run on a copy of what is staged, without git's hook variables.
+node scripts/check/staged.mjs "npm run -s lint && npm test" || exit 1

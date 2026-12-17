@@ -6,6 +6,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, posix, resolve } from 'node:path'
 import ts from 'typescript'
+import { withStagedCopy } from './staged.mjs'
 
 const here = createRequire(import.meta.url)
 
@@ -21,6 +22,10 @@ function git(root, args, optional = false) {
 }
 
 const names = (text) => text.split('\n').filter(Boolean)
+
+function cleanMessage(raw) {
+  return raw.split(/^# -+ >8 -+$/m)[0].split('\n').filter((line) => !line.startsWith('#')).join('\n')
+}
 
 /** A view of the tree for one scope: `files` is the whole tree, `changed` what a commit touches. */
 function snapshot(root, scope, { sha, messageFile } = {}) {
@@ -38,14 +43,15 @@ function snapshot(root, scope, { sha, messageFile } = {}) {
   const cached = scope === 'pre-commit'
   const spec = cached ? '' : sha
   const files = names(git(root, cached ? ['ls-files'] : ['ls-tree', '-r', '--name-only', sha]))
+  const hasParent = !cached && git(root, ['rev-parse', '--verify', '-q', `${sha}^`], true) !== null
   const changed = names(git(root, cached
     ? ['diff', '--cached', '--name-only', '--no-renames']
-    : ['diff-tree', '--no-commit-id', '--name-only', '--no-renames', '-r', '--root', sha]))
+    : hasParent ? ['diff', '--name-only', '--no-renames', `${sha}^`, sha] : ['ls-tree', '-r', '--name-only', sha]))
   const known = new Set(files)
   const cache = new Map()
   return {
     root, scope, files, changed, sha,
-    message: cached ? (messageFile ? readFileSync(messageFile, 'utf8') : null) : git(root, ['log', '-1', '--format=%B', sha]),
+    message: cached ? (messageFile ? cleanMessage(readFileSync(messageFile, 'utf8')) : null) : git(root, ['log', '-1', '--format=%B', sha]),
     read(f) {
       if (!known.has(f)) return null
       if (!cache.has(f)) cache.set(f, git(root, ['show', `${spec}:${f}`]))
@@ -120,6 +126,7 @@ function contextBuilders(view) {
   if (body === null) return []
   const found = []
   for (const node of parse(path, body).statements) {
+    if (ts.isExportDeclaration(node) && !node.exportClause) found.push('a star export, which hides builders')
     if (ts.isExportDeclaration(node) && node.exportClause && ts.isNamedExports(node.exportClause)) {
       found.push(...node.exportClause.elements.map((e) => e.name.text))
     }
@@ -149,21 +156,34 @@ function tool(root, args, what) {
 }
 
 /** Test counts come from the runners' own reporters where the runners are installed. */
-function testCount(view) {
+const listed = new Map()
+function vitestList(view) {
   const vitest = join(view.root, 'node_modules/vitest/vitest.mjs')
-  if (view.scope !== 'all' || !existsSync(vitest)) return testCalls(view, 'tests/') - testCalls(view, 'tests/e2e/') + testCalls(view, 'scripts/check/')
-  let count = JSON.parse(tool(view.root, [vitest, 'list', '--json'], 'vitest list')).length
+  if (!existsSync(vitest)) return null
+  if (!listed.has(view.root)) listed.set(view.root, JSON.parse(tool(view.root, [vitest, 'list', '--json'], 'vitest list')))
+  return listed.get(view.root)
+}
+
+function testCount(view) {
+  const list = vitestList(view)
+  if (list === null) return testCalls(view, 'tests/') - testCalls(view, 'tests/e2e/') + testCalls(view, 'scripts/check/')
   const own = 'scripts/check/floor-guard.test.mjs'
-  if (view.files.includes(own)) {
-    const report = tool(view.root, ['--test', '--test-reporter=tap', own], 'guard tests')
-    count += Number(/^# tests (\d+)/m.exec(report)?.[1] ?? NaN)
-  }
-  return count
+  if (!view.files.includes(own)) return list.length
+  const report = tool(view.root, ['--test', '--test-reporter=tap', own], 'guard tests')
+  const guardTests = /^# tests (\d+)/m.exec(report)?.[1]
+  if (guardTests === undefined) throw new CannotRun('could not read the guard test count')
+  return list.length + Number(guardTests)
+}
+
+function boundaryCount(view) {
+  const list = vitestList(view)
+  if (list !== null) return list.filter((t) => /[\\/]teacher[\\/]/.test(t.file) && /boundar/i.test(t.name)).length
+  return testCalls(view, 'tests/', (f, node) => f.includes('/teacher/') && /boundar/i.test(node.arguments[0]?.getText() ?? ''))
 }
 
 function e2eCount(view) {
   const cli = join(view.root, 'node_modules/@playwright/test/cli.js')
-  if (view.scope !== 'all' || !existsSync(cli)) return testCalls(view, 'tests/e2e/')
+  if (!existsSync(cli)) return testCalls(view, 'tests/e2e/')
   const report = JSON.parse(tool(view.root, [cli, 'test', '--list', '--reporter=json'], 'playwright list'))
   const specs = (suite) => (suite.specs?.length ?? 0) + (suite.suites ?? []).reduce((n, s) => n + specs(s), 0)
   return report.suites.reduce((n, s) => n + specs(s), 0)
@@ -175,7 +195,7 @@ const lessonFiles = (view) => view.files.filter((f) => f.startsWith('resources/l
 const SUBJECTS = {
   tests: testCount,
   e2eTests: e2eCount,
-  boundaryCases: (view) => testCalls(view, 'tests/', (f, node) => f.includes('/teacher/') && /boundar/i.test(node.arguments[0]?.getText() ?? '')),
+  boundaryCases: boundaryCount,
   channels: (view) => channels(view).length,
   contextBuilders: (view) => contextBuilders(view).length,
   windows: (view) => codeUnder(view, 'src/').reduce((n, f) => n + windowsIn(f, parse(f, view.read(f))).length, 0),
@@ -226,7 +246,7 @@ function checkPreferences(node, report) {
     if (name === 'preload' && !joined) report(property, 'preload must be join(__dirname, <literal>)')
     if (['nodeIntegrationInWorker', 'nodeIntegrationInSubFrames', 'allowRunningInsecureContent', 'webviewTag', 'experimentalFeatures'].includes(name) && given.getText() !== 'false') report(property, `${name} must stay off`)
   }
-  for (const name of Object.keys(LITERALS)) if (!seen.has(name)) report(value, `${name} is missing`)
+  for (const name of [...Object.keys(LITERALS), 'preload', 'devTools']) if (!seen.has(name)) report(value, `${name} is missing`)
 }
 
 // ---------- rules ----------
@@ -247,7 +267,8 @@ const RULES = {
     const files = present(view).filter((f) => isCode(f) && (f.startsWith('tests/') || /\.test\./.test(f)))
     for (const f of files) {
       walk(parse(f, view.read(f)), (node) => {
-        if (ts.isPropertyAccessExpression(node) && /^(skip|todo|only|fixme)$/.test(node.name.text) && /^(it|test|describe)\b/.test(node.expression.getText())) report(f, lineOf(node), `test ${node.name.text}`)
+        if (ts.isPropertyAccessExpression(node) && /^(skip|skipIf|runIf|todo|only|fixme)$/.test(node.name.text) && /^(it|test|describe)\b/.test(node.expression.getText())) report(f, lineOf(node), `test ${node.name.text}`)
+        else if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'skip' && !/^(it|test|describe)\b/.test(node.expression.expression.getText())) report(f, lineOf(node), 'test skipped from inside')
         if (ts.isCallExpression(node) && /^(x(it|describe|test)|f(it|describe))$/.test(node.expression.getText())) report(f, lineOf(node), 'disabled or focused test')
         if (ts.isCallExpression(node) && /^(it|test|describe)$/.test(node.expression.getText())) {
           for (const arg of node.arguments) {
@@ -262,10 +283,16 @@ const RULES = {
   C02: { name: 'typecheck', run(view, report) {
     if (view.scope === 'range') return 0
     const configs = view.files.filter((f) => /^tsconfig\.(main|preload|renderer|shared|test)\.json$/.test(f))
-    for (const config of configs) {
-      const result = spawnSync(process.execPath, [here.resolve('typescript/bin/tsc'), '-p', config, '--noEmit'], { cwd: view.root, encoding: 'utf8' })
-      if (result.status === null) throw new CannotRun('tsc did not run')
-      if (result.status !== 0) report(config, 1, `type errors: ${result.stdout.split('\n')[0]}`)
+    const check = (dir) => {
+      for (const config of configs) {
+        const result = spawnSync(process.execPath, [here.resolve('typescript/bin/tsc'), '-p', config, '--noEmit'], { cwd: dir, encoding: 'utf8' })
+        if (result.status === null) throw new CannotRun('tsc did not run')
+        if (result.status !== 0) report(config, 1, `type errors: ${result.stdout.split('\n')[0]}`)
+      }
+    }
+    if (configs.length) {
+      if (view.scope === 'pre-commit') withStagedCopy(view.root, check)
+      else check(view.root)
     }
     return configs.length
   } },
@@ -289,8 +316,8 @@ const RULES = {
     const files = present(view)
     const key = /sk-ant-[A-Za-z0-9_-]{20,}|ANTHROPIC_API_KEY=[A-Za-z0-9_-]/
     for (const f of files) {
-      const body = view.read(f)
-      if (body.includes('\0')) continue
+      // UTF-16 (the PowerShell default) reads as ASCII once the NUL bytes are dropped.
+      const body = view.read(f).replaceAll('\0', '')
       lines(body, (line) => key.test(line), report, f, 'secret-shaped string')
       const scoped = /^(src|tests|scripts|resources)\//.test(f) || (ROOT_CONFIG.test(f) && f !== 'package-lock.json')
       if (!scoped) continue
@@ -323,7 +350,7 @@ const RULES = {
     for (const f of files) {
       walk(parse(f, view.read(f)), (node) => {
         const part = ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node) ? node.text : null
-        if (part && /\b(from|join|into|update|table)\s+["'`[]?candles\b/i.test(part)) report(f, lineOf(node), 'reads the candles table')
+        if (part && /\b(from|join|into|update)\s+["'`[]?candles\b/i.test(part)) report(f, lineOf(node), 'reads the candles table')
       })
     }
     return files.length
@@ -365,6 +392,8 @@ const RULES = {
     if (view.scope !== 'range') {
       for (const [name, floor] of Object.entries(now)) {
         if (!(name in SUBJECTS)) throw new CannotRun(`unknown ratchet ${name}`)
+        // Test counts need the runners, so they are compared over the whole tree at task end.
+        if (view.scope === 'pre-commit' && ['tests', 'e2eTests', 'boundaryCases'].includes(name)) continue
         const count = SUBJECTS[name](view)
         if (count < floor) report(path, 1, `${name}: ${count} is below the ratchet ${floor}`)
       }
@@ -384,21 +413,35 @@ const RULES = {
     let windows = 0
     let navigation = false
     let openDenied = false
+    const inWindowFile = { built: [], preferences: 0, keys: new Set() }
     for (const f of codeUnder(view, 'src/')) {
       const source = parse(f, view.read(f))
       const here_ = (node, message) => report(f, lineOf(node), message)
       for (const node of windowsIn(f, source)) {
         windows += 1
         if (f !== 'src/main/window.ts') here_(node, 'BrowserWindow constructed outside src/main/window.ts')
+        else inWindowFile.built.push(node)
       }
       walk(source, (node) => {
         if ((ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) && node.name.getText() === 'webPreferences') {
           if (f !== 'src/main/window.ts') here_(node, 'webPreferences outside src/main/window.ts')
-          else checkPreferences(node, here_)
+          else {
+            checkPreferences(node, here_)
+            inWindowFile.preferences += 1
+          }
         }
-        if (text(node) === 'will-navigate') navigation = true
-        if (ts.isCallExpression(node) && node.expression.getText().endsWith('.setWindowOpenHandler')) openDenied = true
+        if (text(node) === 'will-navigate' && source.text.includes('.preventDefault()')) navigation = true
+        if (ts.isCallExpression(node) && node.expression.getText().endsWith('.setWindowOpenHandler')) {
+          const denies = /^\(\)\s*=>\s*\(\s*\{\s*action:\s*['"]deny['"]\s*\}\s*\)$/.test(node.arguments[0]?.getText() ?? '')
+          if (denies) openDenied = true
+          else here_(node, "the window-open handler must be () => ({ action: 'deny' })")
+        }
       })
+    }
+    // Each window takes its settings from the one checked object.
+    for (const node of inWindowFile.built) {
+      const given = node.arguments?.[0]?.getText() ?? ''
+      if (!/^windowOptions\(\)$/.test(given) && !given.includes('webPreferences')) report('src/main/window.ts', lineOf(node), 'a window without the checked settings')
     }
     const page = 'src/renderer/index.html'
     for (const f of view.files.filter((f) => (f.startsWith('src/') || ROOT_CONFIG.test(f)) && f !== page && f !== 'electron.vite.config.ts' && f !== 'package-lock.json')) {
@@ -408,7 +451,15 @@ const RULES = {
     if (html !== null) {
       const policies = [...html.matchAll(new RegExp(`http-equiv="${POLICY}"\\s+content="([^"]*)"`, 'gi'))]
       if (policies.length !== 1) report(page, 1, 'exactly one security policy is required')
-      for (const [, value] of policies) if (/https?:|wss?:|\*|'unsafe-(inline|eval)'/i.test(value)) report(page, 1, 'remote or unsafe source in the policy')
+      for (const [, value] of policies) {
+        const directives = value.split(';').map((d) => d.trim().split(/\s+/)).filter((d) => d[0])
+        if (!directives.some((d) => d[0] === 'default-src')) report(page, 1, 'the policy has no default-src')
+        // Only these sources are local; anything else, with or without a scheme, is refused.
+        const local = /^('none'|'self'|data:|'(sha256|sha384|sha512|nonce)-[^']+')$/
+        for (const [name, ...sources] of directives) {
+          if (sources.some((source) => !local.test(source))) report(page, 1, `remote or unsafe source in ${name}`)
+        }
+      }
     }
     const config = view.read('electron.vite.config.ts')
     if (config !== null) {
@@ -462,11 +513,22 @@ const RULES = {
     }
     const body = view.read(CONTRACT)
     if (body !== null) {
-      walk(parse(CONTRACT, body), (node) => {
-        if (!ts.isPropertyAssignment(node) || node.name.getText() !== 'response') return
-        walk(node.initializer, (inner) => {
-          if (ts.isPropertyAssignment(inner) && /key|secret|credential/i.test(inner.name.getText())) report(CONTRACT, lineOf(inner), 'a response schema carries a key field')
-        })
+      const source = parse(CONTRACT, body)
+      const declared = new Map()
+      walk(source, (node) => {
+        if (ts.isVariableDeclaration(node) && node.initializer) declared.set(node.name.getText(), node.initializer)
+      })
+      const visited = new Set()
+      const scan = (schema) => walk(schema, (inner) => {
+        if (ts.isPropertyAssignment(inner) && /key|secret|credential/i.test(inner.name.getText()) && !/^z\.boolean\(\)/.test(inner.initializer.getText())) report(CONTRACT, lineOf(inner), 'a response schema carries a key field')
+        if (ts.isShorthandPropertyAssignment(inner) && /key|secret|credential/i.test(inner.name.getText())) report(CONTRACT, lineOf(inner), 'a response schema carries a key field')
+        if (ts.isIdentifier(inner) && declared.has(inner.text) && !visited.has(inner.text)) {
+          visited.add(inner.text)
+          scan(declared.get(inner.text))
+        }
+      })
+      walk(source, (node) => {
+        if (ts.isPropertyAssignment(node) && node.name.getText() === 'response') scan(node.initializer)
       })
     }
     return files.length
@@ -496,8 +558,18 @@ const RULES = {
       })
     }
     for (const f of codeUnder(view, 'src/main/')) {
-      walk(parse(f, view.read(f)), (node) => {
-        if (!ts.isCallExpression(node) || !/^ipcMain\./.test(node.expression.getText())) return
+      const source = parse(f, view.read(f))
+      const aliases = new Set(['ipcMain'])
+      walk(source, (node) => {
+        if (ts.isImportSpecifier(node) && (node.propertyName ?? node.name).text === 'ipcMain') aliases.add(node.name.text)
+      })
+      const isBus = (expression) => aliases.has(expression.getText()) || /\.(ipc|ipcMain)$/.test(expression.getText())
+      walk(source, (node) => {
+        if (ts.isIdentifier(node) && aliases.has(node.text) && !ts.isImportSpecifier(node.parent) &&
+          !(ts.isPropertyAccessExpression(node.parent) && node.parent.expression === node) &&
+          !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node)) report(f, lineOf(node), 'ipcMain passed around as a value')
+        if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression) || !isBus(node.expression.expression)) return
+        if (!/^(handle|handleOnce|on|once|addListener)$/.test(node.expression.name.text)) return
         used += 1
         const [channel, handler] = node.arguments
         const name = text(channel)
@@ -524,20 +596,31 @@ function main(argv) {
   if (!['pre-commit', 'all', 'range'].includes(scope)) throw new CannotRun('scope must be pre-commit, all or range')
   const range = scope === 'range' ? rest.shift() : null
   if (scope === 'range' && !/^[^.]+.*\.\..+$/.test(range ?? '')) throw new CannotRun('range needs <base>..HEAD')
+  // Rules that need something a scope does not have are never reported as clean there.
+  const unable = { all: ['C03', 'C10'], range: ['C02'], 'pre-commit': [] }[scope]
   const ids = rest.length
     ? rest.map((wanted) => {
         const id = Object.keys(RULES).find((k) => k === wanted || RULES[k].name === wanted)
         if (!id) throw new CannotRun(`unknown rule ${wanted}`)
+        if (unable.includes(id)) throw new CannotRun(`${id} cannot run in ${scope}`)
         return id
       })
-    : Object.keys(RULES).filter((id) => scope !== 'range' || RULES[id].diff)
+    : Object.keys(RULES).filter((id) => !unable.includes(id) && (scope !== 'range' || RULES[id].diff))
   if (!existsSync(root)) throw new CannotRun(`no folder ${root}`)
 
   const views = scope === 'range'
     ? names(git(root, ['rev-list', '--reverse', range])).map((sha) => snapshot(root, scope, { sha }))
     : [snapshot(root, scope, { messageFile })]
 
+  if (!views.length) throw new CannotRun('no commits in range')
+
   const violations = []
+  const newest = views.at(-1)
+  const table = (newest.read('CONSTRAINTS.md') ?? '').split(/^## Exceptions/m)[1] ?? ''
+  for (const row of table.split('\n').filter((line) => line.startsWith('|'))) {
+    const expires = /(\d{4}-\d{2}-\d{2})\s*\|\s*$/.exec(row)?.[1]
+    if (expires && expires < new Date().toISOString().slice(0, 10)) violations.push(`exception CONSTRAINTS.md expired on ${expires}`)
+  }
   const counts = Object.fromEntries(ids.map((id) => [id, 0]))
   for (const view of views) {
     for (const id of ids) {

@@ -1,6 +1,7 @@
 // Every rule has a fixture that must fire and one that must pass. Fixtures are written into a
 // temporary repository from joined strings, so the guard never trips on its own tests.
 import assert from 'node:assert/strict'
+import { Buffer } from 'node:buffer'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -199,6 +200,113 @@ describe('floor-guard', () => {
     ]) {
       pair('C16', bad)
     }
+  })
+
+  it('C05 reads UTF-16 files, which PowerShell writes by default', () => {
+    const wide = (be) => {
+      const bytes = Buffer.from(`\uFEFF$k = '${KEY}'\r\n`, 'utf16le')
+      return be ? bytes.swap16() : bytes
+    }
+    for (const be of [false, true]) pair('C05', { 'scripts/setkey.ps1': wide(be) })
+  })
+
+  it('C07 allows the schema that creates the table', () => {
+    const dir = repo({ 'src/main/db/migrations.ts': "export const m = 'CREATE TABLE candles (a)'\n" })
+    assert.equal(run(dir, 'all', 'C07').code, 0)
+  })
+
+  it('ignores comment lines and the diff that git leaves in the message file', () => {
+    const dir = repo()
+    commit(dir, {}, 'start')
+    put(dir, { 'src/main/config/rules.ts': 'export const a = 1\n' })
+    git(dir, 'add', '-A')
+    const message = join(dir, '.git', 'MSG')
+    writeFileSync(message, 'tune\n# DEC-26\n# ------------------------ >8 ------------------------\n+// DEC-26\n')
+    assert.equal(run(dir, '--message', message, 'pre-commit', 'C03').code, 1)
+    writeFileSync(message, 'tune (DEC-26)\n')
+    assert.equal(run(dir, '--message', message, 'pre-commit', 'C03').code, 0)
+  })
+
+  it('checks merge commits in a range', () => {
+    const dir = repo()
+    commit(dir, {}, 'start')
+    git(dir, 'checkout', '-q', '-b', 'side')
+    commit(dir, { 'CONSTRAINTS.md': 'x', 'settings.local.json': '{}' }, 'side')
+    git(dir, 'checkout', '-q', '-')
+    commit(dir, { 'src/z.ts': 'export {}\n' }, 'main')
+    git(dir, 'merge', '-q', '--no-ff', 'side', '-m', 'merge')
+    assert.equal(run(dir, 'range', 'HEAD~1..HEAD', 'C04').code, 1)
+  })
+
+  it('C11 needs every window locked, every key present and every handler denying', () => {
+    const second = window() + 'export const other = () => new BrowserWindow({ width: 300 })\n'
+    for (const bad of [
+      { 'src/main/window.ts': second },
+      { 'src/main/window.ts': window().replace(', devTools: !app.isPackaged', '') },
+      { 'src/main/window.ts': window().replace(", preload: join(__dirname, 'p.js')", '') },
+      { 'src/main/security.ts': lock.replace("action: 'deny'", "action: 'allow'") },
+      { 'src/main/security.ts': lock.replace('e.preventDefault()', 'e') },
+      { 'src/renderer/index.html': html("default-src 'none'; connect-src api.anthropic.com") },
+      { 'src/renderer/index.html': html("script-src 'self'") }
+    ]) {
+      pair('C11', bad)
+    }
+  })
+
+  it('C16 sees an aliased ipcMain, a window-level handler and ipcMain passed around', () => {
+    for (const body of [
+      "import { ipcMain as bus } from 'electron'\nbus.handle('x', raw)\n",
+      "w.webContents.ipc.handle('x', raw)\n",
+      "import * as e from 'electron'\ne.ipcMain.on('x', raw)\n",
+      "import { ipcMain } from 'electron'\nconst bus = ipcMain\nbus.handle('x', raw)\n",
+      "ipcMain.handleOnce('app:getVersion', raw)\n"
+    ]) {
+      pair('C16', { 'src/main/extra.ts': body })
+    }
+  })
+
+  it('C14 follows a named response schema and allows a yes/no flag', () => {
+    const named = "const r = z.strictObject({ apiKey: z.string() })\n" + contract.replace('z.strictObject({ version: z.string() })', 'r')
+    pair('C14', { 'src/shared/ipc/contract.ts': named }, { 'src/shared/ipc/contract.ts': contract.replace('version: z.string()', 'keySaved: z.boolean()') })
+  })
+
+  it('C01 catches conditional and context skips', () => {
+    for (const bad of [`it${SKIP}If(true)('x', () => {})\n`, `it('x', (ctx) => { ctx${SKIP}() })\n`]) pair('C01', { 'tests/a.test.ts': bad })
+  })
+
+  it('C06 refuses a star export in the coach context', () => {
+    pair('C06', { 'src/main/coach/context.ts': "export * from './builders'\n" })
+  })
+
+  it('fails an expired exception', () => {
+    const table = (date) => `## Exceptions\n\n| Rule | Why | DEC | Expires |\n|---|---|---|---|\n| C07 | x | DEC-1 | ${date} |\n`
+    assert.equal(run(repo({ 'CONSTRAINTS.md': table('2000-01-01') }), 'all', 'C07').code, 1)
+    assert.equal(run(repo({ 'CONSTRAINTS.md': table('2999-01-01') }), 'all', 'C07').code, 0)
+  })
+
+  it('C02 judges what is staged, not the working tree', () => {
+    const config = JSON.stringify({ compilerOptions: { noEmit: true, strict: true, types: [], module: 'esnext', moduleResolution: 'bundler' }, include: ['a.ts'] })
+    const dir = repo({ 'tsconfig.main.json': config })
+    commit(dir, {}, 'start')
+    put(dir, { 'a.ts': "import { b } from './b'\nexport const a: number = b\n" })
+    git(dir, 'add', 'a.ts')
+    put(dir, { 'b.ts': 'export const b = 1\n' })
+    assert.equal(run(dir, 'pre-commit', 'C02').code, 1)
+    git(dir, 'add', 'b.ts')
+    assert.equal(run(dir, 'pre-commit', 'C02').code, 0)
+  })
+
+  it('refuses a rule that cannot run in the scope asked, and an empty range', () => {
+    const dir = repo()
+    commit(dir, {}, 'start')
+    assert.equal(run(dir, 'all', 'C03').code, 2)
+    assert.equal(run(dir, 'range', 'HEAD..HEAD').code, 2)
+  })
+
+  it('counts expanded tests only from the runner, so it.each never blocks a commit', () => {
+    const dir = repo({ 'tests/a.test.ts': "it.each([1, 2, 3])('boundary %s', () => {})\n", 'scripts/check/ratchets.json': '{"tests": 3}\n' })
+    git(dir, 'add', '-A')
+    assert.equal(run(dir, 'pre-commit', 'C09').code, 0)
   })
 
   it('reads the staged files in pre-commit scope, not the working tree', () => {

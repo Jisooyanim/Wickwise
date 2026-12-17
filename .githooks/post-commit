@@ -1,0 +1,6 @@
+#!/bin/sh
+# Checks the commit as recorded: an amend, a merge or a message git edited can differ from
+# what the earlier hooks saw. It cannot block, so it says so loudly.
+git rev-parse -q --verify HEAD~1 >/dev/null || exit 0
+node scripts/check/floor-guard.mjs range HEAD~1..HEAD >/dev/null || \
+  echo "post-commit: THIS COMMIT BREAKS THE FLOOR. Fix it before anything else." >&2
