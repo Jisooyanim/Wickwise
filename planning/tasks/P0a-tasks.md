@@ -68,13 +68,13 @@ P0a-10.1 depends only on the toolchain, so it may run alongside S2 to S4.
 - [x] `git cat-file blob HEAD:planning/plan.html | sha256sum` equals the sign-off row
 - [x] Fail closed: a different hash stops the phase
 
-Review pending (with the S1 diff).
+Reviewed with the S1 diff.
 
 **Verification:** the two commands
 **Dependencies:** P0a-00.1
 **Files likely touched:** `.gitignore`, `.gitattributes`
 **Size:** XS · **Session:** S1
-**Status:** in progress (step 1 of 2) · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** —
 
 #### Checkpoint P0a-A (after 00.1, 01.1)
 - [ ] Tests and typecheck that exist are green; checked by hand (guard not yet on)
@@ -89,13 +89,13 @@ Review pending (with the S1 diff).
 - [x] Versions exact; typecheck green
 - [x] Contract unit test rejects a wrong shape
 
-Install-script review (2026-12-18): no installed package declares a preinstall, install or postinstall script. Electron 45.8.1 downloads its program through `node node_modules/electron/install.js`, run by hand. Pinned TypeScript 6.0.3 (typescript-eslint does not accept 7). Review pending.
+Install-script review (2026-12-18): no installed package declares a preinstall, install or postinstall script. Electron 45.8.1 downloads its program through `node node_modules/electron/install.js`, run by hand. Pinned TypeScript 6.0.3 (typescript-eslint does not accept 7). Reviewed 2026-12-18.
 
 **Verification:** `npm run typecheck`; `npm test`
 **Dependencies:** P0a-01.1
 **Files likely touched:** package.json, tsconfig*, electron.vite.config.ts, contract.ts
 **Size:** M · **Session:** S1
-**Status:** in progress (step 1 of 2) · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** —
 
 ### P0a-02.2: Lock down the window and data folder
 
@@ -106,13 +106,13 @@ Install-script review (2026-12-18): no installed package declares a preinstall, 
 - [x] Unit tests: DevTools off when packaged, second instance focuses, data folder per DEC-50
 - [x] Fail closed: a permission request returns false
 
-Unit tests green. The fuse-list test moves to P0a-07.1. Review pending.
+Unit tests green. The fuse-list test moves to P0a-07.1. Reviewed 2026-12-18.
 
 **Verification:** `npm test`
 **Dependencies:** P0a-02.1
 **Files likely touched:** src/main/index.ts, window.ts, index.html, tests
 **Size:** M · **Session:** S1
-**Status:** in progress (step 1 of 2) · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** —
 
 ### P0a-02.3: Wire the one channel and page
 
@@ -123,13 +123,13 @@ Unit tests green. The fuse-list test moves to P0a-07.1. Review pending.
 - [x] The page shows name, version and disclaimer
 - [x] Fail closed: bad payload, bad response and foreign frame rejected
 
-Unit tests green. Review pending.
+Unit tests green. Reviewed 2026-12-18.
 
 **Verification:** `npm test`; `npm run dev`
 **Dependencies:** P0a-02.2
 **Files likely touched:** ipc/register.ts, preload/index.ts, renderer, tests
 **Size:** M · **Session:** S1
-**Status:** in progress (step 1 of 2) · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** —
 
 #### Checkpoint P0a-B (after 02.1–02.3)
 - [ ] Tests and typecheck that exist are green; checked by hand (guard not yet on)
@@ -140,16 +140,16 @@ Unit tests green. Review pending.
 **Description:** Playwright cases against a fresh unpackaged build.
 
 **Acceptance criteria:**
-- [ ] Every P0a-02 end-to-end case passes
-- [ ] Fail closed: if a local file can be read, stop for a DEC
+- [x] Every P0a-02 end-to-end case passes
+- [x] Fail closed: if a local file can be read, stop for a DEC
 
-8 of 9 cases pass. A script from outside the app loads and runs under `file://`; XHR, image and frame are blocked. Waiting for the owner on DEC-52.
+Under `file://` a script from outside the app loaded and ran; DEC-52 (accepted) serves the page from `app://wickwise`. `npm run test:e2e`: 10 passed.
 
 **Verification:** `npm run test:e2e`
 **Dependencies:** P0a-02.3
 **Files likely touched:** tests/e2e/security.spec.ts, playwright.config.ts
 **Size:** S · **Session:** S1
-**Status:** in progress (step 1 of 2) · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** —
 
 ### P0a-03.1: Add the npm scripts and check tools
 
@@ -157,20 +157,29 @@ Unit tests green. Review pending.
 **Description:** All ten commands, the lesson schema and the lint boundaries.
 
 **Acceptance criteria:**
-- [ ] Exit codes as in P0a-03
-- [ ] Commands listed in CLAUDE.md
-- [ ] Fail closed: `deps:check` exits 2
+- [x] Exit codes as in P0a-03
+- [x] Commands listed in CLAUDE.md
+- [x] Fail closed: `deps:check` exits 2
 
-All commands behave except `test:e2e`, which fails on the P0a-02.4 case. Review pending.
+`typecheck`, `lint`, `test` (30 passed), `test:e2e` (10 passed), `build`, `lessons:check` exit 0; `deps:check` exits 2. Reviewed 2026-12-18.
 
 **Verification:** each command
 **Dependencies:** P0a-02.4
 **Files likely touched:** package.json, scripts/tools/, src/shared/lessons/schema.ts, eslint.config.mjs, vitest.config.ts
 **Size:** M · **Session:** S1
-**Status:** in progress (step 1 of 2) · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** —
 
 #### Checkpoint P0a-C (after 02.4, 03.1)
-- [ ] Tests and typecheck that exist are green; checked by hand (guard not yet on)
+- [x] Tests and typecheck that exist are green; checked by hand (guard not yet on)
+
+#### S1 review (2026-12-18): two context-blind reviewers
+
+Standards axis: 1 Critical, 4 Minor, 2 Nit. Spec axis: 1 Major, 5 Minor, 3 Nit.
+
+- Fixed, each with a test: the packaged-build dev-address guard (mutation check now turns red); data-folder spellings (links, `\\?\`, network, trailing dot or space, relative); Windows device names in `app://`; the local-file case no longer passes on a timeout; credentials removed from the test app's environment; a quoted blank lesson source; `import()` and `require` in lint; `engines` >= 22.18; Vitest excludes `tests/e2e/`; disclaimer wording.
+- Major (evidence not recorded): recorded above.
+- Kept as is: `restore()` runs only for a minimised window (on a maximised one it would shrink it); no CSP response header (DEC-47 allows one policy site); the handler wrapper stays synchronous until the first async channel needs more.
+- The fixes were not re-reviewed.
 
 ### P0a-04.1: Update the constraint rows
 

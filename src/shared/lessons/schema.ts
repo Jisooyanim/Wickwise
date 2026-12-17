@@ -10,7 +10,7 @@ export function checkLesson(text: string): string | null {
   const fields: Record<string, string> = {}
   for (const line of block.split(/\r?\n/)) {
     const match = /^(\w+):\s*(.*)$/.exec(line)
-    if (match?.[1]) fields[match[1]] = (match[2] ?? '').trim().replace(/^(["'])(.*)\1$/, '$2')
+    if (match?.[1]) fields[match[1]] = (match[2] ?? '').trim().replace(/^(["'])(.*)\1$/, '$2').trim()
   }
   const result = lessonFrontmatter.safeParse(fields)
   return result.success ? null : 'source is missing or empty'

@@ -6,7 +6,8 @@ const eslint = new ESLint({ cwd: resolve(__dirname, '../..') })
 
 async function restricted(code: string, filePath: string): Promise<boolean> {
   const [result] = await eslint.lintText(code, { filePath })
-  return result?.messages.some((m) => m.ruleId === 'no-restricted-imports') ?? false
+  const rules = ['no-restricted-imports', 'no-restricted-syntax']
+  return result?.messages.some((m) => rules.includes(m.ruleId ?? '')) ?? false
 }
 
 describe('import boundaries (K5)', () => {
@@ -20,6 +21,16 @@ describe('import boundaries (K5)', () => {
     for (const source of ['../../main/window', 'electron', 'node:fs', '../../preload/index']) {
       expect(await restricted(`import '${source}'\n`, file), source).toBe(true)
     }
+  })
+
+  it('catches import() and require as well', async () => {
+    const main = 'src/main/index.ts'
+    const page = 'src/renderer/src/App.tsx'
+    expect(await restricted("void import('../../scripts/verify/x')\n", main)).toBe(true)
+    expect(await restricted("require('../../scripts/verify/x')\n", main)).toBe(true)
+    expect(await restricted("void import('../../main/window')\n", page)).toBe(true)
+    expect(await restricted("require('node:fs')\n", page)).toBe(true)
+    expect(await restricted("void import('../../shared/ipc/contract')\n", page)).toBe(false)
   })
 
   it('allows the shared contract', async () => {

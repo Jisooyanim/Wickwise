@@ -10,7 +10,7 @@ describe('lesson frontmatter (C12)', () => {
   })
 
   it('refuses a missing or empty source, or no frontmatter', () => {
-    for (const bad of [lesson('id: a'), lesson('source:'), lesson('source: ""'), 'source: x\n', '---\nsource: x\n']) {
+    for (const bad of [lesson('id: a'), lesson('source:'), lesson('source: ""'), lesson('source: "   "'), 'source: x\n', '---\nsource: x\n']) {
       expect(checkLesson(bad), JSON.stringify(bad)).not.toBeNull()
     }
   })

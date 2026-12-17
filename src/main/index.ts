@@ -1,6 +1,6 @@
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { app, BrowserWindow, ipcMain, session } from 'electron'
+import { APP_URL, registerAppScheme, serveAppFiles } from './appProtocol'
 import { createHandler, isTrustedUrl, rendererTarget } from './ipc/register'
 import { denyPermissions, focusExisting, lockNavigation } from './security'
 import { resolveUserData } from './userData'
@@ -13,6 +13,7 @@ const userData = resolveUserData({
   override: process.env['WICKWISE_USER_DATA']
 })
 if (userData) app.setPath('userData', userData)
+registerAppScheme()
 
 if (!app.requestSingleInstanceLock()) {
   app.quit()
@@ -21,11 +22,10 @@ if (!app.requestSingleInstanceLock()) {
 }
 
 function start(): void {
-  const rendererFile = join(__dirname, '../renderer/index.html')
   const target = rendererTarget({
     isPackaged: app.isPackaged,
     devUrl: process.env['ELECTRON_RENDERER_URL'],
-    fileUrl: pathToFileURL(rendererFile).href
+    appUrl: APP_URL
   })
 
   app.on('web-contents-created', (_event, contents) => lockNavigation(contents))
@@ -34,6 +34,7 @@ function start(): void {
 
   void app.whenReady().then(() => {
     denyPermissions(session.defaultSession, (message) => console.warn(message))
+    serveAppFiles(join(__dirname, '../renderer'))
 
     ipcMain.handle(
       'app:getVersion',
@@ -45,7 +46,6 @@ function start(): void {
     )
 
     const window = createWindow()
-    if (target.devUrl) void window.loadURL(target.devUrl)
-    else void window.loadFile(rendererFile)
+    void window.loadURL(target.devUrl ?? APP_URL)
   })
 }

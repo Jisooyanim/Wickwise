@@ -47,6 +47,13 @@ describe('second launch', () => {
     expect(window.focus).toHaveBeenCalled()
   })
 
+  it('focuses without restoring a window that is not minimised', () => {
+    const window = { isMinimized: () => false, restore: vi.fn(), focus: vi.fn() }
+    focusExisting(window)
+    expect(window.restore).not.toHaveBeenCalled()
+    expect(window.focus).toHaveBeenCalled()
+  })
+
   it('does nothing without a window', () => {
     expect(() => focusExisting(undefined)).not.toThrow()
   })

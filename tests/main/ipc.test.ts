@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createHandler, isTrustedUrl, rendererTarget } from '../../src/main/ipc/register'
 
-const file = 'file:///C:/app/out/renderer/index.html'
+const file = 'app://wickwise/index.html'
 const trusted = (url: string) => url === file
 const from = (url: string | null) => ({ senderFrame: url === null ? null : { url } })
 
@@ -33,9 +33,12 @@ describe('IPC handler wrapper', () => {
 })
 
 describe('trusted page', () => {
-  it('matches only the packaged file or the dev server', () => {
-    expect(isTrustedUrl(file, { fileUrl: file })).toBe(true)
-    expect(isTrustedUrl('file:///C:/other.html', { fileUrl: file })).toBe(false)
+  it('matches only the app address or the dev server', () => {
+    expect(isTrustedUrl(file, { appUrl: file })).toBe(true)
+    expect(isTrustedUrl('app://wickwise/other.html', { appUrl: file })).toBe(true)
+    for (const bad of ['app://other/index.html', 'file:///C:/index.html', 'https://wickwise/index.html', 'x']) {
+      expect(isTrustedUrl(bad, { appUrl: file }), bad).toBe(false)
+    }
     expect(isTrustedUrl('http://localhost:5173/', { devUrl: 'http://localhost:5173' })).toBe(true)
     expect(isTrustedUrl('http://localhost:9999/', { devUrl: 'http://localhost:5173' })).toBe(false)
     expect(isTrustedUrl('not a url', { devUrl: 'http://localhost:5173' })).toBe(false)
@@ -43,10 +46,13 @@ describe('trusted page', () => {
 
   it('ignores a dev-server variable in a packaged build', () => {
     const env = 'http://evil.example'
-    expect(rendererTarget({ isPackaged: true, devUrl: env, fileUrl: file })).toEqual({ fileUrl: file })
-    expect(rendererTarget({ isPackaged: false, devUrl: 'http://localhost:5173', fileUrl: file })).toEqual({
+    expect(rendererTarget({ isPackaged: true, devUrl: env, appUrl: file })).toEqual({ appUrl: file })
+    // A packaged build ignores even a well-formed localhost address.
+    const local = 'http://localhost:5173'
+    expect(rendererTarget({ isPackaged: true, devUrl: local, appUrl: file })).toEqual({ appUrl: file })
+    expect(rendererTarget({ isPackaged: false, devUrl: 'http://localhost:5173', appUrl: file })).toEqual({
       devUrl: 'http://localhost:5173'
     })
-    expect(rendererTarget({ isPackaged: false, devUrl: env, fileUrl: file })).toEqual({ fileUrl: file })
+    expect(rendererTarget({ isPackaged: false, devUrl: env, appUrl: file })).toEqual({ appUrl: file })
   })
 })
