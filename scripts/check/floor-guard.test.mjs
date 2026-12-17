@@ -1,0 +1,217 @@
+// Every rule has a fixture that must fire and one that must pass. Fixtures are written into a
+// temporary repository from joined strings, so the guard never trips on its own tests.
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { after, describe, it } from 'node:test'
+
+const guard = join(import.meta.dirname, 'floor-guard.mjs')
+const made = []
+after(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true })))
+
+const j = (...parts) => parts.join('')
+const SKIP = j('.', 'skip')
+const KEY = j('sk-', 'ant-', 'A1b2'.repeat(6))
+const HEX = 'deadbeef'.repeat(4)
+
+const contract = `export const ipcContract = { 'app:getVersion': { request: z.strictObject({}), response: z.strictObject({ version: z.string() }) } } as const\n`
+const sweep = `const cases = { 'app:getVersion': {} }\n`
+const window = (extra = '', flags = 'contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true') =>
+  `import { app, BrowserWindow } from 'electron'\nimport { join } from 'node:path'\nexport const make = () => new BrowserWindow({ webPreferences: { ${flags}, preload: join(__dirname, 'p.js'), devTools: !app.isPackaged${extra} } })\n`
+const html = (csp = "default-src 'none'") => `<meta http-equiv="Content-Security-Policy" content="${csp}" />\n`
+const lock = `export function lock(c) { c.on('will-navigate', (e) => e.preventDefault()); c.setWindowOpenHandler(() => ({ action: 'deny' })) }\n`
+const preload = `import { contextBridge, ipcRenderer } from 'electron'\nimport { apiMethods } from '../shared/ipc/contract'\nconst api = Object.fromEntries(Object.entries(apiMethods).map(([method, channel]) => [method, (r) => ipcRenderer.invoke(channel, r)]))\ncontextBridge.exposeInMainWorld('wickwise', api)\n`
+const main = `ipcMain.handle('app:getVersion', createHandler('app:getVersion', run, trusted))\n`
+
+const base = {
+  'src/shared/ipc/contract.ts': contract,
+  'tests/security/leak-sweep.test.ts': sweep,
+  'src/main/window.ts': window(),
+  'src/main/security.ts': lock,
+  'src/main/index.ts': main,
+  'src/preload/index.ts': preload,
+  'src/renderer/index.html': html()
+}
+
+function git(dir, ...args) {
+  const result = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.test', '-c', 'core.autocrlf=false', ...args], { cwd: dir, encoding: 'utf8' })
+  assert.equal(result.status, 0, result.stderr)
+}
+
+function put(dir, files) {
+  for (const [path, text] of Object.entries(files)) {
+    if (text === null) rmSync(join(dir, path))
+    else {
+      mkdirSync(dirname(join(dir, path)), { recursive: true })
+      writeFileSync(join(dir, path), text)
+    }
+  }
+}
+
+function repo(files = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'ww-guard-'))
+  made.push(dir)
+  git(dir, 'init', '-q')
+  put(dir, { ...base, ...files })
+  return dir
+}
+
+function commit(dir, files, message = 'change') {
+  put(dir, files)
+  git(dir, 'add', '-A')
+  git(dir, 'commit', '-q', '--allow-empty', '-m', message)
+}
+
+function run(dir, ...args) {
+  const result = spawnSync(process.execPath, [guard, '--root', dir, ...args], { encoding: 'utf8' })
+  return { code: result.status, out: result.stdout + result.stderr }
+}
+
+/** A rule fires on `bad` and passes on `good`, over the whole tree. */
+function pair(rule, bad, good = {}) {
+  const fired = run(repo(bad), 'all', rule)
+  assert.equal(fired.code, 1, `${rule} should fire:\n${fired.out}`)
+  assert.match(fired.out, new RegExp(rule))
+  const passed = run(repo(good), 'all', rule)
+  assert.equal(passed.code, 0, `${rule} should pass:\n${passed.out}`)
+}
+
+describe('floor-guard', () => {
+  it('passes the base fixture on every rule', () => {
+    const result = run(repo(), 'all')
+    assert.equal(result.code, 0, result.out)
+  })
+
+  it('C01 skipped, todo and focused tests', () => {
+    for (const bad of [`it${SKIP}('x', () => {})\n`, `test.describe${SKIP}('x', () => {})\n`, j('describe.', "only('x', () => {})\n"), j('it.', "todo('x')\n"), `it('x', { ${'skip'}: true }, () => {})\n`]) {
+      pair('C01', { 'tests/a.test.ts': bad }, { 'tests/a.test.ts': "it('skip the word', () => {})\n" })
+    }
+  })
+
+  it('C02 a type error', () => {
+    const config = JSON.stringify({ compilerOptions: { noEmit: true, strict: true, types: [] }, include: ['x.ts'] })
+    pair('C02', { 'tsconfig.main.json': config, 'x.ts': "const n: number = 'a'\n" }, { 'tsconfig.main.json': config, 'x.ts': 'const n: number = 1\n' })
+  })
+
+  it('C03 a threshold change without a DEC', () => {
+    const dir = repo()
+    commit(dir, {}, 'start')
+    commit(dir, { 'src/main/config/rules.ts': 'export const a = 1\n' }, 'tune')
+    assert.equal(run(dir, 'range', 'HEAD~1..HEAD', 'C03').code, 1)
+    commit(dir, { 'src/main/config/rules.ts': 'export const a = 2\n' }, 'tune (DEC-99)')
+    assert.equal(run(dir, 'range', 'HEAD~1..HEAD', 'C03').code, 0)
+  })
+
+  it('C04 tracked data and env files', () => {
+    for (const path of ['wickwise.db', 'a/x.db-wal', '.env.local', 'settings.local.json']) pair('C04', { [path]: 'x' })
+  })
+
+  it('C05 secret shapes, without printing them', () => {
+    pair('C05', { 'docs/note.md': `key ${KEY}\n` }, { 'docs/note.md': 'the sk-ant- prefix\n' })
+    pair('C05', { 'x.md': j('ANTHROPIC_API_KEY', '=abc\n') }, { 'x.md': j('ANTHROPIC_API_KEY', '=`\n') })
+    pair('C05', { 'src/a.ts': `const t = '${HEX}'\n` }, { 'docs/a.md': `${HEX}\n`, 'src/a.ts': `// https://x.test/${HEX}\n// sha256 ${HEX}${HEX}\n` })
+    assert.ok(!run(repo({ 'docs/note.md': KEY }), 'all', 'C05').out.includes(KEY))
+  })
+
+  it('C06 an unswept channel, a missing builder case, coach reading data', () => {
+    pair('C06', { 'tests/security/leak-sweep.test.ts': 'const cases = {}\n' })
+    pair('C06', { 'src/main/coach/context.ts': 'export function build() {}\n' }, { 'src/main/coach/context.ts': 'export function build() {}\n', 'tests/security/leak-sweep.test.ts': "const cases = { 'app:getVersion': {}, build: {} }\n" })
+    pair('C06', { 'src/main/coach/other.ts': "import { x } from '../data/visible'\n" })
+    pair('C06', { 'src/main/coach/other.ts': "const x = await import('../data/visible')\n" })
+  })
+
+  it('C07 the candles table outside the data layer', () => {
+    const sql = "export const q = 'SELECT * FROM candles'\n"
+    pair('C07', { 'src/main/engine/a.ts': sql }, { 'src/main/data/a.ts': sql })
+  })
+
+  it('C08 engine or teacher importing coach code', () => {
+    for (const bad of ["import '../coach/spend'\n", "export * from '../coach/spend'\n", "const x = require('../coach/spend')\n", "const x = await import('../coach/spend')\n"]) {
+      pair('C08', { 'src/main/teacher/a.ts': bad }, { 'src/main/teacher/a.ts': "import '../engine/sizing'\n" })
+    }
+  })
+
+  it('C09 a lowered ratchet, and a count below it', () => {
+    const file = (n) => JSON.stringify({ channels: n }) + '\n'
+    pair('C09', { 'scripts/check/ratchets.json': file(2) }, { 'scripts/check/ratchets.json': file(1) })
+    const dir = repo({ 'scripts/check/ratchets.json': file(1), 'planning/decisions.md': '| DEC-77 | Accepted 2026 | lowers C09 |\n' })
+    commit(dir, {}, 'start')
+    commit(dir, { 'scripts/check/ratchets.json': file(0) }, 'tidy')
+    assert.equal(run(dir, 'range', 'HEAD~1..HEAD', 'C09').code, 1)
+    git(dir, 'commit', '-q', '--amend', '-m', 'lower (DEC-77)')
+    assert.equal(run(dir, 'range', 'HEAD~1..HEAD', 'C09').code, 0)
+  })
+
+  it('C10 guard and checked code in one commit', () => {
+    const dir = repo()
+    commit(dir, {}, 'start')
+    commit(dir, { 'CONSTRAINTS.md': 'a', 'src/a.ts': 'export {}\n' })
+    assert.equal(run(dir, 'range', 'HEAD~1..HEAD', 'C10').code, 1)
+    commit(dir, { 'CONSTRAINTS.md': 'b', 'scripts/check/x.mjs': '//\n' })
+    assert.equal(run(dir, 'range', 'HEAD~1..HEAD', 'C10').code, 0)
+  })
+
+  it('C11 window and policy settings', () => {
+    const flags = 'contextIsolation: true, nodeIntegration: false, sandbox: false, webSecurity: true'
+    for (const bad of [
+      { 'src/main/window.ts': window('', flags) },
+      { 'src/main/window.ts': window(', ...extra') },
+      { 'src/main/window.ts': window('', 'contextIsolation: flag, nodeIntegration: false, sandbox: true, webSecurity: true') },
+      { 'src/main/window.ts': window('').replace('!app.isPackaged', 'true') },
+      { 'src/main/other.ts': "import { BrowserWindow as W } from 'electron'\nnew W()\n" },
+      { 'src/main/other.ts': "import * as e from 'electron'\nnew e.BrowserWindow()\n" },
+      { 'src/renderer/index.html': html("default-src 'none'; connect-src https:") },
+      { 'src/main/csp.ts': `export const h = '${j('Content-Security', '-Policy')}'\n` },
+      { 'src/main/security.ts': 'export {}\n' },
+      { 'electron.vite.config.ts': 'export default { plugins: [{ transformIndexHtml: (h) => h }] }\n' }
+    ]) {
+      pair('C11', bad, { 'electron.vite.config.ts': "export default { plugins: [{ apply: 'serve', transformIndexHtml: (h) => h }] }\n" })
+    }
+  })
+
+  it('C12 a lesson without a source, or outside its folder', () => {
+    const lesson = (fields) => `---\n${fields}\n---\n`
+    pair('C12', { 'resources/lessons/a.md': lesson('id: a') }, { 'resources/lessons/a.md': lesson('source: CMT') })
+    pair('C12', { 'resources/x.md': lesson('source: CMT\nhandsOn: {}') })
+  })
+
+  it('C13 a real client or host in a test', () => {
+    pair('C13', { 'tests/a.test.ts': j('new Anth', "ropic({ apiKey: 'x' })\n") }, { 'tests/a.test.ts': j('new Anth', "ropic({ apiKey: 'x', baseURL: mock })\n") })
+    pair('C13', { 'tests/a.test.ts': j("fetch('https://api.", "binance.com/x')\n") })
+  })
+
+  it('C14 the key outside its two readers, or in a response', () => {
+    pair('C14', { 'src/main/index2.ts': "import '../main/secrets/keyStore'\n" }, { 'src/main/coach/a.ts': "import '../secrets/keyStore'\n" })
+    pair('C14', { 'src/shared/ipc/contract.ts': contract.replace('version: z.string()', 'apiKey: z.string()') })
+  })
+
+  it('C16 a passthrough in the preload or an unvalidated handler', () => {
+    for (const bad of [
+      { 'src/preload/index.ts': "import { contextBridge, ipcRenderer } from 'electron'\ncontextBridge.exposeInMainWorld('a', { invoke: (c, r) => ipcRenderer.invoke(c, r) })\n" },
+      { 'src/preload/index.ts': preload + "contextBridge.exposeInMainWorld('raw', ipcRenderer)\n" },
+      { 'src/main/index.ts': "ipcMain.handle('app:getVersion', (e, p) => run(p))\n" },
+      { 'src/main/index.ts': "ipcMain.on('x', run)\n" }
+    ]) {
+      pair('C16', bad)
+    }
+  })
+
+  it('reads the staged files in pre-commit scope, not the working tree', () => {
+    const dir = repo()
+    commit(dir, {}, 'start')
+    put(dir, { 'docs/a.md': KEY })
+    assert.equal(run(dir, 'pre-commit', 'C05').code, 0)
+    git(dir, 'add', '-A')
+    put(dir, { 'docs/a.md': 'clean' })
+    assert.equal(run(dir, 'pre-commit', 'secrets').code, 1)
+  })
+
+  it('exits 2 when it cannot run', () => {
+    assert.equal(run(repo({ 'src/shared/ipc/contract.ts': 'export const = {{\n' }), 'all', 'C06').code, 2)
+    assert.equal(run(repo(), 'all', 'C99').code, 2)
+    assert.equal(run(join(tmpdir(), 'ww-no-such-folder'), 'all').code, 2)
+    assert.equal(run(repo(), 'range', 'nope..HEAD').code, 2)
+  })
+})

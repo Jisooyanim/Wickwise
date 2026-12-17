@@ -1,0 +1,560 @@
+// The quality floor of CONSTRAINTS.md. Exit 0 clean, 1 violation, 2 could not run.
+// Usage: floor-guard [--root dir] [--message file] <pre-commit|all|range base..HEAD> [rule…]
+// Only the `typescript` package is used besides Node (DEC-44). Secret values are never printed.
+import { spawnSync } from 'node:child_process'
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { join, posix, resolve } from 'node:path'
+import ts from 'typescript'
+
+const here = createRequire(import.meta.url)
+
+class CannotRun extends Error {}
+
+// ---------- reading the repository ----------
+
+function git(root, args, optional = false) {
+  const result = spawnSync('git', ['-c', 'core.quotepath=false', ...args], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 })
+  if (result.status === 0) return result.stdout
+  if (optional) return null
+  throw new CannotRun(`git ${args[0]} failed: ${(result.stderr ?? result.error?.message ?? '').trim()}`)
+}
+
+const names = (text) => text.split('\n').filter(Boolean)
+
+/** A view of the tree for one scope: `files` is the whole tree, `changed` what a commit touches. */
+function snapshot(root, scope, { sha, messageFile } = {}) {
+  if (scope === 'all') {
+    const files = names(git(root, ['ls-files', '--cached', '--others', '--exclude-standard'])).filter((f) => {
+      const path = join(root, f)
+      return existsSync(path) && statSync(path).isFile()
+    })
+    return {
+      root, scope, files, changed: files, message: null,
+      read: (f) => (existsSync(join(root, f)) ? readFileSync(join(root, f), 'utf8') : null),
+      before: (f) => git(root, ['show', `HEAD:${f}`], true)
+    }
+  }
+  const cached = scope === 'pre-commit'
+  const spec = cached ? '' : sha
+  const files = names(git(root, cached ? ['ls-files'] : ['ls-tree', '-r', '--name-only', sha]))
+  const changed = names(git(root, cached
+    ? ['diff', '--cached', '--name-only', '--no-renames']
+    : ['diff-tree', '--no-commit-id', '--name-only', '--no-renames', '-r', '--root', sha]))
+  const known = new Set(files)
+  const cache = new Map()
+  return {
+    root, scope, files, changed, sha,
+    message: cached ? (messageFile ? readFileSync(messageFile, 'utf8') : null) : git(root, ['log', '-1', '--format=%B', sha]),
+    read(f) {
+      if (!known.has(f)) return null
+      if (!cache.has(f)) cache.set(f, git(root, ['show', `${spec}:${f}`]))
+      return cache.get(f)
+    },
+    before: (f) => git(root, ['show', `${cached ? 'HEAD' : `${sha}^`}:${f}`], true)
+  }
+}
+
+// ---------- parsing ----------
+
+function parse(path, text) {
+  const kind = path.endsWith('x') ? ts.ScriptKind.TSX : /\.[mc]?js$/.test(path) ? ts.ScriptKind.JS : ts.ScriptKind.TS
+  const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, kind)
+  if (source.parseDiagnostics?.length) throw new CannotRun(`cannot parse ${path}`)
+  return source
+}
+
+function walk(node, visit) {
+  visit(node)
+  ts.forEachChild(node, (child) => walk(child, visit))
+}
+
+const lineOf = (node) => node.getSourceFile().getLineAndCharacterOfPosition(node.getStart()).line + 1
+const isCode = (f) => /\.(ts|tsx|mjs|js|cjs)$/.test(f)
+const codeUnder = (view, prefix) => view.files.filter((f) => f.startsWith(prefix) && isCode(f))
+const text = (node) => (node && ts.isStringLiteralLike(node) ? node.text : null)
+
+/** Every import form: declarations, re-exports, `import x = require`, `import()` and `require()`. */
+function imports(source) {
+  const found = []
+  walk(source, (node) => {
+    let spec
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) spec = node.moduleSpecifier
+    else if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) spec = node.moduleReference.expression
+    else if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword || node.expression.getText() === 'require')) spec = node.arguments[0] ?? node
+    if (spec) found.push({ spec: text(spec), line: lineOf(node) })
+  })
+  return found
+}
+
+/** The repository path an import names, without its extension. */
+const target = (file, spec) => (spec.startsWith('.') ? posix.join(posix.dirname(file), spec) : spec).replace(/\.(ts|tsx|js|mjs)$/, '')
+
+function objectKeys(source, variable) {
+  let keys = null
+  walk(source, (node) => {
+    if (!ts.isVariableDeclaration(node) || node.name.getText() !== variable || !node.initializer) return
+    let value = node.initializer
+    while (ts.isAsExpression(value) || ts.isSatisfiesExpression(value) || ts.isParenthesizedExpression(value)) value = value.expression
+    if (ts.isObjectLiteralExpression(value)) keys = value.properties.map((p) => (p.name ? (text(p.name) ?? p.name.getText()) : '...'))
+  })
+  return keys
+}
+
+const CONTRACT = 'src/shared/ipc/contract.ts'
+
+function channels(view) {
+  const body = view.read(CONTRACT)
+  if (body === null) {
+    if (view.files.some((f) => f.startsWith('src/'))) throw new CannotRun(`cannot read ${CONTRACT}`)
+    return []
+  }
+  const keys = objectKeys(parse(CONTRACT, body), 'ipcContract')
+  if (keys === null) throw new CannotRun(`no ipcContract object in ${CONTRACT}`)
+  return keys
+}
+
+function contextBuilders(view) {
+  const path = 'src/main/coach/context.ts'
+  const body = view.read(path)
+  if (body === null) return []
+  const found = []
+  for (const node of parse(path, body).statements) {
+    if (ts.isExportDeclaration(node) && node.exportClause && ts.isNamedExports(node.exportClause)) {
+      found.push(...node.exportClause.elements.map((e) => e.name.text))
+    }
+    if (!node.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) continue
+    if (ts.isFunctionDeclaration(node)) found.push(node.name?.text ?? 'default')
+    if (ts.isVariableStatement(node)) found.push(...node.declarationList.declarations.map((d) => d.name.getText()))
+  }
+  return found
+}
+
+// ---------- counts for the ratchets ----------
+
+function testCalls(view, prefix, filter = () => true) {
+  let count = 0
+  for (const f of codeUnder(view, prefix).filter((f) => /\.(test|spec)\./.test(f))) {
+    walk(parse(f, view.read(f)), (node) => {
+      if (ts.isCallExpression(node) && ['it', 'test'].includes(node.expression.getText()) && filter(f, node)) count += 1
+    })
+  }
+  return count
+}
+
+function tool(root, args, what) {
+  const result = spawnSync(process.execPath, args, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 26 })
+  if (result.status !== 0) throw new CannotRun(`${what} failed: ${(result.stderr || result.stdout || '').slice(0, 300)}`)
+  return result.stdout
+}
+
+/** Test counts come from the runners' own reporters where the runners are installed. */
+function testCount(view) {
+  const vitest = join(view.root, 'node_modules/vitest/vitest.mjs')
+  if (view.scope !== 'all' || !existsSync(vitest)) return testCalls(view, 'tests/') - testCalls(view, 'tests/e2e/') + testCalls(view, 'scripts/check/')
+  let count = JSON.parse(tool(view.root, [vitest, 'list', '--json'], 'vitest list')).length
+  const own = 'scripts/check/floor-guard.test.mjs'
+  if (view.files.includes(own)) {
+    const report = tool(view.root, ['--test', '--test-reporter=tap', own], 'guard tests')
+    count += Number(/^# tests (\d+)/m.exec(report)?.[1] ?? NaN)
+  }
+  return count
+}
+
+function e2eCount(view) {
+  const cli = join(view.root, 'node_modules/@playwright/test/cli.js')
+  if (view.scope !== 'all' || !existsSync(cli)) return testCalls(view, 'tests/e2e/')
+  const report = JSON.parse(tool(view.root, [cli, 'test', '--list', '--reporter=json'], 'playwright list'))
+  const specs = (suite) => (suite.specs?.length ?? 0) + (suite.suites ?? []).reduce((n, s) => n + specs(s), 0)
+  return report.suites.reduce((n, s) => n + specs(s), 0)
+}
+
+const POLICY = ['Content', 'Security', 'Policy'].join('-')
+const lessonFiles = (view) => view.files.filter((f) => f.startsWith('resources/lessons/') && f.endsWith('.md'))
+
+const SUBJECTS = {
+  tests: testCount,
+  e2eTests: e2eCount,
+  boundaryCases: (view) => testCalls(view, 'tests/', (f, node) => f.includes('/teacher/') && /boundar/i.test(node.arguments[0]?.getText() ?? '')),
+  channels: (view) => channels(view).length,
+  contextBuilders: (view) => contextBuilders(view).length,
+  windows: (view) => codeUnder(view, 'src/').reduce((n, f) => n + windowsIn(f, parse(f, view.read(f))).length, 0),
+  cspSites: (view) => view.files.filter((f) => f.startsWith('src/') && view.read(f).includes(POLICY)).length,
+  lessons: (view) => lessonFiles(view).length
+}
+
+// ---------- window settings ----------
+
+function windowsIn(file, source) {
+  const direct = new Set()
+  const spaces = new Set()
+  for (const node of source.statements) {
+    if (!ts.isImportDeclaration(node) || text(node.moduleSpecifier) !== 'electron') continue
+    const bound = node.importClause?.namedBindings
+    if (bound && ts.isNamespaceImport(bound)) spaces.add(bound.name.text)
+    else if (bound) for (const e of bound.elements) if ((e.propertyName ?? e.name).text === 'BrowserWindow') direct.add(e.name.text)
+    if (node.importClause?.name) spaces.add(node.importClause.name.text)
+  }
+  const found = []
+  walk(source, (node) => {
+    if (!ts.isNewExpression(node)) return
+    const callee = node.expression
+    const viaSpace = ts.isPropertyAccessExpression(callee) && callee.name.text === 'BrowserWindow' && spaces.has(callee.expression.getText())
+    if (viaSpace || direct.has(callee.getText()) || callee.getText() === 'BrowserWindow') found.push(node)
+  })
+  return found
+}
+
+const LITERALS = { contextIsolation: 'true', nodeIntegration: 'false', sandbox: 'true', webSecurity: 'true' }
+
+function checkPreferences(node, report) {
+  const value = node.initializer
+  if (!value || !ts.isObjectLiteralExpression(value)) return report(node, 'webPreferences is not an object literal')
+  const seen = new Set()
+  for (const property of value.properties) {
+    if (!ts.isPropertyAssignment(property)) {
+      report(property, 'spread or shorthand in webPreferences')
+      continue
+    }
+    const name = text(property.name) ?? property.name.getText()
+    const given = property.initializer
+    seen.add(name)
+    if (name in LITERALS && given.getText() !== LITERALS[name]) report(property, `${name} must be the literal ${LITERALS[name]}`)
+    if (name === 'devTools' && given.getText() !== '!app.isPackaged') report(property, 'devTools must be !app.isPackaged')
+    const joined = ts.isCallExpression(given) && given.expression.getText() === 'join' && given.arguments.length === 2 &&
+      given.arguments[0].getText() === '__dirname' && text(given.arguments[1]) !== null
+    if (name === 'preload' && !joined) report(property, 'preload must be join(__dirname, <literal>)')
+    if (['nodeIntegrationInWorker', 'nodeIntegrationInSubFrames', 'allowRunningInsecureContent', 'webviewTag', 'experimentalFeatures'].includes(name) && given.getText() !== 'false') report(property, `${name} must stay off`)
+  }
+  for (const name of Object.keys(LITERALS)) if (!seen.has(name)) report(value, `${name} is missing`)
+}
+
+// ---------- rules ----------
+
+const ROOT_CONFIG = /^(package\.json|package-lock\.json|tsconfig[^/]*\.json|electron\.vite\.config\.ts|vitest\.config\.ts|playwright\.config\.ts|eslint\.config\.mjs|electron-builder\.yml)$/
+const PROTECTED = (f) => /^(src|tests|resources)\//.test(f) || ROOT_CONFIG.test(f)
+const GUARD_OWN = (f) => f === 'CONSTRAINTS.md' || f.startsWith('scripts/check/') || f.startsWith('.githooks/')
+const present = (view) => view.changed.filter((f) => view.read(f) !== null)
+
+function lines(body, pattern, report, file, message) {
+  body.split('\n').forEach((line, i) => {
+    if (pattern(line)) report(file, i + 1, message)
+  })
+}
+
+const RULES = {
+  C01: { name: 'tests', diff: true, run(view, report) {
+    const files = present(view).filter((f) => isCode(f) && (f.startsWith('tests/') || /\.test\./.test(f)))
+    for (const f of files) {
+      walk(parse(f, view.read(f)), (node) => {
+        if (ts.isPropertyAccessExpression(node) && /^(skip|todo|only|fixme)$/.test(node.name.text) && /^(it|test|describe)\b/.test(node.expression.getText())) report(f, lineOf(node), `test ${node.name.text}`)
+        if (ts.isCallExpression(node) && /^(x(it|describe|test)|f(it|describe))$/.test(node.expression.getText())) report(f, lineOf(node), 'disabled or focused test')
+        if (ts.isCallExpression(node) && /^(it|test|describe)$/.test(node.expression.getText())) {
+          for (const arg of node.arguments) {
+            if (ts.isObjectLiteralExpression(arg) && arg.properties.some((p) => /^(skip|todo|only)$/.test(p.name?.getText() ?? ''))) report(f, lineOf(node), 'skip option')
+          }
+        }
+      })
+    }
+    return files.length
+  } },
+
+  C02: { name: 'typecheck', run(view, report) {
+    if (view.scope === 'range') return 0
+    const configs = view.files.filter((f) => /^tsconfig\.(main|preload|renderer|shared|test)\.json$/.test(f))
+    for (const config of configs) {
+      const result = spawnSync(process.execPath, [here.resolve('typescript/bin/tsc'), '-p', config, '--noEmit'], { cwd: view.root, encoding: 'utf8' })
+      if (result.status === null) throw new CannotRun('tsc did not run')
+      if (result.status !== 0) report(config, 1, `type errors: ${result.stdout.split('\n')[0]}`)
+    }
+    return configs.length
+  } },
+
+  C03: { name: 'thresholds', diff: true, run(view, report) {
+    if (view.message === null) return 0
+    const files = view.changed.filter((f) => ['src/main/config/rules.ts', 'src/main/coach/prices.ts', 'src/main/engine/signals.ts'].includes(f))
+    if (!/\bDEC-\d+\b/.test(view.message)) for (const f of files) report(f, 1, 'changed without a DEC id in the commit message')
+    return files.length
+  } },
+
+  C04: { name: 'data', diff: true, run(view, report) {
+    const files = present(view)
+    for (const f of files) {
+      if (/\.(db|db-wal|db-shm|sqlite)$|(^|\/)\.env[^/]*$|(^|\/)settings\.local\.json$|(^|\/)backups\//.test(f)) report(f, 1, 'user data or local settings tracked')
+    }
+    return files.length
+  } },
+
+  C05: { name: 'secrets', diff: true, run(view, report) {
+    const files = present(view)
+    const key = /sk-ant-[A-Za-z0-9_-]{20,}|ANTHROPIC_API_KEY=[A-Za-z0-9_-]/
+    for (const f of files) {
+      const body = view.read(f)
+      if (body.includes('\0')) continue
+      lines(body, (line) => key.test(line), report, f, 'secret-shaped string')
+      const scoped = /^(src|tests|scripts|resources)\//.test(f) || (ROOT_CONFIG.test(f) && f !== 'package-lock.json')
+      if (!scoped) continue
+      lines(body, (line) => {
+        let rest = line.replace(/https?:\/\/\S+/g, '')
+        if (/sha256/i.test(rest)) rest = rest.replace(/(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])/gi, '')
+        return /[0-9a-f]{32,}/i.test(rest)
+      }, report, f, 'long hex string')
+    }
+    return files.length
+  } },
+
+  C06: { name: 'leak-sweep', run(view, report) {
+    const wanted = [...channels(view), ...contextBuilders(view)]
+    const path = 'tests/security/leak-sweep.test.ts'
+    const body = view.read(path)
+    const swept = body === null ? [] : (objectKeys(parse(path, body), 'cases') ?? [])
+    for (const name of wanted) if (!swept.includes(name)) report(path, 1, `no sweep case for ${name}`)
+    for (const f of codeUnder(view, 'src/main/coach/').filter((f) => f !== 'src/main/coach/context.ts')) {
+      for (const { spec, line } of imports(parse(f, view.read(f)))) {
+        if (spec === null) report(f, line, 'computed import in coach code')
+        else if (/^src\/main\/data(\/|$)/.test(target(f, spec))) report(f, line, 'coach code reads the data layer outside context.ts')
+      }
+    }
+    return wanted.length
+  } },
+
+  C07: { name: 'candles', run(view, report) {
+    const files = codeUnder(view, 'src/').filter((f) => !f.startsWith('src/main/data/'))
+    for (const f of files) {
+      walk(parse(f, view.read(f)), (node) => {
+        const part = ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node) ? node.text : null
+        if (part && /\b(from|join|into|update|table)\s+["'`[]?candles\b/i.test(part)) report(f, lineOf(node), 'reads the candles table')
+      })
+    }
+    return files.length
+  } },
+
+  C08: { name: 'imports', run(view, report) {
+    const files = [...codeUnder(view, 'src/main/teacher/'), ...codeUnder(view, 'src/main/engine/')]
+    for (const f of files) {
+      for (const { spec, line } of imports(parse(f, view.read(f)))) {
+        if (spec === null) report(f, line, 'computed import')
+        else if (/(^|\/)coach(\/|$)/.test(target(f, spec))) report(f, line, 'engine and teacher never import coach code')
+      }
+    }
+    return files.length
+  } },
+
+  C09: { name: 'ratchets', diff: true, run(view, report) {
+    const path = 'scripts/check/ratchets.json'
+    const read = (body) => {
+      if (body === null) return null
+      try {
+        return JSON.parse(body)
+      } catch {
+        throw new CannotRun(`cannot parse ${path}`)
+      }
+    }
+    const now = read(view.read(path))
+    const old = read(view.before(path))
+    if (now === null) {
+      if (old !== null) report(path, 1, 'ratchet file removed')
+      return 0
+    }
+    if (view.scope !== 'all' && view.message !== null && old !== null) {
+      const lowered = Object.keys(old).filter((k) => !(now[k] >= old[k]))
+      const allowed = [...view.message.matchAll(/\bDEC-\d+\b/g)].some(([id]) =>
+        (view.read('planning/decisions.md') ?? '').split('\n').some((row) => row.startsWith(`| ${id} | Accepted`) && /\bC09\b/.test(row)))
+      if (!allowed) for (const k of lowered) report(path, 1, `${k} lowered without an Accepted DEC naming C09`)
+    }
+    if (view.scope !== 'range') {
+      for (const [name, floor] of Object.entries(now)) {
+        if (!(name in SUBJECTS)) throw new CannotRun(`unknown ratchet ${name}`)
+        const count = SUBJECTS[name](view)
+        if (count < floor) report(path, 1, `${name}: ${count} is below the ratchet ${floor}`)
+      }
+    }
+    return Object.keys(now).length
+  } },
+
+  C10: { name: 'self', diff: true, run(view, report) {
+    if (view.scope === 'all') return 0
+    const own = view.changed.filter(GUARD_OWN)
+    const code = view.changed.filter(PROTECTED)
+    if (own.length && code.length) report(own[0], 1, `guard and checked code in one commit (${code[0]})`)
+    return view.changed.length
+  } },
+
+  C11: { name: 'electron', run(view, report) {
+    let windows = 0
+    let navigation = false
+    let openDenied = false
+    for (const f of codeUnder(view, 'src/')) {
+      const source = parse(f, view.read(f))
+      const here_ = (node, message) => report(f, lineOf(node), message)
+      for (const node of windowsIn(f, source)) {
+        windows += 1
+        if (f !== 'src/main/window.ts') here_(node, 'BrowserWindow constructed outside src/main/window.ts')
+      }
+      walk(source, (node) => {
+        if ((ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) && node.name.getText() === 'webPreferences') {
+          if (f !== 'src/main/window.ts') here_(node, 'webPreferences outside src/main/window.ts')
+          else checkPreferences(node, here_)
+        }
+        if (text(node) === 'will-navigate') navigation = true
+        if (ts.isCallExpression(node) && node.expression.getText().endsWith('.setWindowOpenHandler')) openDenied = true
+      })
+    }
+    const page = 'src/renderer/index.html'
+    for (const f of view.files.filter((f) => (f.startsWith('src/') || ROOT_CONFIG.test(f)) && f !== page && f !== 'electron.vite.config.ts' && f !== 'package-lock.json')) {
+      lines(view.read(f), (line) => line.toLowerCase().includes(POLICY.toLowerCase()), report, f, 'security policy outside its one place')
+    }
+    const html = view.read(page)
+    if (html !== null) {
+      const policies = [...html.matchAll(new RegExp(`http-equiv="${POLICY}"\\s+content="([^"]*)"`, 'gi'))]
+      if (policies.length !== 1) report(page, 1, 'exactly one security policy is required')
+      for (const [, value] of policies) if (/https?:|wss?:|\*|'unsafe-(inline|eval)'/i.test(value)) report(page, 1, 'remote or unsafe source in the policy')
+    }
+    const config = view.read('electron.vite.config.ts')
+    if (config !== null) {
+      walk(parse('electron.vite.config.ts', config), (node) => {
+        if (!node.name || node.name.getText() !== 'transformIndexHtml' || !ts.isObjectLiteralExpression(node.parent)) return
+        const serve = node.parent.properties.some((p) => ts.isPropertyAssignment(p) && p.name.getText() === 'apply' && text(p.initializer) === 'serve')
+        if (!serve) report('electron.vite.config.ts', lineOf(node), "a page transform must have apply: 'serve'")
+      })
+    }
+    if (windows && !(navigation && openDenied)) report('src/main/window.ts', 1, 'navigation or window.open is not denied')
+    return windows
+  } },
+
+  C12: { name: 'lessons', run(view, report) {
+    const lessons = lessonFiles(view)
+    if (lessons.length) {
+      // One schema, the app's own (DEC-25).
+      const { checkLesson } = here('../../src/shared/lessons/schema.ts')
+      for (const f of lessons) {
+        const reason = checkLesson(view.read(f))
+        if (reason) report(f, 1, reason)
+      }
+    }
+    for (const f of view.files.filter((f) => /^(src|resources)\/.*\.md$/.test(f) && !f.startsWith('resources/lessons/'))) {
+      const block = /^---\r?\n([\s\S]*?)\r?\n---/.exec(view.read(f))?.[1] ?? ''
+      if (/^handsOn:/m.test(block)) report(f, 1, 'lesson file outside resources/lessons/')
+    }
+    return lessons.length
+  } },
+
+  C13: { name: 'api-in-tests', diff: true, run(view, report) {
+    const files = present(view).filter((f) => f.startsWith('tests/') && isCode(f))
+    const hosts = /api\.anthropic\.com|(data-)?(api|stream)\.binance\.(com|vision)/
+    for (const f of files) {
+      lines(view.read(f), (line) => hosts.test(line), report, f, 'real service host in a test')
+      walk(parse(f, view.read(f)), (node) => {
+        if (ts.isNewExpression(node) && /(^|\.)Anthropic$/.test(node.expression.getText()) && !/\bbaseURL\b/.test(node.arguments?.[0]?.getText() ?? '')) report(f, lineOf(node), 'API client without a mock baseURL')
+      })
+    }
+    return files.length
+  } },
+
+  C14: { name: 'key', run(view, report) {
+    const files = codeUnder(view, 'src/')
+    for (const f of files) {
+      if (f.startsWith('src/main/coach/') || f === 'src/main/ipc/keyHandlers.ts') continue
+      for (const { spec, line } of imports(parse(f, view.read(f)))) {
+        if (spec !== null && /(^|\/)keyStore$/.test(target(f, spec))) report(f, line, 'keyStore imported outside coach/ and keyHandlers.ts')
+        if (spec === null && !f.startsWith('src/main/secrets/')) report(f, line, 'computed import')
+      }
+    }
+    const body = view.read(CONTRACT)
+    if (body !== null) {
+      walk(parse(CONTRACT, body), (node) => {
+        if (!ts.isPropertyAssignment(node) || node.name.getText() !== 'response') return
+        walk(node.initializer, (inner) => {
+          if (ts.isPropertyAssignment(inner) && /key|secret|credential/i.test(inner.name.getText())) report(CONTRACT, lineOf(inner), 'a response schema carries a key field')
+        })
+      })
+    }
+    return files.length
+  } },
+
+  C16: { name: 'ipc', run(view, report) {
+    const known = new Set(channels(view))
+    let used = 0
+    for (const f of codeUnder(view, 'src/preload/')) {
+      const source = parse(f, view.read(f))
+      walk(source, (node) => {
+        if (!ts.isIdentifier(node) || node.text !== 'ipcRenderer' || ts.isImportSpecifier(node.parent)) return
+        const access = node.parent
+        const call = access.parent
+        const invoke = ts.isPropertyAccessExpression(access) && access.expression === node && ts.isCallExpression(call) && call.expression === access && ['invoke', 'on', 'removeListener'].includes(access.name.text)
+        if (!invoke) return report(f, lineOf(node), 'ipcRenderer used as a value or with a forbidden method')
+        const channel = call.arguments[0]
+        if (text(channel) !== null && known.has(text(channel))) return
+        let fromContract = false
+        for (let up = call.parent; up && !fromContract; up = up.parent) {
+          if (ts.isCallExpression(up) && up.expression.getText() === 'Object.entries(apiMethods).map') {
+            const bound = up.arguments[0]?.parameters?.[0]?.name
+            fromContract = !!bound && ts.isArrayBindingPattern(bound) && bound.elements[1]?.name?.getText() === channel?.getText()
+          }
+        }
+        if (!fromContract) report(f, lineOf(node), 'channel does not come from the contract')
+      })
+    }
+    for (const f of codeUnder(view, 'src/main/')) {
+      walk(parse(f, view.read(f)), (node) => {
+        if (!ts.isCallExpression(node) || !/^ipcMain\./.test(node.expression.getText())) return
+        used += 1
+        const [channel, handler] = node.arguments
+        const name = text(channel)
+        const wrapped = handler && ts.isCallExpression(handler) && handler.expression.getText() === 'createHandler' && text(handler.arguments[0]) === name
+        if (node.expression.getText() !== 'ipcMain.handle' || name === null || !known.has(name) || !wrapped) report(f, lineOf(node), 'handler does not validate with the contract')
+      })
+    }
+    return used
+  } }
+}
+
+// ---------- command line ----------
+
+function main(argv) {
+  let root = resolve(import.meta.dirname, '../..')
+  let messageFile
+  const rest = []
+  for (let i = 0; i < argv.length; i += 1) {
+    if (argv[i] === '--root') root = resolve(argv[++i])
+    else if (argv[i] === '--message') messageFile = resolve(argv[++i])
+    else rest.push(argv[i])
+  }
+  const scope = rest.shift()
+  if (!['pre-commit', 'all', 'range'].includes(scope)) throw new CannotRun('scope must be pre-commit, all or range')
+  const range = scope === 'range' ? rest.shift() : null
+  if (scope === 'range' && !/^[^.]+.*\.\..+$/.test(range ?? '')) throw new CannotRun('range needs <base>..HEAD')
+  const ids = rest.length
+    ? rest.map((wanted) => {
+        const id = Object.keys(RULES).find((k) => k === wanted || RULES[k].name === wanted)
+        if (!id) throw new CannotRun(`unknown rule ${wanted}`)
+        return id
+      })
+    : Object.keys(RULES).filter((id) => scope !== 'range' || RULES[id].diff)
+  if (!existsSync(root)) throw new CannotRun(`no folder ${root}`)
+
+  const views = scope === 'range'
+    ? names(git(root, ['rev-list', '--reverse', range])).map((sha) => snapshot(root, scope, { sha }))
+    : [snapshot(root, scope, { messageFile })]
+
+  const violations = []
+  const counts = Object.fromEntries(ids.map((id) => [id, 0]))
+  for (const view of views) {
+    for (const id of ids) {
+      const report = (file, line, message) =>
+        violations.push(`${id} ${view.sha ? `${view.sha.slice(0, 7)} ` : ''}${file}:${line} ${message}`)
+      counts[id] += RULES[id].run(view, report)
+    }
+  }
+  console.log(`floor-guard ${scope}: ${ids.map((id) => `${id}=${counts[id]}`).join(' ')}`)
+  if (!ids.includes('C15')) console.log('C15 is off until P0b (DEC-40)')
+  for (const violation of violations) console.error(violation)
+  return violations.length ? 1 : 0
+}
+
+try {
+  process.exitCode = main(process.argv.slice(2))
+} catch (error) {
+  console.error(`floor-guard could not run: ${error instanceof CannotRun ? error.message : error.stack}`)
+  process.exitCode = 2
+}
