@@ -11,7 +11,7 @@
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
-    "test": "vitest run",
+    "test": "vitest run && node --test scripts/check/floor-guard.test.mjs",
     "test:e2e": "electron-vite build && playwright test",
     "typecheck": "tsc -p tsconfig.main.json && tsc -p tsconfig.preload.json && tsc -p tsconfig.renderer.json && tsc -p tsconfig.shared.json && tsc -p tsconfig.test.json",
     "lint": "eslint .",

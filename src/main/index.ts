@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain, session } from 'electron'
 import { APP_URL, registerAppScheme, serveAppFiles } from './appProtocol'
+import { handlerImpls } from './ipc/handlers'
 import { createHandler, isTrustedUrl, rendererTarget } from './ipc/register'
 import { denyPermissions, focusExisting, lockNavigation } from './security'
 import { resolveUserData } from './userData'
@@ -36,14 +37,9 @@ function start(): void {
     denyPermissions(session.defaultSession, (message) => console.warn(message))
     serveAppFiles(join(__dirname, '../renderer'))
 
-    ipcMain.handle(
-      'app:getVersion',
-      createHandler(
-        'app:getVersion',
-        () => ({ version: app.getVersion() }),
-        (url) => isTrustedUrl(url, target)
-      )
-    )
+    const impls = handlerImpls({ version: () => app.getVersion() })
+    const trusted = (url: string) => isTrustedUrl(url, target)
+    ipcMain.handle('app:getVersion', createHandler('app:getVersion', impls['app:getVersion'], trusted))
 
     const window = createWindow()
     void window.loadURL(target.devUrl ?? APP_URL)
