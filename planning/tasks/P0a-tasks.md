@@ -428,14 +428,16 @@ Evidence: `scripts/verify/claude-api.mjs` with `claude-api-lib.mts`; 34 tests in
 **Description:** A list of every screen change, then the screens.
 
 **Acceptance criteria:**
-- [ ] A CHANGES.md row per DEC
-- [ ] Fail closed: no invented grade; live trades show tags only
+- [x] A CHANGES.md row per DEC
+- [x] Fail closed: no invented grade; live trades show tags only
+
+Done by a builder agent, then checked by the coordinator: 54 rows in `design/mock-site/CHANGES.md` (DEC-01 to DEC-54, all 20 rows that change a screen name a picture); no "Trading Coach" under `design/`; no `gradeOf`; five sample trades reproduce the grading model's worked examples exactly (viewed: example 4 gives 86.25 → 86 → capped 69 D); a trade placed in the mock shows its tags and "Sample: real grading arrives in Phase 3", never a grade (viewed). Points the builder could not settle, for later phases (not decided here): (1) the plan says a position left open at session end is closed and left out of exit grading, DEC-37 says leaving early counts as a manual "other" exit: the mock shows neither (P2/P3 functional design); (2) grading parameter 2.2's score of 60 (self-reported signals only, none checkable unlocked) can never occur because candle direction is a checkable starter signal from day one (P3 spec: a gap to decide); (3) the mock uses 30 there; (4) the builder logged unverified choices as assumptions A2 to A7 (lesson split per level, which level unlocks which signal, tag-to-rule-card mapping, cost estimates).
 
 **Verification:** open the page
 **Dependencies:** P0a-02.1
 **Files likely touched:** design/mock-site/index.html, CHANGES.md
 **Size:** M · **Session:** S5
-**Status:** todo · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** —
 
 ### P0a-10.2: Screenshot and republish
 
@@ -446,11 +448,13 @@ Evidence: `scripts/verify/claude-api.mjs` with `claude-api-lib.mts`; 34 tests in
 - [ ] A screenshot per change; published copy matches
 - [ ] No "Trading Coach" under design/ or in either title
 
+31 pictures in `design/mock-site/screens/` made by `scripts/tools/mock-screens.mjs` (exit 0). Before replacing the live page it was compared with the committed version: same version id as when first seen, 757 lines both, key strings equal (a careful read, not a byte diff; the tools cannot do one). The private mock page was then updated in place at the same link (version `1797571480-8362`, title "Wickwise mock app"). The prototype canvas was renamed with three one-phrase edits plus its title (version `1797571550-c508`). Still open: the owner looks at the page.
+
 **Verification:** `mock-screens.mjs`; search
 **Dependencies:** P0a-10.1
 **Files likely touched:** scripts/tools/mock-screens.mjs, design/
 **Size:** M · **Session:** S5
-**Status:** todo · **Commit:** —
+**Status:** in progress (step 1 of 2) · **Commit:** —
 
 ### P0a-11.1: Name the pattern files
 
@@ -458,14 +462,16 @@ Evidence: `scripts/verify/claude-api.mjs` with `claude-api-lib.mts`; 34 tests in
 **Description:** CLAUDE.md points at one file per kind that exists.
 
 **Acceptance criteria:**
-- [ ] Three existing paths listed
-- [ ] Fail closed: a path that does not exist fails review
+- [x] Three existing paths listed
+- [x] Fail closed: a path that does not exist fails review
+
+Three existing paths named in `CLAUDE.md` "Pattern files": `app:getVersion` across the contract, handlers, wrapper and sweep case; `src/renderer/src/App.tsx`; `tests/main/ipc.test.ts`.
 
 **Verification:** read CLAUDE.md
 **Dependencies:** P0a-03.1
 **Files likely touched:** CLAUDE.md
 **Size:** XS · **Session:** S5
-**Status:** todo · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** —
 
 #### Checkpoint P0a-I (after 10.1–11.1)
 - [ ] Tests and typecheck that exist are green; `npm run guard` green; local commit made

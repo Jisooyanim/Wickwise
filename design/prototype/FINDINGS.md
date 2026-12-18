@@ -1,3 +1,5 @@
+> **Superseded:** this canvas is superseded by the mock site (`design/mock-site/index.html`) as the screen reference, and now carries the Wickwise name (DEC-28, DEC-41; P0a-10).
+
 # Prototype: what it is, and what it taught us
 
 | Field | Value |
