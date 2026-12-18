@@ -129,6 +129,51 @@ describe('floor-guard', () => {
     assert.ok(!run(repo({ 'docs/note.md': KEY }), 'all', 'C05').out.includes(KEY))
   })
 
+  it('C04 key, certificate, log and dump files', () => {
+    for (const path of ['keys/a.pem', 'a.pfx', 'a.p12', 'my.key', 'run.log', 'crash.dmp', 'secrets.json', 'x.sqlite3']) pair('C04', { [path]: 'x' }, { 'docs/a.md': 'x' })
+  })
+
+  it('C05 other vendors key shapes, built from parts so the guard does not trip on itself', () => {
+    const shapes = [
+      j('ghp_', 'A1b2'.repeat(6)),
+      j('github_pat_', 'A1b2'.repeat(6)),
+      j('AKIA', 'ABCDEFGHIJKLMNOP'),
+      j('xox', 'b-', '1234567890-abcdefghij'),
+      j('AIza', 'A1b2'.repeat(9)),
+      j('sk_live_', 'abcd1234'.repeat(3)),
+      j('-----BEGIN ', 'RSA PRIVATE KEY-----'),
+      j('sk-', 'A1b2'.repeat(10))
+    ]
+    for (const shape of shapes) pair('C05', { 'docs/note.md': `token ${shape}\n` }, { 'docs/note.md': 'the ghp_ and AKIA prefixes, BEGIN markers and sk_live_ are named here\n' })
+  })
+
+  it('C17 a personal path in a text file, but not USER, x or the guard itself', () => {
+    const win = j('C:', '\\Users\\', 'alice', '\\Desktop')
+    const unix = j('/Users', '/alice/work')
+    const msys = j('/c', '/Users/', 'alice/work')
+    for (const bad of [win, unix, msys, j('C:', '/Users/', 'alice')]) pair('C17', { 'docs/note.md': `see ${bad}\n` }, { 'docs/note.md': 'see C:\\Users\\USER\\Desktop and C:\\Users\\x\\AppData and %USERPROFILE%\n' })
+    assert.equal(run(repo({ 'scripts/check/x.mjs': `const a = '${win}'\n` }), 'all', 'C17').code, 0)
+  })
+
+  it('C17 refuses a commit by an author or committer who is not a GitHub noreply address', () => {
+    const noreply = '12345+someone@users.noreply.github.com'
+    const clean = (dir, extra = {}) => {
+      const result = spawnSync(process.execPath, [guard, '--root', dir, 'pre-commit', 'C17'], { encoding: 'utf8', env: { ...process.env, ...extra } })
+      return result.status
+    }
+    const dir = repo({ 'docs/a.md': 'x\n' })
+    git(dir, 'add', '-A')
+    const ident = { GIT_AUTHOR_NAME: 'n', GIT_COMMITTER_NAME: 'n' }
+    assert.equal(clean(dir, { ...ident, GIT_AUTHOR_EMAIL: noreply, GIT_COMMITTER_EMAIL: noreply }), 0)
+    assert.equal(clean(dir, { ...ident, GIT_AUTHOR_EMAIL: 'alice@gmail.test', GIT_COMMITTER_EMAIL: noreply }), 1)
+    assert.equal(clean(dir, { ...ident, GIT_AUTHOR_EMAIL: noreply, GIT_COMMITTER_EMAIL: 'alice@gmail.test' }), 1)
+    // History: a commit already made under another address is found by the range scope.
+    commit(dir, {}, 'start')
+    commit(dir, {}, 'old')
+    assert.equal(run(dir, 'range', 'HEAD~1..HEAD', 'C17').code, 1)
+    assert.ok(!run(dir, 'range', 'HEAD~1..HEAD', 'C17').out.includes('example.test'))
+  })
+
   it('C06 an unswept channel, a missing builder case, coach reading data', () => {
     pair('C06', { 'tests/security/leak-sweep.test.ts': 'const cases = {}\n' })
     pair('C06', { 'src/main/coach/context.ts': 'export function build() {}\n' }, { 'src/main/coach/context.ts': 'export function build() {}\n', 'tests/security/leak-sweep.test.ts': "const cases = { 'app:getVersion': {}, build: {} }\n" })

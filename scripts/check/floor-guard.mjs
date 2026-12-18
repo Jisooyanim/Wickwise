@@ -308,7 +308,7 @@ const RULES = {
   C04: { name: 'data', diff: true, run(view, report) {
     const files = present(view)
     for (const f of files) {
-      if (/\.(db|db-wal|db-shm|sqlite)$|(^|\/)\.env[^/]*$|(^|\/)settings\.local\.json$|(^|\/)backups\//.test(f)) report(f, 1, 'user data or local settings tracked')
+      if (/\.(db|db-wal|db-shm|sqlite|sqlite3|pem|pfx|p12|key|log|dmp)$|(^|\/)\.env[^/]*$|(^|\/)(settings\.local|secrets)\.json$|(^|\/)backups\//.test(f)) report(f, 1, 'user data, key or local settings tracked')
     }
     // Spike results hold local paths and the spending ledger; user data and keys must stay ignored.
     if (view.scope === 'all' || view.changed.includes('.gitignore')) {
@@ -322,7 +322,12 @@ const RULES = {
 
   C05: { name: 'secrets', diff: true, run(view, report) {
     const files = present(view)
-    const key = /sk-ant-[A-Za-z0-9_-]{20,}|ANTHROPIC_API_KEY=[A-Za-z0-9_-]/
+    const key = new RegExp([
+      'sk-ant-[A-Za-z0-9_-]{20,}', 'ANTHROPIC_API_KEY=[A-Za-z0-9_-]',
+      // Other vendors (DEC-58): the shapes of GitHub, AWS, Slack, Google, Stripe and OpenAI-style keys, and private-key blocks.
+      'gh[pousr]_[A-Za-z0-9]{20,}', 'github_pat_[A-Za-z0-9_]{20,}', 'AKIA[0-9A-Z]{16}', 'xox[baprs]-[A-Za-z0-9-]{10,}',
+      'AIza[0-9A-Za-z_-]{30,}', 'sk_live_[A-Za-z0-9]{16,}', '-----BEGIN [A-Z ]*PRIVATE KEY-----', '\\bsk-[A-Za-z0-9]{32,}'
+    ].join('|'))
     for (const f of files) {
       // UTF-16 (the PowerShell default) reads as ASCII once the NUL bytes are dropped.
       const body = view.read(f).replaceAll('\0', '')
@@ -334,6 +339,21 @@ const RULES = {
         if (/sha256/i.test(rest)) rest = rest.replace(/(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])/gi, '')
         return /[0-9a-f]{32,}/i.test(rest)
       }, report, f, 'long hex string')
+    }
+    return files.length
+  } },
+
+  // DEC-58: the repository is public, so no personal path and no personal email may be committed.
+  C17: { name: 'privacy', diff: true, run(view, report) {
+    const personal = /(?:[A-Za-z]:[\\/]+|\/[a-z]\/|\/)Users[\\/]+(?!(?:USER|x|Public|Default)(?![A-Za-z0-9_-]))[^\\/\s'"`<>)]+/
+    const files = present(view).filter((f) => !GUARD_OWN(f) && /\.(md|html|ts|tsx|mts|mjs|cjs|js|json|yml|yaml|css|txt)$/.test(f))
+    for (const f of files) lines(view.read(f), (line) => personal.test(line), report, f, 'a personal folder path (use USER)')
+    if (view.scope !== 'all') {
+      const emails = view.scope === 'pre-commit'
+        ? ['GIT_AUTHOR_IDENT', 'GIT_COMMITTER_IDENT'].map((name) => /<([^>]*)>/.exec(git(view.root, ['var', name]))?.[1] ?? '')
+        : names(git(view.root, ['log', '-1', '--format=%ae%n%ce', view.sha]))
+      // The address is not printed: it is the thing being kept private.
+      if (emails.some((email) => !/@users\.noreply\.github\.com$/.test(email))) report('git identity', 1, 'author or committer email is not a GitHub noreply address')
     }
     return files.length
   } },
