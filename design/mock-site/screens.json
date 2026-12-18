@@ -5,7 +5,7 @@
   { "name": "lesson-practice-trade", "hash": "#lesson", "before": "mock.S.quizPassed = true; mock.S.quiz = { i: 4, pick: null, score: 5, done: true }; mock.render(); document.getElementById('handson-card').scrollIntoView({ block: 'center' });" },
   { "name": "session-assessment", "hash": "#session", "before": "mock.S.form.mode = 'assess'; mock.render();" },
   { "name": "trade-ticket-buy", "hash": "#trade", "before": "mock.startSession('replay'); mock.render();" },
-  { "name": "trade-plan-six-percent-warning", "hash": "#trade", "before": "mock.startSession('replay'); mock.S.monthOther = 2.4; mock.S.tk.thesis = 'Pullback to the 20 EMA in an uptrend.'; mock.render(); document.getElementById('quote').scrollIntoView({ block: 'center' });" },
+  { "name": "trade-plan-six-percent-warning", "hash": "#trade", "before": "mock.startSession('replay'); mock.S.monthOther = 0.8; mock.S.tk.thesis = 'Pullback to the 20 EMA in an uptrend.'; mock.render(); document.getElementById('quote').scrollIntoView({ block: 'center' });" },
   { "name": "trade-open-order-reserved", "hash": "#trade", "before": "mock.startSession('replay'); mock.S.tk.thesis = 'Waiting for a dip to the 20 EMA.'; const p = parseFloat(mock.S.ot.price) * 0.995; mock.S.ot.price = p.toFixed(2); mock.S.ot.sl = (p * 0.99).toFixed(2); mock.S.ot.tp = (p * 1.03).toFixed(2); mock.render(); mock.placeBuy();" },
   { "name": "trade-insufficient-balance", "hash": "#trade", "before": "mock.startSession('replay'); mock.S.tk.thesis = 'Going all in on this bounce.'; mock.S.ot.amount = '99999'; mock.render(); mock.placeBuy();" },
   { "name": "trade-six-percent-refused", "hash": "#trade", "before": "mock.startSession('replay'); mock.S.monthOther = 4.5; mock.S.tk.thesis = 'One more try after a bad week.'; mock.render(); mock.placeBuy();" },
@@ -29,5 +29,16 @@
   { "name": "settings-display", "hash": "#preferences", "before": "mock.S.ptab = 'display'; mock.S.theme = 'light'; mock.S.ccolor = 'blueorange'; mock.render();" },
   { "name": "settings-your-data", "hash": "#preferences", "before": "mock.S.ptab = 'data'; mock.S.restoreOpen = true; mock.S.exportOpen = true; mock.render();" },
   { "name": "term-explainer", "hash": "#trade", "before": "mock.startSession('replay'); mock.S.tk.thesis = 'Pullback to the 20 EMA in an uptrend.'; mock.render(); document.getElementById('quote').scrollIntoView({ block: 'center' }); mock.tip([...document.querySelectorAll('#quote .term')][1]);" },
-  { "name": "progress-stats-and-titles", "hash": "#progress", "before": "document.getElementById('titles').scrollIntoView({ block: 'start' }); window.scrollBy(0, -56);" }
+  { "name": "progress-stats-and-titles", "hash": "#progress", "before": "document.getElementById('titles').scrollIntoView({ block: 'start' }); window.scrollBy(0, -56);" },
+  { "name": "home-open-trades", "hash": "#trade", "before": "mock.startSession('replay'); mock.render(); document.querySelector('#switcher [data-act=pause]').click();" },
+  { "name": "home-open-trades-empty", "hash": "#home", "before": "mock.S.open = []; mock.render(); document.getElementById('opentrades').scrollIntoView({ block: 'start' }); window.scrollBy(0, -56);" },
+  { "name": "home-open-trades-live", "hash": "#home", "before": "mock.S.form.mode = 'live'; mock.startSession(); mock.render(); document.getElementById('opentrades').scrollIntoView({ block: 'start' }); window.scrollBy(0, -56);" },
+  { "name": "home-session-ended", "hash": "#home", "before": "mock.S.flash = mock.endSession(2); mock.render(); document.getElementById('opentrades').scrollIntoView({ block: 'start' }); window.scrollBy(0, -56);" },
+  { "name": "trade-session-switcher", "hash": "#trade", "before": "mock.startSession('replay'); mock.render(); document.querySelector('#switcher [data-act=resume][data-id=\"1\"]').click();" },
+  { "name": "trade-pause", "hash": "#trade", "before": "mock.switchTo(1); mock.pauseCurrent(); mock.render();" },
+  { "name": "trade-end-session-warning", "hash": "#trade", "before": "document.querySelector('#switcher [data-act=resume][data-id=\"1\"]').click(); document.querySelector('#switcher [data-act=end]').click();" },
+  { "name": "trade-session-limit-reached", "hash": "#trade", "before": "mock.startSession('replay'); mock.startSession('replay'); mock.render();" },
+  { "name": "session-start-limit-reached", "hash": "#session", "before": "mock.startSession('replay'); mock.startSession('replay'); mock.render();" },
+  { "name": "trade-assessment-no-pause", "hash": "#trade", "before": "mock.S.form.mode = 'assess'; mock.startSession(); mock.render(); document.querySelector('#switcher [data-act=resume][data-id=\"1\"]').click();" },
+  { "name": "trade-live-in-tracker", "hash": "#trade", "before": "mock.S.form.mode = 'live'; mock.startSession(); mock.render();" }
 ]

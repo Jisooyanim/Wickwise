@@ -111,6 +111,11 @@ tr.click{cursor:pointer}tr.click:hover td,tr.click:hover th{background:var(--rs)
 #tip.show{display:block}
 .guide{display:block;font-size:12px;line-height:1.4;color:var(--mu);background:var(--rs);border-left:3px solid var(--ok);padding:6px 8px;border-radius:4px}
 .state{display:inline-block;font-size:11px;padding:0 6px;border-radius:4px;background:var(--wns);color:var(--wn)}
+.sessbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--ln);background:var(--cv)}
+.sw{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 10px;border:1px solid var(--st);border-radius:6px;background:none;font-size:12.5px;color:var(--mu)}
+.sw:hover{background:var(--rs)}.sw.on{border-color:var(--fg);background:var(--rs);color:var(--fg);font-weight:600}
+.sw .chip{font-size:11px;padding:0 6px;font-weight:400}
+table.ot th,table.ot td{padding:8px 10px;font-variant-numeric:tabular-nums}
 details.more>summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}details.more>summary::before{content:'▸';margin-right:6px}details.more[open]>summary::before{content:'▾'}
 #dlg{position:fixed;inset:0;background:rgb(0 0 0 / .55);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
 #dlg.show{display:flex}
@@ -174,7 +179,7 @@ const GLOSS = {
   Spread: 'The gap between the best price buyers offer and the best price sellers ask.',
   'Real risk': 'How much of your account you lose if the stop is hit, including fees and slippage. Worked out by the app when you confirm.',
   'Reward : risk': 'What the target would win compared with what the stop would lose, after costs. 2 : 1 means twice as much.',
-  'Blind mode': 'Hides what could tell you the coin or the date: dates become bar numbers, prices start at 100, the coin is “Coin A”, and volume is shown only as relative volume. Percentages, fees and R stay true.',
+  'Blind mode': 'Hides what could tell you the coin or the date: dates become bar numbers, prices start at 100, the coin is “Coin A” (Coin B, Coin C… when several sessions are open), and volume is shown only as relative volume. Percentages, fees and R stay true.',
   Rebased: 'In blind mode every price is multiplied by the same number so the session starts at 100. Percentages stay exactly the same.',
   'Relative volume': 'How busy this candle was compared with the average of the last 20 candles. 2× means twice as busy as usual.',
   Volume: 'How much of the coin changed hands during the candle.',
@@ -199,7 +204,12 @@ const GLOSS = {
   Effort: 'How hard the coach thinks before it answers. Higher is more thorough and costs more.',
   'Spend cap': 'The most the coach may spend in a calendar month (UTC). At the cap, interviews wait until you raise it or the month ends.',
   Stablecoin: 'A coin designed to stay at a fixed value, usually one US dollar.',
-  Sandbox: 'A practice account with pretend money, made fresh for each replay session.'
+  Sandbox: 'A practice account with pretend money, made fresh for each replay session.',
+  'Running result': 'What this trade would show in R if it closed right now at the last price its session has shown, fees included. It moves with the price and is final only when the trade closes.',
+  'Open sessions': 'Sessions you started and haven’t ended. Up to 5 replay, chosen-period or drill sessions can stay open, each with its own chart, practice account, position and pending order. Your live account is separate.',
+  Paused: 'A paused session stands still: no new candles appear and no order is checked until you resume it. Pausing is not an exit: your position and orders stay as they are.',
+  'One sitting': 'Lesson practice trades and assessment scenarios can’t be paused. Leaving one ends it.',
+  'Blind coin': 'In a blind session the coin is hidden. The letters (Coin A, Coin B…) only tell your open sessions apart.'
 };
 const tm = (word, key = word, focus = true) => `<span class="term" ${focus ? 'tabindex="0"' : ''} data-tip="${esc(GLOSS[key] || '')}">${word}</span>`;
 
@@ -327,15 +337,75 @@ function gen(seed) {
   return out;
 }
 
+/* ---------- open sessions (DEC-57, R53) ----------
+   Up to 5 blind-replay, chosen-period and drill sessions stay open at once. Each keeps its own cursor, practice account,
+   one position and at most one pending entry order. The session on screen lives in S (S.sess, S.cursor, S.pos …);
+   every other open session keeps a copy of those fields in its record in S.open. */
+const MAX_OPEN = 5;
+const PAUSABLE = ['replay', 'chosen', 'drill'];
+const ONE_SITTING = ['handson', 'assess'];
+const SKEYS = ['sess', 'cursor', 'pos', 'orders', 'history', 'balance', 'sellNext', 'lastClose', 'ot', 'tk'];
+const newOt = () => ({ side: 'buy', type: 'limit', stype: 'market', price: '', trig: '', amount: '', tp: '', sl: '', sellpx: '', reason: 'thesis' });
+const newTk = () => ({ level: true, candle: true, gut: false, trend: false, rsi: false, sigtf: '1h', thesis: '', inv: '', mood: 'calm', conf: '3' });
+const BARS = {};
+function barsFor(ss) {
+  const k = ss.seed + ':' + ss.factor + ':' + ss.coin;
+  if (!BARS[k]) { const f = ss.factor, cfg = COINS[ss.coin] || COINS.ETH; BARS[k] = gen(ss.seed).map((b) => ({ ...b, o: b.o * f, h: b.h * f, l: b.l * f, c: b.c * f, e20: b.e20 * f, e50: b.e50 * f, atr: b.atr * f, v: b.v * cfg.vol })); }
+  return BARS[k];
+}
+/* Seeded open sessions, so the tracker has something to show. Every price comes from that session's own candles up to its
+   cursor; the stop and target were never touched after entry, and each size is within the $10,000 practice account. No grades. */
+function seedSessions() {
+  const now = Date.now(), H = 3600000, f = 0.001, r2 = (v) => Math.round(v * 100) / 100;
+  const mk = (id, mode, modeLabel, blind, coin, coinLabel, seed, tf) => {
+    const cfg = COINS[coin], factor = (blind ? 100 : cfg.base) / gen(seed)[69].c;
+    return { id, mode, modeLabel, tf, blind, seed, factor, coin, coinLabel, halfSpread: blind ? 0.00035 : cfg.hs, pStep: 0.01, qStep: blind ? 0.0001 : cfg.q, t0: Date.UTC(2025, 2, 3, 0, 0), entries: [] };
+  };
+  /* A limit buy planned on the bar before `at`, with its stop 1.4 ATR below and its target 2.5 times the risk above, sized for `pct`% risk. */
+  const plan = (ss, id, at, px, pct, sigs, thesis, inv) => {
+    const B = barsFor(ss), b = B[at - 1], p5 = B[at - 6], sl = ss.halfSpread + 0.05 * b.atr / b.c;
+    const entry = r2(px), stop = r2(entry - 1.4 * b.atr), target = r2(entry + 2.5 * (entry - stop));
+    const per = (entry - stop) + entry * f + stop * f + stop * sl;
+    const qty = Math.floor(Math.min(10000 * pct / 100 / per, 10000 / (entry * (1 + f))) / ss.qStep + 1e-9) * ss.qStep;
+    const tgt = Math.min(target, entry + 6 * b.atr), rr = ((tgt - entry) - entry * f - tgt * f) / per;
+    const stopAtr = (entry - stop) / b.atr, chase = Math.max(0, (entry - b.e20) / b.atr), tags = [];
+    if (stopAtr < 1) tags.push('tight-stop');
+    if (b.e20 < b.e50 && b.e50 < p5.e50) tags.push('counter-trend');
+    if (rr < 1.5) tags.push('bad-rr');
+    if (chase > 1) tags.push('chasing');
+    return { id, type: 'limit', price: entry, trig: 0, qty, sl: stop, tp: target, tags, sigs, sigtf: ss.tf, thesis, inv, mood: 'calm', conf: '3', realRisk: qty * per / 10000 * 100, rr, stopAtr, chase, selfOnly: false, trendOK: false, state: 'pending', per };
+  };
+  const rec = (ss, cursor, ago, pos, orders, history) => {
+    const B = barsFor(ss);
+    if (pos) for (let i = pos.ei + 1; i < cursor; i++) if (B[i].l <= pos.stop || B[i].h > pos.target) console.error('Seeded session ' + ss.id + ': its stop or target was reached at bar ' + i);
+    orders.forEach((o) => { for (let i = cursor - 4; i < cursor; i++) if (B[i].l < o.price) console.error('Seeded session ' + ss.id + ': its pending order would have filled at bar ' + i); });
+    return { id: ss.id, mode: ss.mode, state: 'paused', lastUsed: now - ago, data: { sess: ss, cursor, pos, orders, history, balance: 10000, sellNext: null, lastClose: '', ot: newOt(), tk: { ...newTk(), sigtf: ss.tf } } };
+  };
+  const fill = (ss, o, ei) => { ss.entries.push(ei); const { per, ...ord } = o; return { ...ord, entry: o.price, stop: o.sl, target: o.tp, origTp: o.tp, per, ei, equity: 10000, riskFill: o.realRisk, reduced: false }; };
+  const a = mk(1, 'replay', 'Blind replay', true, 'ETH', 'Coin A', 101, '1h'), ea = 100;
+  const oa = plan(a, 1, ea, barsFor(a)[ea].o, 0.6, ['Candle direction', 'Planned level'], 'Higher lows since bar 95; buying the bounce off the 20 EMA.', 'A close below the last swing low.');
+  const b = mk(2, 'chosen', 'Chosen period', false, 'BTC', 'BTC / USDT', 203, '4h'), eb = 128;
+  const ob = plan(b, 2, eb, barsFor(b)[eb].o, 0.55, ['Planned level'], 'Buying at the level where it bounced twice last week.', 'A 4-hour close under that level.');
+  const c = mk(3, 'drill', 'Trend drill', true, 'ETH', 'Coin B', 301, '1h'), cc = 116, Bc = barsFor(c);
+  const lowSince = Math.min(...Bc.slice(cc - 4, cc).map((x) => x.l));
+  const oc = plan(c, 3, cc, lowSince - 0.5 * Bc[cc - 1].atr, 0.55, ['Candle direction', 'Planned level'], 'Waiting for a pullback toward the 20 EMA in this uptrend.', 'A close below the 50 EMA.');
+  const { per: _p, ...ocOrder } = oc;
+  return [
+    rec(a, 108, 2 * H, fill(a, oa, ea), [], [{ id: 1, type: 'limit', qty: oa.qty, price: oa.price, state: 'filled' }]),
+    rec(b, 132, 26 * H, fill(b, ob, eb), [], [{ id: 2, type: 'limit', qty: ob.qty, price: ob.price, state: 'filled' }]),
+    rec(c, cc, 74 * H, null, [ocOrder], [])
+  ];
+}
+
 const fresh = () => ({
   agreed: false, hours: '3-5', cred: 'key', replacing: false, mockOffline: false, model: 'opus', effort: 'medium', cap: 5, spent: 0.42, everyWin: false, moreOpen: false,
   fee: 0.1, start: 10000, maxTrades: 5, defTf: '1h', blindDefault: true, tz: 'utc', slip: 'real', theme: 'dark', cstyle: 'hollow', ccolor: 'greenred',
   levelsDone: 5, l6: 1, selLevel: 5, quiz: { i: 0, pick: null, score: 0, done: false }, quizPassed: false, handson: { status: 'none', msg: '' }, handsLive: false,
   note: false, selSkill: 4, filter: 'all', ptab: 'coach',
-  sess: null, sessCount: 0, form: { mode: 'replay', coin: 'hidden', tf: '1h', blind: true },
-  tk: { level: true, candle: true, gut: false, trend: false, rsi: false, sigtf: '1h', thesis: '', inv: '', mood: 'calm', conf: '3' },
+  sess: null, sessCount: 0, sessSeq: 3, open: seedSessions(), flash: '', dlg: null, scrollTo: '', form: { mode: 'replay', coin: 'hidden', tf: '1h', blind: true },
+  tk: newTk(),
   side: 'ticket', goal: 3, drill: 2, activeReview: null, lastClose: '',
-  ot: { side: 'buy', type: 'limit', stype: 'market', price: '', trig: '', amount: '', tp: '', sl: '', sellpx: '', reason: 'thesis' }, orders: [], history: [], orderSeq: 0, sellNext: null,
+  ot: newOt(), orders: [], history: [], orderSeq: 3, sellNext: null,
   monthOther: 0, lastLoss: null, keyTest: '',
   skill: { 'Market basics': 78, Candles: 71, 'Orders and execution': 64, 'Position sizing': 48, 'Stop placement': 46, Trend: 55, Discipline: 61 },
   trades: seedTrades(),
@@ -357,8 +427,10 @@ function slipFrac(bar) { if (S.slip === 'off' || !S.sess) return 0; const base =
 const reservedFor = (o) => (o.type === 'market' ? 0 : o.price * o.qty * (1 + S.fee / 100));
 const avail = () => S.balance - S.orders.reduce((a, o) => a + reservedFor(o), 0);
 const lossPct = (t) => (t.r < 0 ? (t.lossPct != null ? t.lossPct : -t.r * t.realRisk) : 0);
+/* The 6% rule counts across sessions (DEC-31, DEC-37, DEC-57): open and pending risk of every open session is added. */
 function monthUsed() {
-  return { loss: S.trades.reduce((a, t) => a + lossPct(t), 0) + S.monthOther, open: S.pos ? S.pos.realRisk : 0, pend: S.orders.reduce((a, o) => a + o.realRisk, 0) };
+  const all = [S, ...S.open.filter((r) => !(S.sess && r.id === S.sess.id)).map((r) => r.data)];
+  return { loss: S.trades.reduce((a, t) => a + lossPct(t), 0) + S.monthOther, open: all.reduce((a, d) => a + (d.pos ? d.pos.realRisk : 0), 0), pend: all.reduce((a, d) => a + d.orders.reduce((b, o) => b + o.realRisk, 0), 0) };
 }
 const unitName = () => (S.sess.blind ? 'units' : S.sess.coin);
 const trendUnlocked = () => S.levelsDone >= 6 || (S.sess && S.sess.mode === 'handson');
@@ -415,7 +487,7 @@ function liveTags(q) {
   if (q.rr < 1.5) t.push('bad-rr');
   if (q.chase > 1) t.push('chasing');
   const L = S.lastLoss;
-  if (L && Date.now() - L.at < 600000 && (!(L.sess === S.sessCount && S.cursor - L.bar >= 3) || q.realRisk > 1.5 * L.risk)) t.push('revenge');
+  if (L && Date.now() - L.at < 600000 && (!(L.sess === S.sess.id && S.cursor - L.bar >= 3) || q.realRisk > 1.5 * L.risk)) t.push('revenge');
   if (S.sess.entries.filter((i) => i > S.cursor - 100).length + 1 > S.maxTrades) t.push('overtrading');
   return t;
 }
@@ -453,8 +525,9 @@ function closeTrade(exit, reason) {
   const tags = [...p.tags]; if (why === 'other') tags.push('unplanned-exit');
   S.balance += pnl;
   const loss = pnl < 0, feeOnly = gross >= 0 && pnl < 0;
-  const tr = { id, coin: S.sess.coinLabel, mode: S.sess.modeLabel, sigs: p.sigs, sigtf: p.sigtf, r: R, grade: null, tags, thesis: p.thesis, inv: p.inv, mood: p.mood, conf: p.conf, realRisk: p.realRisk, riskFill: p.riskFill, rr: p.rr, stopAtr: p.stopAtr, chase: p.chase, selfOnly: p.selfOnly, live: true, review: '', feeOnly, reduced: p.reduced, lossPct: loss ? -pnl / p.equity * 100 : 0, seed: S.sess.seed, factor: S.sess.factor, ei: p.ei, xi: S.cursor - 1, entry: p.entry, stop: p.stop, target: p.target, exitPx: exit, exitReason: why, blind: S.sess.blind };
-  if (loss) S.lastLoss = { sess: S.sessCount, bar: S.cursor - 1, at: Date.now(), risk: p.realRisk };
+  const tr = { id, coin: S.sess.coinLabel, mode: S.sess.modeLabel, sigs: p.sigs, sigtf: p.sigtf, r: R, grade: null, tags, thesis: p.thesis, inv: p.inv, mood: p.mood, conf: p.conf, realRisk: p.realRisk, riskFill: p.riskFill, rr: p.rr, stopAtr: p.stopAtr, chase: p.chase, selfOnly: p.selfOnly, live: true, review: '', feeOnly, reduced: p.reduced, lossPct: loss ? -pnl / p.equity * 100 : 0, seed: S.sess.seed, factor: S.sess.factor, ei: p.ei, xi: S.cursor - 1, entry: p.entry, stop: p.stop, target: p.target, exitPx: exit, exitReason: why, blind: S.sess.blind, sessionEnd: !!p.sessionEnd };
+  S.sess.closed = (S.sess.closed || 0) + 1;
+  if (loss) S.lastLoss = { sess: S.sess.id, bar: S.cursor - 1, at: Date.now(), risk: p.realRisk };
   S.trades.push(tr);
   const script = scriptFor(tr);
   if (loss || script === 'lucky' || S.everyWin) {
@@ -464,7 +537,7 @@ function closeTrade(exit, reason) {
   } else tr.review = tags.length ? 'Not needed' : 'Praise card';
   const held = tr.xi - p.ei, qual = p.realRisk >= 0.5 && held >= 3, atrOK = p.stopAtr >= 1;
   if (qual && atrOK && S.goal < 10) S.goal++;
-  S.lastClose = 'Trade #' + id + ' closed (' + ({ stop: 'stop hit', target: 'target hit', 'tp-moved': 'moved take profit hit', thesis: 'closed by you: thesis broke', time: 'closed by you: time stop', other: 'closed by you: other' })[why] + ', ' + sR(R) + '). Tags: ' + (tags.join(', ') || 'none') + '. ' + SAMPLE + '. ' + (qual ? (atrOK ? 'Counted toward your stop-placement goal.' : 'Qualifying trade, but the stop was under 1 ATR: not counted toward your goal.') : 'Held under 3 candles or risk under 0.5%: it doesn’t count toward goals or level trade counts.');
+  S.lastClose = 'Trade #' + id + ' closed (' + (p.sessionEnd ? 'session ended: closed at the last price shown, ' + pxS(exit) + ', flag “session end”, counted as a manual exit with the reason “other”' : ({ stop: 'stop hit', target: 'target hit', 'tp-moved': 'moved take profit hit', thesis: 'closed by you: thesis broke', time: 'closed by you: time stop', other: 'closed by you: other' })[why]) + ', ' + sR(R) + '). Tags: ' + (tags.join(', ') || 'none') + '. ' + SAMPLE + '. ' + (qual ? (atrOK ? 'Counted toward your stop-placement goal.' : 'Qualifying trade, but the stop was under 1 ATR: not counted toward your goal.') : 'Held under 3 candles or risk under 0.5%: it doesn’t count toward goals or level trade counts.');
   if (S.sess.mode === 'drill' && !tags.includes('counter-trend') && S.drill < 5) S.drill++;
   tags.forEach((t) => { const m = TAG[t].skill; S.skill[m[0]] = Math.max(5, (S.skill[m[0]] ?? 50) + m[1]); });
   if (!tags.length) S.skill.Discipline = Math.min(98, S.skill.Discipline + 3);
@@ -481,6 +554,7 @@ function closeTrade(exit, reason) {
 }
 
 function advance(n) {
+  if (!S.sess || isPaused()) { S.playing = false; render(); return; } /* a paused session's clock stands still (DEC-57) */
   for (let k = 0; k < n && S.cursor < D.length; k++) {
     const bar = D[S.cursor]; S.cursor++;
     const sl = slipFrac(D[S.cursor - 2] || bar);
@@ -507,7 +581,7 @@ function advance(n) {
 }
 
 function placeBuy() {
-  if (!S.sess || S.pos || S.orders.length) return false;
+  if (!S.sess || isPaused() || S.pos || S.orders.length) return false;
   const q = quote(); if (!q.ok || !sigNames().length || S.tk.thesis.trim().length < 5) return false;
   const o = S.ot, name = o.type === 'market' ? 'Market' : o.type === 'limit' ? 'Limit' : 'Stop Limit';
   if (q.refusal) {
@@ -526,8 +600,80 @@ function placeBuy() {
   render(); return true;
 }
 function sellNow(reason) {
-  if (!S.pos) return;
+  if (!S.pos || isPaused()) return;
   S.sellNext = reason; S.lastClose = 'Market sell sent: it fills at the next candle’s open.'; advance(1);
+}
+
+/* ---------- pause, resume, switch and end sessions (DEC-57) ---------- */
+const recOf = (id) => S.open.find((r) => r.id === id);
+const curRec = () => (S.sess ? recOf(S.sess.id) : null);
+const dataOf = (r) => (S.sess && r.id === S.sess.id ? S : r.data);
+const isPaused = () => { const r = curRec(); return !!(r && r.state === 'paused'); };
+const pausableN = () => S.open.filter((r) => PAUSABLE.includes(r.mode)).length;
+const atLimit = () => pausableN() >= MAX_OPEN;
+const sessName = (d) => d.sess.modeLabel + ' · ' + d.sess.coinLabel;
+/* The last candle a session has shown: the bar just before its own cursor, never a later one (DEC-06, DEC-07). */
+const lastSeen = (d) => barsFor(d.sess)[d.cursor - 1];
+/* Running result in R, worked out the same way as a close at that price (fees on both fills, no slippage). */
+function runningR(d) {
+  const p = d.pos; if (!p) return null;
+  const last = lastSeen(d).c, f = S.fee / 100;
+  return (p.qty * (last - p.entry) - p.qty * (p.entry + last) * f) / (p.qty * p.per);
+}
+function ago(ms) { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : m < 2880 ? 'yesterday' : Math.round(m / 1440) + ' days ago'; }
+function nextLetter() { const used = S.open.map((r) => dataOf(r).sess.coinLabel); return 'Coin ' + [...'ABCDEFGHIJ'].find((l) => !used.includes('Coin ' + l)); }
+function stash() { const r = curRec(); if (r) r.data = JSON.parse(JSON.stringify(Object.fromEntries(SKEYS.map((k) => [k, S[k]])))); }
+function unload() { S.playing = false; S.sess = null; S.pos = null; S.orders = []; S.history = []; S.cursor = 0; S.sellNext = null; S.lastClose = ''; S.balance = S.start; D = []; }
+function loadRec(r) { Object.assign(S, JSON.parse(JSON.stringify(r.data))); D = barsFor(S.sess); S.playing = false; if (!S.ot.price) prefill(); }
+/* Takes the session on screen off the screen: a pausable one is paused, live keeps running, a one-sitting one ends. */
+function leaveCurrent() {
+  const r = curRec(); if (!r) { unload(); return ''; }
+  if (ONE_SITTING.includes(r.mode)) return endSession(r.id);
+  let msg = '';
+  if (r.mode === 'live') msg = 'Your live account keeps running.';
+  else if (r.state === 'active') { r.state = 'paused'; msg = sessName(S) + ' was paused. It waits under Open sessions exactly as you left it.'; }
+  r.lastUsed = Date.now(); stash(); unload(); return msg;
+}
+function pauseCurrent() {
+  const r = curRec(); if (!r || !PAUSABLE.includes(r.mode)) return;
+  setPlay(false); r.state = 'paused'; r.lastUsed = Date.now();
+  S.flash = sessName(S) + ' is paused. Its chart stands still: no new candles and no order is checked until you resume it. Your ' + (S.pos ? 'position stays open' : S.orders.length ? 'pending order stays as it is' : 'practice account stays as it is') + '.';
+}
+function switchTo(id) {
+  const r = recOf(id); if (!r) return;
+  if (S.sess && S.sess.id === id) { if (r.state === 'paused') { r.state = 'active'; S.lastClose = 'Resumed ' + sessName(S) + '.'; } r.lastUsed = Date.now(); return; }
+  const msg = leaveCurrent();
+  loadRec(r); if (r.state === 'paused') r.state = 'active'; r.lastUsed = Date.now();
+  S.side = 'ticket'; S.lastClose = (msg ? msg + ' ' : '') + 'Resumed ' + sessName(S) + ' at ' + (S.sess.blind ? 'bar #' + S.cursor : barTime(S.cursor - 1)) + ', where you left it.';
+}
+/* Ending is the only thing that closes a position: at the last visible price, flagged session end, graded as a manual "other" exit. */
+function endSession(id) {
+  const r = recOf(id); if (!r) return '';
+  const back = S.sess && S.sess.id !== id ? S.sess.id : null;
+  if (back) stash();
+  if (!S.sess || S.sess.id !== id) loadRec(r);
+  const mode = r.mode, finished = (S.sess.closed || 0) > 0;
+  let msg = sessName(S) + ' ended.';
+  if (S.orders.length) { S.orders.forEach((o) => S.history.unshift({ id: o.id, type: o.type, qty: o.qty, price: o.price, state: 'cancelled' })); S.orders = []; msg += ' Its pending order was cancelled.'; }
+  if (S.pos) { S.pos.sessionEnd = true; closeTrade(lastSeen(S).c, 'other'); msg += ' ' + S.lastClose; }
+  if (mode === 'assess') msg += finished ? '' : ' The assessment scenario was left unfinished, so it counts as skipped, and a skipped scenario counts as F.';
+  if (mode === 'handson' && S.handson.status === 'active') { S.handson = { status: 'failed', msg: 'Practice trade left before a trade closed, so it isn’t passed. You can try again straight away; your quiz stays passed.' }; msg += ' ' + S.handson.msg; }
+  S.open = S.open.filter((x) => x.id !== id); unload();
+  if (back) loadRec(recOf(back));
+  return msg;
+}
+/* Leaving a lesson practice trade or an assessment scenario ends it, so the visitor is asked first. */
+function requestLeave(then) {
+  const r = curRec();
+  if (r && ONE_SITTING.includes(r.mode) && !(then.do === 'resume' && then.id === r.id)) { S.dlg = { kind: 'leave', then }; return; }
+  perform(then);
+}
+function perform(then) {
+  S.dlg = null;
+  if (then.do === 'start') { if (startSession()) location.hash = 'trade'; }
+  if (then.do === 'handson') { startSession('handson'); S.handson = { status: 'active', msg: '' }; S.tk.trend = false; location.hash = 'trade'; }
+  if (then.do === 'resume') { switchTo(then.id); location.hash = 'trade'; }
+  if (then.do === 'end') S.flash = endSession(then.id);
 }
 
 /* ---------- coach (DEC-11, DEC-17..20, DEC-34, DEC-39; R7, R18, R19, R52) ---------- */
@@ -603,6 +749,63 @@ function stats() {
 const caution = (n) => (n < 30 ? `<span class="chip cwn">Caution: only ${n} trade${n === 1 ? '' : 's'}, so this is mostly luck</span>` : `<span class="fa xs">n = ${n}</span>`);
 const nextLesson = () => (S.l6 < 2 ? ['Level 6 · Trend', 'Lesson 2 of 4: Moving averages', '#lesson'] : ['Level 6 · Trend', 'Lesson 3 of 4: Crossovers', '#learn']);
 
+/* ---------- Open trades tracker (Home) and session switcher (Trade), DEC-57 ---------- */
+const qdOf = (ss) => Math.round(-Math.log10(ss.qStep));
+const unitOf = (ss) => (ss.blind ? 'units' : ss.coin);
+const coinCell = (ss) => (ss.blind ? tm(esc(ss.coinLabel), 'Blind coin', false) : esc(ss.coinLabel));
+function stateChip(r) {
+  if (r.mode === 'live') return '<span class="chip cok">live</span>';
+  if (ONE_SITTING.includes(r.mode)) return `<span class="chip">${tm('one sitting', 'One sitting', false)}</span>`;
+  return r.state === 'paused' ? `<span class="chip cwn">${tm('paused', 'Paused', false)}</span>` : '<span class="chip cok">active</span>';
+}
+function orderLine(o, ss) {
+  const name = o.type === 'limit' ? 'Limit' : o.type === 'stoplimit' ? 'Stop Limit' : 'Market';
+  return `${name} buy @ ${o.type === 'market' ? 'market' : pxS(o.price)}<br><span class="fa xs">${fx(o.qty, qdOf(ss))} ${unitOf(ss)} · TP ${pxS(o.tp)} · SL ${pxS(o.sl)}</span>`;
+}
+const flashHtml = () => (S.flash ? `<p class="warn" id="flash" role="status">${esc(S.flash)}</p>` : '');
+function trackerHtml() {
+  const n = pausableN(), live = S.open.some((r) => r.mode === 'live');
+  const rows = S.open.map((r) => {
+    const d = dataOf(r), ss = d.sess, p = d.pos, o = d.orders[0], R = runningR(d), onScreen = S.sess && S.sess.id === r.id && r.state !== 'paused';
+    return `<tr data-sid="${r.id}"><td><b style="font-weight:600">${coinCell(ss)}</b></td><td>${esc(ss.modeLabel)}<br>${stateChip(r)}</td>
+<td>${p ? fx(p.qty, qdOf(ss)) + ' ' + unitOf(ss) + `<br><span class="fa xs">${money(p.qty * p.entry)} of ${money(d.balance)}</span>` : '<span class="fa">none</span>'}</td>
+<td>${p ? pxS(p.entry) : '—'}</td><td>${p ? pxS(p.stop) : '—'}</td><td>${p ? pxS(p.target) : '—'}</td>
+<td>${o ? orderLine(o, ss) : '<span class="fa">none</span>'}</td>
+<td>${R == null ? '<span class="fa">no position yet</span>' : `<b style="color:${R >= 0 ? 'var(--ok)' : 'var(--dn)'}">${sR(R)}</b><br><span class="fa xs">at ${pxS(lastSeen(d).c)}, ${ss.blind ? 'bar #' + d.cursor : 'last candle shown'}</span>`}</td>
+<td>${onScreen ? 'now' : ago(r.lastUsed)}</td>
+<td style="white-space:nowrap"><button class="btn" style="min-height:32px" data-act="resume" data-id="${r.id}">${r.mode === 'live' || onScreen ? 'Open' : 'Resume'}</button>${r.mode === 'live' ? '' : ` <button class="btn" style="min-height:32px" data-act="end" data-id="${r.id}">End</button>`}</td></tr>`;
+  }).join('');
+  return `<section class="card" id="opentrades"><div class="row" style="align-items:center"><h2 style="flex:1">Open trades</h2><span class="fa xs">${tm('Open sessions', 'Open sessions')}: ${n} of ${MAX_OPEN}${live ? ' · plus your live account' : ''}</span><a class="tab" href="#trade">Open Trade</a></div>
+${flashHtml()}
+${S.open.length ? `<div class="scroll"><table class="ot" style="min-width:860px"><thead><tr><th>Coin</th><th>Session</th><th>Position</th><th>Entry</th><th>${tm('Stop', 'Stop Loss', false)}</th><th>${tm('Target', 'Take Profit', false)}</th><th>Pending order</th><th>${tm('Running result', 'Running result')} (${tm('R', 'R', false)})</th><th>Last used</th><th><span class="fa xs">Actions</span></th></tr></thead><tbody>${rows}</tbody></table></div>
+<span class="fa xs">Each figure is worked out by the app from the candles that session has already shown, never a later one. A paused session stands still until you resume it. End closes any open position at the last price shown.</span>`
+    : `<div class="card" id="noopen" style="background:var(--cv);align-items:flex-start"><b style="font-weight:600">Nothing open right now.</b><span class="mu sm">When you pause a session it waits here with its chart, practice account, position and pending order exactly as you left it. Up to ${MAX_OPEN} can stay open at once.</span><a class="pri" href="#session">Start a session</a></div>`}
+</section>`;
+}
+function switcherHtml() {
+  const cur = curRec(), lim = atLimit();
+  const chips = S.open.map((r) => { const d = dataOf(r), on = cur && cur.id === r.id; return `<button class="sw ${on ? 'on' : ''}" data-act="resume" data-id="${r.id}" aria-pressed="${!!on}" title="${on ? 'On screen' : r.mode === 'live' ? 'Open your live account' : 'Resume this session'}">${esc(d.sess.coinLabel)} · ${esc(d.sess.modeLabel)} ${stateChip(r)}</button>`; }).join('');
+  const acts = !cur ? '' : PAUSABLE.includes(cur.mode)
+    ? (cur.state === 'paused' ? `<button class="pri" data-act="resume" data-id="${cur.id}">Resume</button>` : `<button class="btn" style="min-height:34px" data-act="pause" title="Keep this session open, exactly as it is, and go to Open trades">Pause</button>`) + `<button class="btn" style="min-height:34px" data-act="end" data-id="${cur.id}">End session</button>`
+    : cur.mode === 'live' ? '<span class="fa xs">Live keeps running while the app is open, so it can’t be paused.</span>'
+    : `<button class="btn" style="min-height:34px" data-act="end" data-id="${cur.id}">End ${cur.mode === 'assess' ? 'scenario' : 'practice trade'}</button>`;
+  return `<div class="sessbar" id="switcher" role="group" aria-label="Open sessions"><span class="lbl">${tm('Open sessions', 'Open sessions')} (${pausableN()} of ${MAX_OPEN})</span>${chips || '<span class="fa xs">None open</span>'}<span class="spacer"></span>${acts}
+${lim ? '<button class="btn" style="min-height:34px" disabled>New session</button>' : '<a class="btn" style="min-height:34px" href="#session">New session</a>'}
+${lim ? `<span class="xs wn" id="limitnote" style="flex-basis:100%;text-align:right">${MAX_OPEN} sessions are open, the most allowed, so you can’t start another. End one first (End session here, or End on Home under Open trades).</span>` : ''}</div>`;
+}
+function dlgHtml() {
+  const g = S.dlg, id = g.kind === 'end' ? g.id : curRec() && curRec().id, r = recOf(id); if (!r) return '';
+  const d = dataOf(r), ss = d.sess, p = d.pos, o = d.orders[0], R = runningR(d), one = ONE_SITTING.includes(r.mode);
+  const what = r.mode === 'assess' ? 'assessment scenario' : r.mode === 'handson' ? 'practice trade' : 'session';
+  const posTxt = p ? `<p class="sm">You still hold a position: ${fx(p.qty, qdOf(ss))} ${unitOf(ss)} bought at ${pxS(p.entry)} (running result ${sR(R)}). Ending ${g.kind === 'end' ? 'the session' : 'it'} closes it <b>now, at the last price this session has shown (${pxS(lastSeen(d).c)})</b>, flagged “session end”.</p><p class="sm">When the app grades the trade, this counts as closing it early by hand with the reason “other”, which scores lowest for following your plan (check 3.2).</p>` : '';
+  const ordTxt = o ? `<p class="sm">Your pending ${o.type === 'stoplimit' ? 'Stop Limit' : o.type} buy is cancelled and the cash it held is released.</p>` : '';
+  const oneTxt = one ? `<p class="sm">${r.mode === 'assess' ? 'An assessment scenario is done in one sitting: it can’t be paused. Leaving it unfinished ends it, and a skipped scenario counts as F.' : 'A lesson’s practice trade is done in one sitting: it can’t be paused. Leaving it ends it; if no trade has closed yet it isn’t passed, and you can start it again from the lesson.'}</p>` : '';
+  const title = g.kind === 'end' ? (one ? 'End this ' + what + '?' : 'End this session?') : 'Leave this ' + what + '?';
+  const ok = g.kind === 'end' ? (p ? 'End and close the trade' : 'End ' + what) : 'Leave and end it';
+  return `<div class="card" id="dlgcard"><h2 id="dlgt">${title}</h2><span class="fa xs">${esc(sessName(d))}</span>${oneTxt}${posTxt}${ordTxt}${g.kind === 'end' && !one ? '<p class="fa xs">Its practice account closes with it. If you only want a break, use Pause instead: nothing moves while it is paused.</p>' : ''}
+<div class="row" style="justify-content:flex-end"><button class="btn" data-act="dlg-cancel">${g.kind === 'end' ? 'Keep it open' : 'Stay and finish'}</button><button class="pri" data-act="dlg-ok" style="background:var(--dn)">${ok}</button></div></div>`;
+}
+
 V.home = () => {
   const pend = S.trades.filter((t) => t.review === 'Pending review'), st = stats();
   const g3 = graded().slice(-3).map((t) => t.grade), ag = Math.floor(g3.reduce((a, b) => a + b, 0) / g3.length + 0.5);
@@ -613,8 +816,9 @@ V.home = () => {
 <div class="grid">
 <a class="card" href="${nl[2]}"><span class="lbl">Continue learning</span><h2>${nl[0]}</h2><span class="mu sm">${nl[1]}. A short read, a quiz, then one practice trade.</span></a>
 <a class="card" href="${p0 ? '#trade-' + p0.id : '#journal'}"><span class="lbl">Coach</span><h2>${pend.length ? pend.length + ' trade' + (pend.length > 1 ? 's' : '') + ' waiting for review' : 'Nothing to review'}</h2><span class="mu sm">${p0 ? 'Trade #' + p0.id + ': ' + sR(p0.r) + ', ' + (p0.grade != null ? 'process grade ' + p0.grade + ' = ' + band(p0.grade) : 'sample, not graded') + (p0.tags.length ? ' (' + p0.tags.join(', ') + ')' : '') + '.' : 'Reviews are offered after losses and lucky wins.'}</span><span class="fa xs">The first question is free. Claude is called only when you press Send, and each Send shows its cost. Queued interviews are never sent by themselves.</span></a>
-<a class="card" href="${S.sess ? '#trade' : '#session'}"><span class="lbl">Practise</span><h2>${S.sess ? 'Continue your session' : 'Start a blind replay'}</h2><span class="mu sm">${S.sess ? esc(S.sess.modeLabel) + ' · ' + esc(S.sess.coinLabel) + (S.sess.blind ? ' · bar #' + S.cursor : '') : 'A random coin and period, with the coin and dates hidden. Your own $10,000 practice account.'}</span></a>
+<a class="card" href="${S.open.length ? '#trade' : '#session'}"><span class="lbl">Practise</span><h2>${S.sess && !isPaused() ? 'Continue your session' : S.open.length ? 'Resume a session' : 'Start a blind replay'}</h2><span class="mu sm">${S.sess && !isPaused() ? esc(S.sess.modeLabel) + ' · ' + esc(S.sess.coinLabel) + (S.sess.blind ? ' · bar #' + S.cursor : '') : S.open.length ? S.open.length + ' open: each waits exactly where you left it. See Open trades below.' : 'A random coin and period, with the coin and dates hidden. Your own $10,000 practice account.'}</span></a>
 </div>
+${trackerHtml()}
 <div class="row">
 <section class="card" style="flex:2 1 460px"><div class="row" style="align-items:center"><h2 style="flex:1">Your path</h2><a class="tab" href="#learn">Open Learn</a></div>${pathHtml()}</section>
 <section class="card" style="flex:1 1 280px"><div class="row" style="align-items:center"><h2 style="flex:1">Snapshot</h2><a class="tab" href="#progress">Open Progress</a></div>
@@ -682,9 +886,9 @@ ${ans ? `<p class="sm" style="color:${q.pick === cur[2] ? 'var(--ok)' : 'var(--d
 <section class="card" id="handson-card" style="${S.quizPassed ? '' : 'opacity:.75'}"><span class="lbl">Step 3 · Practice trade</span>
 <p class="sm">Use what you just learned in one practice trade. The app checks <b>how</b> you trade, not whether it makes money:</p>
 <ul class="sm mu" style="margin:0;padding-left:20px"><li>Tick <b>Trend up</b> in your trade plan, and it must really be on the chart (20 EMA above a rising 50 EMA). This practice trade unlocks the signal for itself.</li><li>Don’t buy against the trend.</li><li>Set your stop loss and take profit as usual.</li></ul>
-<p class="sm">It runs as a ${tm('blind replay', 'Blind mode')} by default, so the lesson’s setup can be found at any time.</p>
+<p class="sm">It runs as a ${tm('blind replay', 'Blind mode')} by default, so the lesson’s setup can be found at any time. It is done in ${tm('one sitting', 'One sitting')}: it can’t be paused, and leaving it ends it.</p>
 <label class="ck"><input type="checkbox" id="handslive" data-act="handslive" ${S.handsLive ? 'checked' : ''}> Use live prices instead (simulated in this mock)</label>
-${S.handson.status === 'passed' ? `<p class="ok sm" style="font-weight:600">✓ ${esc(S.handson.msg)}</p><div class="row"><a class="pri" href="#learn">Back to the curriculum</a><button class="btn" data-act="handson">Do another practice trade</button></div>` : S.quizPassed ? `${S.handson.status === 'failed' ? `<p class="dn sm">${esc(S.handson.msg)}</p>` : ''}${S.handson.status === 'active' ? '<p class="fa sm">A practice-trade session is open.</p><div class="row"><a class="pri" href="#trade">Continue the practice trade</a></div>' : `<div><button class="pri" data-act="handson">${S.handson.status === 'failed' ? 'Try the practice trade again' : 'Start the practice trade'}</button></div>`}` : '<p class="fa xs">Unlocks after you pass the quiz.</p>'}
+${S.handson.status === 'passed' ? `<p class="ok sm" style="font-weight:600">✓ ${esc(S.handson.msg)}</p><div class="row"><a class="pri" href="#learn">Back to the curriculum</a><button class="btn" data-act="handson">Do another practice trade</button></div>` : S.quizPassed ? `${S.handson.status === 'failed' ? `<p class="dn sm">${esc(S.handson.msg)}</p>` : ''}${S.handson.status === 'active' ? '<p class="fa sm">A practice-trade session is open. Finish it in one sitting: starting or resuming another session ends it.</p><div class="row"><a class="pri" href="#trade">Continue the practice trade</a></div>' : `<div><button class="pri" data-act="handson">${S.handson.status === 'failed' ? 'Try the practice trade again' : 'Start the practice trade'}</button></div>`}` : '<p class="fa xs">Unlocks after you pass the quiz.</p>'}
 </section></div></article>
 <aside class="rt"><div class="ph">Glossary</div><dl class="pad" style="margin:0">
 <div><dt><b>EMA</b></dt><dd class="mu sm" style="margin:2px 0 0">${GLOSS.EMA}</dd></div>
@@ -710,12 +914,21 @@ V.session = () => {
 <label class="ck"><input type="checkbox" id="blind" data-act="blind" ${blindOn ? 'checked' : ''} ${locked || noBlind ? 'disabled' : ''}> <span>${tm('Blind mode')}: dates become bar numbers, prices start at 100, the coin is “Coin A”, amounts use matching units and volume is shown as relative volume</span></label>
 ${f.tf === '1m' ? '<p class="warn">1-minute candles are mostly noise and invite overtrading. 1 hour is recommended while you learn.</p>' : ''}
 ${f.mode === 'live' ? '<p class="warn">Live is suggested after level 6 and your level-4 assessment. You can still start it. In this mock the price ticks every 2 seconds.</p>' : ''}
-${f.mode === 'assess' ? '<p class="warn">Assessment trades are never refused by the 6% monthly rule: you see the warning and they still count toward it.</p>' : ''}
+${f.mode === 'assess' ? '<p class="warn">Assessment trades are never refused by the 6% monthly rule: you see the warning and they still count toward it.</p><p class="warn">An assessment scenario is done in one sitting: it can’t be paused. Leaving it unfinished ends it, and a skipped scenario counts as F.</p>' : ''}
 </div>
 <div class="card" style="flex:1 1 260px"><span class="lbl">Summary</span><h2>${M.find((m) => m[0] === f.mode)[1]} · ${f.tf}</h2>
 <div class="kv"><span>Account</span><span>New $${S.start.toLocaleString()} ${tm('sandbox', 'Sandbox')}</span><span>Market</span><span>${blindOn ? 'Coin A (hidden)' : f.coin === 'hidden' ? 'ETH / USDT' : f.coin + ' / USDT'}</span><span>Counts for</span><span>${f.mode === 'chosen' ? 'Practice only' : f.mode === 'assess' ? 'Assessment (set ' + (S.levelsDone >= 8 ? 'C' : S.levelsDone >= 4 ? 'B' : 'A') + ', due now)' : 'Skill map and path'}</span></div>
-<button class="pri" data-act="start-session">Start session</button>
-${S.sess ? '<a class="fa xs" href="#trade">or continue the current session</a>' : ''}</div>
+${(() => {
+    const lim = PAUSABLE.includes(f.mode) && atLimit(), liveOpen = f.mode === 'live' && S.open.some((r) => r.mode === 'live'), cur = curRec();
+    const note = lim ? '' : liveOpen ? 'You already have a live account: this opens it. There is only one, and it keeps running while the app is open.'
+      : cur && ONE_SITTING.includes(cur.mode) ? 'Starting this ends your ' + (cur.mode === 'assess' ? 'assessment scenario' : 'practice trade') + ' (it can’t be paused). You’ll be asked first.'
+      : cur && cur.state === 'active' && PAUSABLE.includes(cur.mode) ? 'Starting this pauses ' + sessName(S) + '. It stays open under Open sessions, exactly as you left it.' : '';
+    return `<span class="fa xs">${tm('Open sessions', 'Open sessions')}: ${pausableN()} of ${MAX_OPEN}</span>
+<button class="pri" data-act="start-session" ${lim ? 'disabled' : ''}>${liveOpen ? 'Go to your live account' : 'Start session'}</button>
+${lim ? `<p class="refuse" id="limitnote">You already have ${MAX_OPEN} open sessions, the most allowed, so a new one can’t start. End one first: on Home under Open trades, or with End session on the Trade page.</p>` : ''}
+${note ? `<span class="fa xs">${esc(note)}</span>` : ''}
+${S.open.length ? '<a class="fa xs" href="#trade">or resume an open session</a>' : ''}`;
+  })()}</div>
 </div></div>`;
 };
 
@@ -734,9 +947,9 @@ function sixMeter(q) {
 }
 
 V.trade = () => {
-  if (!S.sess) return `<div class="wrap" style="max-width:640px"><div class="card"><h1>No session open</h1><p class="mu">Pick a session type first: blind replay, chosen period, drill, assessment or live.</p><div><a class="pri" href="#session">Start a session</a></div></div></div>`;
-  const ss = S.sess, b = D[S.cursor - 1], q = quote(), p = S.pos, o = S.ot, unit = unitName(), qd = qDec(), G = guided();
-  const upl = p ? p.qty * (b.c - p.entry) : 0, sym = ss.blind ? 'COIN A' : ss.coin;
+  if (!S.sess) return switcherHtml() + `<div class="wrap" style="max-width:640px">${flashHtml()}<div class="card"><h1>${S.open.length ? 'No session on screen' : 'No session open'}</h1><p class="mu">${S.open.length ? 'Pick one of your open sessions above to resume it where you left it, or start a new one.' : 'Pick a session type first: blind replay, chosen period, drill, assessment or live.'}</p><div>${atLimit() ? '<button class="pri" disabled>Start a session</button>' : '<a class="pri" href="#session">Start a session</a>'}</div></div></div>`;
+  const ss = S.sess, b = D[S.cursor - 1], q = quote(), p = S.pos, o = S.ot, unit = unitName(), qd = qDec(), G = guided(), paused = isPaused();
+  const upl = p ? p.qty * (b.c - p.entry) : 0, sym = ss.blind ? ss.coinLabel.toUpperCase() : ss.coin;
   const chg = (b.c / D[Math.max(0, S.cursor - 25)].c - 1) * 100;
   const tags = !p && q.ok ? liveTags(q) : [];
   const warns = [];
@@ -748,7 +961,7 @@ V.trade = () => {
     if (S.tk.mood === 'fomo' || S.tk.mood === 'revenge') warns.push('Thanks for being honest. Mood never lowers your grade.');
   }
   const planOK = sigNames().length && S.tk.thesis.trim().length >= 5;
-  const canBuy = !p && q.ok && planOK && !S.orders.length;
+  const canBuy = !p && q.ok && planOK && !S.orders.length && !paused;
   const pendN = S.trades.filter((t) => t.review === 'Pending review').length;
   const showId = S.activeReview != null && S.reviews[S.activeReview] ? S.activeReview : (S.trades.filter((t) => S.reviews[t.id]).slice(-1)[0] || {}).id;
   const g = (txt) => (G ? `<span class="guide">${txt}</span>` : '');
@@ -760,7 +973,7 @@ V.trade = () => {
 <span class="fa xs">Sell offers Market and Limit only. Your stop loss is already waiting as a stop-market order (a simplification of the exchange’s stop-limit, explained in level 3).</span>
 <div class="avbl"><span>${tm('Avbl')}</span><span>${fx(p.qty, qd)} ${unit}</span></div>
 ${o.stype === 'limit' ? fld('sellpx', 'Price', 'sellpx', 'USDT') + '<span class="fa xs">A sell limit above the market moves your take profit to this price. Moving it closer counts as a manual exit.</span>' : `<label class="sm" style="display:flex;flex-direction:column;gap:6px"><span class="mu">Why are you selling now? (required)</span><select id="reason" class="in" data-ot-sel="reason">${[['thesis', 'My thesis broke'], ['time', 'Time stop: it took too long'], ['other', 'Other']].map(([v, l]) => `<option value="${v}" ${o.reason === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label><span class="fa xs">Sells the whole position at the next candle’s open. “Other” scores lowest for following your plan.</span>`}
-<button class="sell" type="submit">${o.stype === 'limit' ? 'Place sell limit' : 'Sell ' + sym + ' at market'}</button></form>` : `<div class="pad"><p class="mu sm">You don’t hold any ${sym}. On a ${tm('spot', 'Spot')} exchange you can only sell what you own. Short selling isn’t part of v1 (level 12 explains why).</p></div>`) : `<form class="pad" id="ticket">
+<button class="sell" type="submit" ${paused ? 'disabled' : ''}>${o.stype === 'limit' ? 'Place sell limit' : 'Sell ' + sym + ' at market'}</button>${paused ? '<span class="fa xs">Paused: resume the session to sell.</span>' : ''}</form>` : `<div class="pad"><p class="mu sm">You don’t hold any ${sym}. On a ${tm('spot', 'Spot')} exchange you can only sell what you own. Short selling isn’t part of v1 (level 12 explains why).</p></div>`) : `<form class="pad" id="ticket">
 ${ss.mode === 'handson' && S.handson.status === 'active' ? `<p class="card xs" style="background:var(--oks);color:var(--ok);border-color:transparent">Practice trade · Level 6, Moving averages: tick <b>Trend up</b> and buy with the trend. Passing depends on how you trade, not on profit. Practice trades for lessons are never refused by the 6% rule.</p>` : ''}
 ${G ? `<p class="card xs" style="background:var(--oks);color:var(--ok);border-color:transparent"><b>Guided ticket (levels 1–3).</b> Each field explains itself in plain words. Starter signals are fine here. The guide goes away after level 3.</p>` : ''}
 <div class="seg" role="tablist" aria-label="Order type">${[['limit', 'Limit'], ['market', 'Market'], ['stoplimit', 'Stop Limit']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${o.type === k}" class="${o.type === k ? 'on' : ''}" data-act="otype" data-k="${k}">${tm(l, l, false)}</button>`).join('')}</div>
@@ -796,10 +1009,13 @@ ${g('Real risk: what you would lose if the stop is hit, fees and slippage includ
 ${sixMeter(q)}
 <div id="warns">${warns.length ? `<p class="warn">${warns.join(' ')}</p>` : ''}</div>
 <button class="buy" type="submit" id="place" ${canBuy ? '' : 'disabled'}>Buy ${sym}</button>
-<span class="fa xs" id="hint">${p ? 'You hold a position: one at a time in v1. Use Sell to close it early.' : S.orders.length ? 'You have an open order. Cancel it to place another.' : !q.ok ? 'Fix the order fields above.' : !sigNames().length ? 'Tick at least one signal in your trade plan.' : S.tk.thesis.trim().length < 5 ? 'Write your thesis: it’s what the coach asks about.' : q.refusal === 'balance' ? 'Pressing Buy will be refused: insufficient balance.' : q.refusal === 'six' ? 'Pressing Buy will be refused by the 6% monthly rule.' : o.type === 'market' ? 'Market orders fill at the next candle’s open, so the chart steps one candle.' : 'Your order waits until the price reaches it. Fee ' + trimN(S.fee) + '% per fill.'}</span>
+<span class="fa xs" id="hint">${paused ? 'Paused: resume the session to trade. Nothing moves while it is paused.' : p ? 'You hold a position: one at a time in v1. Use Sell to close it early.' : S.orders.length ? 'You have an open order. Cancel it to place another.' : !q.ok ? 'Fix the order fields above.' : !sigNames().length ? 'Tick at least one signal in your trade plan.' : S.tk.thesis.trim().length < 5 ? 'Write your thesis: it’s what the coach asks about.' : q.refusal === 'balance' ? 'Pressing Buy will be refused: insufficient balance.' : q.refusal === 'six' ? 'Pressing Buy will be refused by the 6% monthly rule.' : o.type === 'market' ? 'Market orders fill at the next candle’s open, so the chart steps one candle.' : 'Your order waits until the price reaches it. Fee ' + trimN(S.fee) + '% per fill.'}</span>
 </form>`;
   const stName = (x) => (x === 'pending' ? tm('pending', 'Pending', false) : x === 'armed' ? tm('armed', 'Armed', false) : x);
-  return `<div class="layout">
+  const rec = curRec();
+  const banner = paused ? `<div class="warn" id="pausednote" role="status" style="margin:12px 16px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 300px"><b>${tm('Paused', 'Paused', false)}.</b> This chart stands still at ${ss.blind ? 'bar #' + S.cursor : barTime(S.cursor - 1)}: no new candles appear and no order is checked until you resume. Pausing is not an exit: your ${p ? 'position stays open' : S.orders.length ? 'pending order stays as it is' : 'practice account stays as it is'}.</span><button class="pri" data-act="resume" data-id="${ss.id}">Resume</button></div>`
+    : rec && ONE_SITTING.includes(rec.mode) ? `<p class="warn" id="onesitting" style="margin:12px 16px 0"><b>${tm('One sitting', 'One sitting', false)}.</b> ${rec.mode === 'assess' ? 'An assessment scenario can’t be paused. Finish it now: leaving it (starting or resuming another session, or ending it) ends it, and a skipped scenario counts as F.' : 'A lesson’s practice trade can’t be paused. Finish it now: leaving it (starting or resuming another session, or ending it) ends it.'}</p>` : '';
+  return switcherHtml() + `<div class="layout">
 <aside class="side" aria-label="Session"><div class="ph">Session</div><div class="pad sm">
 <div><span class="fa xs">${esc(ss.modeLabel)} · ${esc(ss.coinLabel)} · ${ss.tf}</span><div style="font-size:22px;font-weight:600">${money(S.balance)}</div><span class="fa xs">${tm('sandbox', 'Sandbox')} balance (USDT)</span></div>
 <div><span class="fa xs">Position</span><div>${p ? fx(p.qty, qd) + ' ' + unit + ' @ ' + pxS(p.entry) : 'None'}</div>${p ? `<div class="xs" style="color:${upl >= 0 ? 'var(--ok)' : 'var(--dn)'}">${(upl >= 0 ? '+' : '−') + money(Math.abs(upl))} unrealised · SL ${pxS(p.stop)} · TP ${pxS(p.target)}</div><div class="fa xs">Real risk at confirm ${fx(p.realRisk, 2)}% · at fill ${fx(p.riskFill, 2)}%</div>` : ''}</div>
@@ -809,7 +1025,8 @@ ${sixMeter(q)}
 </div></aside>
 <section class="mid">
 <div class="tools"><b style="font-size:15px">${esc(sym)}/USDT</b><b style="font-size:15px;color:${chg >= 0 ? 'var(--ok)' : 'var(--dn)'}">${pxS(b.c)}</b><span class="xs" style="color:${chg >= 0 ? 'var(--ok)' : 'var(--dn)'}">${chg >= 0 ? '+' : ''}${fx(chg)}% (24 bars)</span><span class="fa xs">${ss.blind ? 'bar #' + S.cursor : barTime(S.cursor - 1)} · ${ss.tf} · 20 ${tm('EMA', 'EMA', false)} · ${ss.blind ? tm('blind', 'Blind mode', false) + ': prices ' + tm('rebased', 'Rebased', false) + ' to 100 at the start' : 'not blind'}</span><span class="spacer"></span>
-<button class="btn" data-act="step" data-n="1">Step →</button><button class="btn" data-act="step" data-n="10">Step ×10</button><button class="btn" data-act="play">${S.playing ? 'Pause' : ss.mode === 'live' || (ss.mode === 'handson' && !ss.blind) ? 'Go live' : 'Play'}</button></div>
+<button class="btn" data-act="step" data-n="1" ${paused ? 'disabled' : ''}>Step →</button><button class="btn" data-act="step" data-n="10" ${paused ? 'disabled' : ''}>Step ×10</button><button class="btn" data-act="play" ${paused ? 'disabled' : ''}>${S.playing ? 'Stop playing' : ss.mode === 'live' || (ss.mode === 'handson' && !ss.blind) ? 'Go live' : 'Play'}</button></div>
+${banner}
 <div class="pad"><div class="chart" id="pchart" role="img" aria-label="Candlestick chart of the last 60 bars"></div><div class="vol" id="vchart" role="img" aria-label="${ss.blind ? 'Relative volume pane' : 'Volume pane'}"></div><div class="rsi" id="rchart" role="img" aria-label="RSI 14 pane"></div>
 <p class="fa xs">Keys: → step · Shift+→ step 10 · Space play/pause. Nothing after the current bar is ever shown.${ss.blind ? ' Blind mode: the coin, dates and real prices are hidden; percentages, fees and R are unchanged.' : ''}</p></div>
 </section>
@@ -881,7 +1098,7 @@ V.detail = (id) => {
   const facts = t.sigs.map((s) => [s, s === 'Planned level' || s === 'Practice / gut' ? 'self-reported: nothing to check' : t.grade != null ? 'true at entry ✓' : (t.tags.includes('signal-misread') ? 'not true at entry' : 'true at entry ✓')]);
   return `<div class="layout"><section class="mid"><div class="wrap">
 <a href="#journal" class="fa sm">← Journal</a>
-<div class="row" style="align-items:center">${gradeBox(t)}<div><h1>Trade #${t.id} · <span style="color:${t.r >= 0 ? 'var(--ok)' : 'var(--dn)'}">${sR(t.r)}</span></h1><span class="fa sm">${esc(t.mode)} · ${esc(t.coin)} · long · closed by ${t.exitReason === 'stop' ? 'the stop' : t.exitReason === 'target' ? 'the target' : t.exitReason === 'tp-moved' ? 'a take profit you moved closer' : 'you (' + ({ thesis: 'thesis broke', time: 'time stop', other: 'other' })[t.exitReason] + ')'}${t.reduced ? ' · flag: reduced to cash' : ''}</span></div></div>
+<div class="row" style="align-items:center">${gradeBox(t)}<div><h1>Trade #${t.id} · <span style="color:${t.r >= 0 ? 'var(--ok)' : 'var(--dn)'}">${sR(t.r)}</span></h1><span class="fa sm">${esc(t.mode)} · ${esc(t.coin)} · long · closed by ${t.exitReason === 'stop' ? 'the stop' : t.exitReason === 'target' ? 'the target' : t.exitReason === 'tp-moved' ? 'a take profit you moved closer' : 'you (' + ({ thesis: 'thesis broke', time: 'time stop', other: 'other' })[t.exitReason] + ')'}${t.sessionEnd ? ' · flag: session end (closed at the last price shown when you ended the session)' : ''}${t.reduced ? ' · flag: reduced to cash' : ''}</span></div></div>
 <div class="chart" id="dchart" role="img" aria-label="Chart of this trade with entry, stop and target"></div>
 <div class="row">
 <section class="card" style="flex:1 1 280px"><span class="lbl">Before entry (your plan)</span><div class="kv" style="grid-template-columns:120px minmax(0,1fr)"><span>${tm('Thesis')}</span><span>“${esc(t.thesis)}”</span><span>Proves it wrong</span><span>${t.inv ? '“' + esc(t.inv) + '”' : '<span class="fa">not written</span>'}</span><span>Signals</span><span>${t.sigs.map(esc).join(', ')} · ${t.sigtf}</span><span>${tm('Mood')}</span><span>${esc(t.mood)} <span class="fa">· never graded</span></span><span>${tm('Confidence')}</span><span>${esc(t.conf)} of 5</span><span>${tm('Real risk')}</span><span>${fx(t.realRisk, 2)}% at confirm · ${fx(t.riskFill, 2)}% at fill</span></div></section>
@@ -1052,22 +1269,33 @@ function render() {
   $('#spend').textContent = 'Coach $' + fx(S.spent) + ' / $' + S.cap;
   if (aid) { const el = document.getElementById(aid); if (el && el.focus) { el.focus(); try { if (sel != null && el.setSelectionRange) el.setSelectionRange(sel, sel); } catch (e) { } } }
   if (ro) ro.disconnect(); ro = new ResizeObserver(drawAll); ['#pchart', '#lchart', '#dchart'].forEach((s) => { const el = $(s); if (el) ro.observe(el); });
-  drawAll(); save();
+  drawAll();
+  const dl = $('#dlg'); dl.innerHTML = S.dlg ? dlgHtml() : ''; dl.classList.toggle('show', !!S.dlg);
+  if (S.dlg) { const c = dl.querySelector('[data-act="dlg-cancel"]'); if (c) c.focus(); }
+  if (S.scrollTo) { const el = document.getElementById(S.scrollTo); if (el) { S.scrollTo = ''; el.scrollIntoView({ block: 'start' }); window.scrollBy(0, -56); } }
+  save();
 }
+/* Starts a session and puts it on screen. The session that was on screen is paused (or, for a one-sitting one, ended). */
 function startSession(modeArg) {
   const f = S.form, mode = modeArg || f.mode;
+  if (mode === 'live') { const lv = S.open.find((r) => r.mode === 'live'); if (lv) { switchTo(lv.id); return true; } } /* one persistent live account */
+  if (PAUSABLE.includes(mode) && atLimit()) { S.flash = 'You already have ' + MAX_OPEN + ' open sessions, the most allowed. End one to start another.'; return false; }
+  const msg = leaveCurrent();
   const noBlind = mode === 'live' || mode === 'chosen' || (mode === 'handson' && S.handsLive);
   const blind = noBlind ? false : (mode === 'drill' || mode === 'assess' || mode === 'handson') ? true : f.blind;
   S.sessCount++; const seed = 11 + S.sessCount * 7;
   const coin = blind || f.coin === 'hidden' ? 'ETH' : f.coin, cfg = COINS[coin];
-  const rawB = gen(seed), factor = blind ? 100 / rawB[69].c : cfg.base / rawB[69].c;
-  D = rawB.map((b) => ({ ...b, o: b.o * factor, h: b.h * factor, l: b.l * factor, c: b.c * factor, e20: b.e20 * factor, e50: b.e50 * factor, atr: b.atr * factor, v: b.v * cfg.vol }));
+  const factor = (blind ? 100 : cfg.base) / gen(seed)[69].c;
   const labels = { replay: blind ? 'Blind replay' : 'Replay (not blind)', chosen: 'Chosen period', drill: 'Trend drill', assess: 'Assessment ' + (S.levelsDone >= 8 ? 'C' : S.levelsDone >= 4 ? 'B' : 'A'), live: 'Live (simulated)', handson: 'Practice trade: level 6' + (blind ? '' : ' (live prices)') };
-  S.sess = { mode, modeLabel: labels[mode], tf: f.tf, blind, seed, factor, coin, coinLabel: blind ? 'Coin A' : coin + ' / USDT', halfSpread: blind ? 0.00035 : cfg.hs, pStep: 0.01, qStep: blind ? 0.0001 : cfg.q, t0: Date.UTC(2025, 2, 3, 0, 0), entries: [] };
-  S.cursor = 70; S.pos = null; S.orders = []; S.history = []; S.sellNext = null; S.lastClose = ''; S.balance = S.start; S.side = 'ticket'; S.playing = false; S.ot.side = 'buy'; S.tk.sigtf = f.tf; prefill();
+  const id = ++S.sessSeq;
+  S.sess = { id, mode, modeLabel: labels[mode], tf: f.tf, blind, seed, factor, coin, coinLabel: blind ? nextLetter() : coin + ' / USDT', halfSpread: blind ? 0.00035 : cfg.hs, pStep: 0.01, qStep: blind ? 0.0001 : cfg.q, t0: Date.UTC(2025, 2, 3, 0, 0), entries: [] };
+  D = barsFor(S.sess);
+  S.open.push({ id, mode, state: mode === 'live' ? 'live' : 'active', lastUsed: Date.now(), data: null });
+  S.cursor = 70; S.pos = null; S.orders = []; S.history = []; S.sellNext = null; S.lastClose = msg; S.balance = S.start; S.side = 'ticket'; S.playing = false; S.ot.side = 'buy'; S.tk.sigtf = f.tf; prefill();
+  return true;
 }
 let timer = null;
-function setPlay(on) { S.playing = on; clearInterval(timer); if (on) timer = setInterval(() => { if (!S.playing || route() !== 'trade') { setPlay(false); render(); return; } advance(1); }, S.sess && !S.sess.blind && (S.sess.mode === 'live' || S.sess.mode === 'handson') ? 2000 : 450); }
+function setPlay(on) { if (on && isPaused()) on = false; S.playing = on; clearInterval(timer); if (on) timer = setInterval(() => { if (!S.playing || route() !== 'trade') { setPlay(false); render(); return; } advance(1); }, S.sess && !S.sess.blind && (S.sess.mode === 'live' || S.sess.mode === 'handson') ? 2000 : 450); }
 
 const A = {
   agree: () => { S.agreed = !S.agreed; if (location.hash.slice(1) !== 'welcome') history.replaceState(null, '', '#welcome'); }, 'go-home': () => { location.hash = 'home'; },
@@ -1075,7 +1303,16 @@ const A = {
   'review-me': () => { const M = MODEL[S.model]; if (!S.note && S.cred !== 'none' && S.spent + M.worst <= S.cap) { S.note = true; S.spent += M.per; } },
   'quiz-pick': (el) => { const Qa = [0, 1, 1, 1, 1]; const k = +el.dataset.k; if (S.quiz.pick === null) { S.quiz.pick = k; if (k === Qa[S.quiz.i]) S.quiz.score++; } },
   'quiz-next': () => { if (S.quiz.i === 4) { S.quiz.done = true; if (S.quiz.score >= 4) { S.quizPassed = true; if (S.handson.status === 'passed' && S.l6 < 2) S.l6 = 2; } } else { S.quiz.i++; S.quiz.pick = null; } },
-  handson: () => { S.handson = { status: 'active', msg: '' }; startSession('handson'); S.tk.trend = false; location.hash = 'trade'; return 'done'; },
+  handson: () => { requestLeave({ do: 'handson' }); },
+  pause: () => { pauseCurrent(); S.scrollTo = 'opentrades'; location.hash = 'home'; },
+  resume: (el) => { requestLeave({ do: 'resume', id: +el.dataset.id }); },
+  end: (el) => {
+    const id = +el.dataset.id, r = recOf(id); if (!r) return;
+    const d = dataOf(r);
+    if (d.pos || d.orders.length || ONE_SITTING.includes(r.mode)) S.dlg = { kind: 'end', id }; else perform({ do: 'end', id });
+  },
+  'dlg-ok': () => { if (S.dlg) perform(S.dlg.kind === 'end' ? { do: 'end', id: S.dlg.id } : S.dlg.then); },
+  'dlg-cancel': () => { S.dlg = null; },
   handslive: () => { S.handsLive = !S.handsLive; },
   otype: (el) => { S.ot.type = el.dataset.k; }, oside: (el) => { S.ot.side = el.dataset.k; }, stype: (el) => { S.ot.stype = el.dataset.k; if (S.pos) S.ot.sellpx = fx(S.pos.target); },
   pct: (el) => { const b = D[S.cursor - 1], mk = S.ot.type === 'market', px = mk ? b.c : (num(S.ot.price) || b.c); S.ot.amount = fx(floorStep(avail() * (+el.dataset.k) / 100 / (px * (1 + S.fee / 100 + (mk ? slipFrac(b) : 0))), S.sess.qStep), qDec()); },
@@ -1093,7 +1330,7 @@ const A = {
   replace: () => { S.replacing = true; S.keyTest = ''; }, 'replace-cancel': () => { S.replacing = false; },
   'quiz-retry': () => { S.quiz = { i: 0, pick: null, score: 0, done: false }; },
   mode: (el) => { S.form.mode = el.dataset.k; if (['drill', 'assess'].includes(S.form.mode)) S.form.blind = true; }, blind: () => { S.form.blind = !S.form.blind; },
-  'start-session': () => { startSession(); location.hash = 'trade'; },
+  'start-session': () => { const r = S.open.find((x) => x.mode === 'live'); if (S.form.mode === 'live' && r) requestLeave({ do: 'resume', id: r.id }); else requestLeave({ do: 'start' }); },
   step: (el) => { advance(+el.dataset.n); return 'done'; }, play: () => { setPlay(!S.playing); },
   side: (el) => { S.side = el.dataset.k; }, accept: (el) => { const id = +el.dataset.id, rv = S.reviews[id]; if (rv && rv.lesson && rv.lesson.rule && !rv.accepted) { rv.accepted = true; S.rules.push({ text: rv.lesson.rule, tag: rv.lesson.category, from: 'Trade #' + id }); } },
   filter: (el) => { S.filter = el.dataset.k; }, open: (el) => { location.hash = 'trade-' + el.dataset.id; return 'done'; },
@@ -1111,7 +1348,7 @@ document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
   const term = e.target.closest('.term');
   if (term && (!el || !el.contains(term) || el.tagName === 'LABEL')) { showTip(term); if (!el) return; }
-  if (!el || el.tagName === 'INPUT') return; const f = A[el.dataset.act]; if (!f) return; e.preventDefault(); if (f(el) !== 'done') render();
+  if (!el || el.tagName === 'INPUT') return; const f = A[el.dataset.act]; if (!f) return; e.preventDefault(); S.flash = ''; if (f(el) !== 'done') render();
 });
 document.addEventListener('toggle', (e) => { if (e.target.id === 'more') S.moreOpen = e.target.open; }, true);
 document.addEventListener('change', (e) => {
@@ -1139,15 +1376,16 @@ document.addEventListener('submit', (e) => {
   if (f.id === 'keyform') { const i = $('#apikey'); if (i && i.value.trim().length >= 8) { i.value = ''; S.cred = 'key'; S.replacing = false; S.keyTest = ''; render(); } }
 });
 addEventListener('keydown', (e) => {
-  if (route() !== 'trade' || !S.sess || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (S.dlg) { if (e.key === 'Escape') { S.dlg = null; render(); } return; }
+  if (route() !== 'trade' || !S.sess || isPaused() || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   if (e.key === 'ArrowRight') { e.preventDefault(); advance(e.shiftKey ? 10 : 1); }
   if (e.key === ' ') { e.preventDefault(); setPlay(!S.playing); render(); }
 });
-addEventListener('hashchange', () => { if (S.playing && route() !== 'trade') setPlay(false); render(); });
+addEventListener('hashchange', () => { if (S.playing && route() !== 'trade') setPlay(false); window.scrollTo(0, 0); render(); });
 
 /* A small hook for the screenshot tool (scripts/tools/mock-screens.mjs) and for anyone exploring the mock in the console. */
 window.mock = {
-  get S() { return S; }, render, startSession, advance, placeBuy, sellNow, startReview, sendReply, breakdown,
+  get S() { return S; }, render, startSession, advance, placeBuy, sellNow, startReview, sendReply, breakdown, pauseCurrent, switchTo, endSession, runningR,
   tip: (x) => showTip(typeof x === 'string' ? document.querySelector(x) : x),
   demoTrade(reason = 'other') {
     if (!S.sess) startSession('replay');
@@ -1157,7 +1395,7 @@ window.mock = {
     return S.trades[S.trades.length - 1].id;
   }
 };
-function start(d) { if (d && d.trades) { S = Object.assign(fresh(), d, { playing: false }); if (S.sess) { const f = S.sess.factor || 1, cfg = COINS[S.sess.coin] || COINS.ETH; D = gen(S.sess.seed).map((b) => ({ ...b, o: b.o * f, h: b.h * f, l: b.l * f, c: b.c * f, e20: b.e20 * f, e50: b.e50 * f, atr: b.atr * f, v: b.v * cfg.vol })); if (!S.ot.price) prefill(); } } render(); }
+function start(d) { if (d && d.trades) { S = Object.assign(fresh(), d, { playing: false }); if (S.sess) { D = barsFor(S.sess); if (!S.ot.price) prefill(); } } render(); }
 hot && hot.ready ? hot.ready(start) : start((hot && hot.data) || {});
 }
 </script>
