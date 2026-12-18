@@ -393,14 +393,16 @@ One context-blind review of the spikes and the installer script: 4 Major, 7 Mino
 **Description:** A script proven against a loopback mock, reviewed before any key.
 
 **Acceptance criteria:**
-- [ ] Prices checked; mock run passes; code-reviewer has no Critical
-- [ ] Fail closed: non-TTY or a set variable stops it
+- [x] Prices checked; mock run passes; code-reviewer has no Critical
+- [x] Fail closed: non-TTY or a set variable stops it
+
+Evidence: `scripts/verify/claude-api.mjs` with `claude-api-lib.mts`; 34 tests in `tests/verify/` run it against a fake server on this machine (free). Prices re-read from the official page on 2026-12-18: Opus 5.5 $4/$20, Sonnet 5.5 $2/$10, Haiku 5.5 $0.10/$0.50 per million tokens (A5 matches). One context-blind review (T4): no key leak path and no billed call without GO found; 3 Major (a cut-off run left its call uncounted; the per-call cap check was untested; the results could not prove A7/A10/A17), 6 Minor and 5 Nit, all fixed with tests; the fixes were not re-reviewed. Per model: call 1 raw `beta.messages.create` (keeps stop reason and usage), call 2 `beta.messages.parse` with fallbacks (cache read, A9 together with parse), call 3 stable `messages.parse` (A7, A17), the fourth slot only for retrying a rejected setting. Findings from the SDK 1.22.0 sources for P5: it sends the key as `Authorization: Bearer`; `parse()` throws on a cut-off reply instead of returning null; the SDK can also read credentials from profiles and config files unless `apiKey` is given (it is, DEC-45); `fallbacks` exists only on the beta call; Haiku 5.5 has no server-side fallback; Opus 5.5 cannot have thinking turned off. Not in the task card's list: `package.json` and `package-lock.json` (the SDK was added as a development package, approved in the plan's §1).
 
 **Verification:** mock mode run
 **Dependencies:** P0a-04.5
 **Files likely touched:** scripts/verify/claude-api.mjs and test
 **Size:** M · **Session:** S4
-**Status:** todo · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** —
 
 ### P0a-09.2: Run the billed spike (owner, after a go)
 
