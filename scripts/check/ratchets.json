@@ -1,6 +1,6 @@
 {
-  "tests": 100,
-  "e2eTests": 10,
+  "tests": 110,
+  "e2eTests": 11,
   "boundaryCases": 0,
   "channels": 1,
   "contextBuilders": 0,
