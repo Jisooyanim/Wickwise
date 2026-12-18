@@ -358,6 +358,14 @@ const RULES = {
     return files.length
   } },
 
+  // DEC-60: every phase and feature is built on its own branch in its own worktree; only a merge reaches main.
+  C18: { name: 'branch', run(view, report) {
+    const branch = git(view.root, ['symbolic-ref', '--short', '-q', 'HEAD'], true)?.trim() ?? ''
+    const merging = git(view.root, ['rev-parse', '-q', '--verify', 'MERGE_HEAD'], true)?.trim()
+    if (/^(main|master)$/.test(branch) && !merging) report('git branch', 1, `build on a phase or feature branch in a worktree, never commit directly on ${branch} (DEC-60)`)
+    return 1
+  } },
+
   C06: { name: 'leak-sweep', run(view, report) {
     const wanted = [...channels(view), ...contextBuilders(view)]
     const path = 'tests/security/leak-sweep.test.ts'
@@ -638,7 +646,7 @@ function main(argv) {
   const range = scope === 'range' ? rest.shift() : null
   if (scope === 'range' && !/^[^.]+.*\.\..+$/.test(range ?? '')) throw new CannotRun('range needs <base>..HEAD')
   // Rules that need something a scope does not have are never reported as clean there.
-  const unable = { all: ['C03', 'C10'], range: ['C02'], 'pre-commit': [] }[scope]
+  const unable = { all: ['C03', 'C10', 'C18'], range: ['C02', 'C18'], 'pre-commit': [] }[scope]
   const ids = rest.length
     ? rest.map((wanted) => {
         const id = Object.keys(RULES).find((k) => k === wanted || RULES[k].name === wanted)
