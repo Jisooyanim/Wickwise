@@ -454,7 +454,7 @@ Done by a builder agent, then checked by the coordinator: 54 rows in `design/moc
 **Dependencies:** P0a-10.1
 **Files likely touched:** scripts/tools/mock-screens.mjs, design/
 **Size:** M · **Session:** S5
-**Status:** in progress (step 1 of 2) · **Commit:** —
+**Status:** done 2026-12-18 (the owner looked at the mock site after the R53 update: "No concerns") · **Commit:** 84d9158
 
 ### P0a-11.1: Name the pattern files
 
