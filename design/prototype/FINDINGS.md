@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Canvas | #private-artifact (private to the owner) |
+| Canvas | a private claude.ai artifact (the link is not kept in the public repo) |
 | Source copy | `design/prototype/*.dc.html`, `canvas.json`, `theme.css` (v2, 2026-12-17: 10 linked screens plus a shared title bar) |
 | Look | the earlier app's theme tokens (`the earlier app's src/renderer/src/styles.css`): dark, light and slate; Segoe UI; 40 px title bar; uppercase panel headers; 1 px lines |
 | Scope | Figma-style clickable prototype: one artboard per screen, linked in Play mode. The screens are Welcome, Home, Learn, Lesson 6, New session, Trade + coach, Journal, Trade detail, Progress and Settings. It uses made-up data and scripted coach replies; there are no real prices and no Claude calls. The API key box in Settings discards whatever is typed |

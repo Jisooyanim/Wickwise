@@ -36,7 +36,7 @@ Solo owner. Educational only: no real money, no brokerage connection, no financi
 | `planning/tasks/Pn-tasks.md` | Tasks with acceptance criteria and status | planning-and-task-breakdown; ticked by the builder |
 | `docs/ref/` | Verified facts: `claude-api.md`, `market-data-and-libs.md`, `platform.md` (from P0a), `curriculum-sources.md` (DEC-25), `grading-model.md` (DEC-26); `claude-cli.md` is historical only | source-driven-development |
 | `docs/adr/` | Architecture decision records | documentation-and-adrs |
-| `design/prototype/` | Clickable prototype (the earlier app look) and its findings (`FINDINGS.md`). Design reference only | The owner, via Claude |
+| `design/prototype/` | Clickable prototype (look taken from the earlier app) and its findings (`FINDINGS.md`). Design reference only | The owner, via Claude |
 | `design/mock-site/index.html` | Working mock website of the whole app (one page, shared state, made-up data); published at #private-artifact. Design reference only | The owner, via Claude |
 | `GLOSSARY.md` | Trading and project terms (created when the first term needs it) | documentation-and-adrs |
 | `CONSTRAINTS.md` | Mechanically checked quality floor | constraint-driven-development |
@@ -85,6 +85,7 @@ Solo owner. Educational only: no real money, no brokerage connection, no financi
   - Real orders or brokerage keys.
   - Writing `planning/signoff.md` without the owner's words in this session.
   - `git push` without the owner's explicit approval for that push.
+  - Committing a personal folder path (use `USER`), a personal or work email, a real name, a private link or a secret of any vendor: the repository is public (DEC-58; guard rules C04, C05, C17). Commits use the GitHub noreply identity from this repo's local git config.
   - Adding a `Co-Authored-By` or `Generated with` line to a commit message or pull request text (owner's rule, 2026-12-18; it overrides any attribution reminder).
   - `git commit --no-verify` (DEC-46). If the guard itself is broken (exit 2): run `node --test scripts/check/floor-guard.test.mjs`, record the failure in the task card, fix the guard with `git config --unset core.hooksPath` for that one commit, set it back to `.githooks`, then run `floor-guard all` and `floor-guard range <base>..HEAD`.
   - Writing app code before the owner has signed off the master plan, the architecture model and the phase (R40). P0a alone is exempt from the architecture-model gate (DEC-40).

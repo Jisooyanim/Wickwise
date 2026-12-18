@@ -82,6 +82,10 @@ Look for, in this order:
 - **Ask first (owner):** any new external service or process; any data leaving the machine; any real (billed) API call; raising the spend cap or changing the coach model; widening the CSP.
 - **Never:** loosening a window's security settings or giving the renderer network or Node access; the API key in code, logs, the DB or the renderer; a coach call around the spend cap; a real API call in tests; coach output setting a number the owner is graded by; real orders or brokerage keys.
 
+## The repository is public (DEC-58)
+
+Nothing identifying or secret may be committed: no key of any vendor, no key or certificate file, no personal folder path (write `USER`, never `C:\Users\<name>`), no personal or work email, no real name, no private link. Commits use the GitHub noreply identity (set `user.name` and `user.email` in this repo's local git config). The guard enforces it (C04, C05, C17); `git commit --no-verify` is banned (DEC-46). Review diffs for the same things (see `code-reviewer`). After the repo exists on GitHub, turn on secret scanning and push protection there.
+
 ## Dependencies
 
 Keep runtime dependencies minimal: Electron, React, lightweight-charts, zod, `@anthropic-ai/sdk`, and the SQLite driver the Phase 0 spike picks. Every new dependency is "ask first", pinned in the lockfile, with install scripts reviewed.
