@@ -38,13 +38,27 @@ Committing locally is fine once the work itself is approved.
 4. The touched area's tests must be green; run the full suite at the end of the task.
 5. Tick the task card in the same commit.
 
-## Branches
+## Branches and worktrees (DEC-60)
 
-The trunk is `main`. Work on `main` with atomic commits. Use a branch only for a spike (`spike/<question>`, deleted once the answer is recorded) or a risky rewrite.
+`main` only receives merges of finished work; the guard (C18) refuses a commit made directly on it. Every phase and every new feature is built on its own branch in its own worktree:
+
+```
+git worktree add ../wickwise-<id> -b phase/<id>-<slug> main   # a phase, for example phase/P0b-architecture
+git worktree add ../wickwise-<id> -b feat/<id>-<slug> main    # a feature outside the phase plan
+cd ../wickwise-<id>
+npm install                                                   # each worktree has its own node_modules
+```
+
+- Commit there, atomically as above. Records that belong to the work (a decision row, a status line, a task tick) ride on the same branch.
+- Done means the phase's exit checks pass, the reviews have no open Critical or Major, and `floor-guard all` and `floor-guard range <base>..HEAD` are clean on the branch.
+- Then, in the main folder: `git switch main`, `git merge --no-ff <branch>` (the merge commit is the only commit allowed on `main`), re-run `npm run guard` and `npm test`, then `git worktree remove ../wickwise-<id>` and `git branch -d <branch>`.
+- A spike uses `spike/<question>` in a worktree and is deleted once the answer is recorded.
+- Git settings (hooks path, noreply identity) are shared by all worktrees; `node_modules` is not.
+- Pushing is separate and always needs the owner's approval for that push.
 
 ## Parallel agents
 
-When two agents write at once, give each its own worktree (`git worktree add ../wickwise-<task> main`) and disjoint files. Never rebase a worktree another agent is using.
+When two agents write at once, give each its own worktree and branch (see above) and disjoint files. Never rebase a worktree another agent is using.
 
 ## Regressions
 
