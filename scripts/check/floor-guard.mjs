@@ -361,7 +361,7 @@ const RULES = {
   // DEC-60: every phase and feature is built on its own branch in its own worktree; only a merge reaches main.
   C18: { name: 'branch', run(view, report) {
     const branch = git(view.root, ['symbolic-ref', '--short', '-q', 'HEAD'], true)?.trim() ?? ''
-    const merging = git(view.root, ['rev-parse', '-q', '--verify', 'MERGE_HEAD'], true)?.trim()
+    const merging = process.env.WICKWISE_MERGE === '1' || git(view.root, ['rev-parse', '-q', '--verify', 'MERGE_HEAD'], true)?.trim()
     if (/^(main|master)$/.test(branch) && !merging) report('git branch', 1, `build on a phase or feature branch in a worktree, never commit directly on ${branch} (DEC-60)`)
     return 1
   } },

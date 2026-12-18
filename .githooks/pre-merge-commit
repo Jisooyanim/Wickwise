@@ -1,2 +1,3 @@
 #!/bin/sh
-exec "$(dirname "$0")/pre-commit"
+# Git has not written MERGE_HEAD yet when this hook runs, so the guard is told it is a merge (C18, DEC-60).
+WICKWISE_MERGE=1 exec "$(dirname "$0")/pre-commit"

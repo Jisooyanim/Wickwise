@@ -189,6 +189,9 @@ describe('floor-guard', () => {
     commit(dir, {}, 'start')
     const sha = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: dir, encoding: 'utf8' }).stdout.trim()
     git(dir, 'symbolic-ref', 'HEAD', 'refs/heads/main')
+    // The merge hook runs before git writes MERGE_HEAD, so it tells the guard through the environment.
+    const hook = spawnSync(process.execPath, [guard, '--root', dir, 'pre-commit', 'C18'], { encoding: 'utf8', env: { ...process.env, WICKWISE_MERGE: '1' } })
+    assert.equal(hook.status, 0)
     writeFileSync(join(dir, '.git', 'MERGE_HEAD'), `${sha}\n`)
     assert.equal(run(dir, 'pre-commit', 'C18').code, 0)
     assert.equal(run(dir, 'all', 'C18').code, 2)
