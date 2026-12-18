@@ -187,7 +187,9 @@ test('the built page carries the source security policy', () => {
   expect(policy('out/renderer/index.html')).toBe(policy('src/renderer/index.html'))
 })
 
-test('a second launch exits', async () => {
+test('a second launch exits, and the first window is told to come forward', async () => {
+  // The real handler runs on the real window; whether Windows then lets it to the front is the system's call.
+  const told = app.waitForEvent('console', { predicate: (message) => message.text() === 'second instance: focusing the first window' })
   const second = spawn(electronPath, ['.'], { cwd: root, env: env(), stdio: 'ignore' })
   const code = await new Promise<number | null>((done, fail) => {
     const timer = setTimeout(() => {
@@ -200,5 +202,6 @@ test('a second launch exits', async () => {
     })
   })
   expect(code).toBe(0)
+  expect((await told).text()).toBe('second instance: focusing the first window')
   expect(app.windows()).toHaveLength(1)
 })

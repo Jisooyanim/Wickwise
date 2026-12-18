@@ -138,7 +138,20 @@ async function charts(): Promise<Outcome> {
   }
 }
 
-const CHECKS: Record<string, () => Promise<Outcome>> = { sqlite, safestorage: keystore, websocket, charts }
+// The real window from the app's own factory, judged by what it does: whether DevTools will open, and what a page in it can see.
+async function windowSettings(): Promise<Outcome> {
+  const window = createWindow()
+  await window.loadURL('about:blank')
+  const seen = (await window.webContents.executeJavaScript('typeof require + "/" + typeof process')) as string
+  window.webContents.openDevTools({ mode: 'detach' })
+  await new Promise((done) => setTimeout(done, 1500))
+  const devToolsOpened = window.webContents.isDevToolsOpened()
+  window.destroy()
+  const pass = seen === 'undefined/undefined' && devToolsOpened === !app.isPackaged
+  return { pass, details: { pageSeesRequireAndProcess: seen, devToolsOpened, packaged: app.isPackaged } }
+}
+
+const CHECKS: Record<string, () => Promise<Outcome>> = { sqlite, safestorage: keystore, websocket, charts, window: windowSettings }
 
 void app.whenReady().then(async () => {
   const wanted = (process.env['WICKWISE_SPIKE'] ?? 'sqlite,safestorage').split(',')

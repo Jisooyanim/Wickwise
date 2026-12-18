@@ -30,7 +30,10 @@ function start(): void {
   })
 
   app.on('web-contents-created', (_event, contents) => lockNavigation(contents))
-  app.on('second-instance', () => focusExisting(BrowserWindow.getAllWindows()[0]))
+  app.on('second-instance', () => {
+    console.warn('second instance: focusing the first window')
+    focusExisting(BrowserWindow.getAllWindows()[0])
+  })
   app.on('window-all-closed', () => app.quit())
 
   void app.whenReady().then(() => {
