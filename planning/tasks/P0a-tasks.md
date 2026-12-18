@@ -74,7 +74,7 @@ Reviewed with the S1 diff.
 **Dependencies:** P0a-00.1
 **Files likely touched:** `.gitignore`, `.gitattributes`
 **Size:** XS · **Session:** S1
-**Status:** done 2026-12-18 · **Commit:** 261494a
+**Status:** done 2026-12-18 · **Commit:** 6e5d9d7
 
 #### Checkpoint P0a-A (after 00.1, 01.1)
 - [x] Tests and typecheck that exist are green; checked by hand (guard not yet on)
@@ -95,7 +95,7 @@ Install-script review (2026-12-18): no installed package declares a preinstall, 
 **Dependencies:** P0a-01.1
 **Files likely touched:** package.json, tsconfig*, electron.vite.config.ts, contract.ts
 **Size:** M · **Session:** S1
-**Status:** done 2026-12-18 · **Commit:** e3ec20e
+**Status:** done 2026-12-18 · **Commit:** 598c11c
 
 ### P0a-02.2: Lock down the window and data folder
 
@@ -112,7 +112,7 @@ Unit tests green. The fuse-list test moves to P0a-07.1. Reviewed 2026-12-18.
 **Dependencies:** P0a-02.1
 **Files likely touched:** src/main/index.ts, window.ts, index.html, tests
 **Size:** M · **Session:** S1
-**Status:** done 2026-12-18 · **Commit:** e3ec20e
+**Status:** done 2026-12-18 · **Commit:** 598c11c
 
 ### P0a-02.3: Wire the one channel and page
 
@@ -129,7 +129,7 @@ Unit tests green. Reviewed 2026-12-18.
 **Dependencies:** P0a-02.2
 **Files likely touched:** ipc/register.ts, preload/index.ts, renderer, tests
 **Size:** M · **Session:** S1
-**Status:** done 2026-12-18 · **Commit:** e3ec20e
+**Status:** done 2026-12-18 · **Commit:** 598c11c
 
 #### Checkpoint P0a-B (after 02.1–02.3)
 - [x] Tests and typecheck that exist are green; checked by hand (guard not yet on)
@@ -149,7 +149,7 @@ Under `file://` a script from outside the app loaded and ran; DEC-52 (accepted) 
 **Dependencies:** P0a-02.3
 **Files likely touched:** tests/e2e/security.spec.ts, playwright.config.ts
 **Size:** S · **Session:** S1
-**Status:** done 2026-12-18 · **Commit:** 54899bd
+**Status:** done 2026-12-18 · **Commit:** 0cf9347
 
 ### P0a-03.1: Add the npm scripts and check tools
 
@@ -167,7 +167,7 @@ Under `file://` a script from outside the app loaded and ran; DEC-52 (accepted) 
 **Dependencies:** P0a-02.4
 **Files likely touched:** package.json, scripts/tools/, src/shared/lessons/schema.ts, eslint.config.mjs, vitest.config.ts
 **Size:** M · **Session:** S1
-**Status:** done 2026-12-18 · **Commit:** e920b6c
+**Status:** done 2026-12-18 · **Commit:** 0162ce0
 
 #### Checkpoint P0a-C (after 02.4, 03.1)
 - [x] Tests and typecheck that exist are green; checked by hand (guard not yet on)
@@ -194,7 +194,7 @@ Standards axis: 1 Critical, 4 Minor, 2 Nit. Spec axis: 1 Major, 5 Minor, 3 Nit.
 **Dependencies:** P0a-03.1
 **Files likely touched:** CONSTRAINTS.md
 **Size:** XS · **Session:** S2
-**Status:** done 2026-12-18 · **Commit:** 4ccd4c1, 903a7c0, 89088b4, 602d9d9, f35f3fd
+**Status:** done 2026-12-18 · **Commit:** 87a8503, 2d0cdd3, 9cad973, 3d38fd8, d9bbde0
 
 ### P0a-04.2: Build the guard core and rules C01–C05
 
@@ -209,7 +209,7 @@ Standards axis: 1 Critical, 4 Minor, 2 Nit. Spec axis: 1 Major, 5 Minor, 3 Nit.
 **Dependencies:** P0a-04.1
 **Files likely touched:** floor-guard.mjs, floor-guard.test.mjs
 **Size:** M · **Session:** S2
-**Status:** done 2026-12-18 · **Commit:** b2cdd70, 903a7c0, 89088b4, 602d9d9, f35f3fd
+**Status:** done 2026-12-18 · **Commit:** 52daaf7, 2d0cdd3, 9cad973, 3d38fd8, d9bbde0
 
 ### P0a-04.3: Add rules C06–C10 and ratchets
 
@@ -224,7 +224,7 @@ Standards axis: 1 Critical, 4 Minor, 2 Nit. Spec axis: 1 Major, 5 Minor, 3 Nit.
 **Dependencies:** P0a-04.2
 **Files likely touched:** floor-guard.mjs, floor-guard.test.mjs
 **Size:** M · **Session:** S2
-**Status:** done 2026-12-18 · **Commit:** b2cdd70, 903a7c0, 89088b4, 602d9d9, f35f3fd
+**Status:** done 2026-12-18 · **Commit:** 52daaf7, 2d0cdd3, 9cad973, 3d38fd8, d9bbde0
 
 #### Checkpoint P0a-D (after 04.1–04.3)
 - [x] Tests and typecheck that exist are green; checked by hand (guard not yet on)
@@ -242,7 +242,7 @@ Standards axis: 1 Critical, 4 Minor, 2 Nit. Spec axis: 1 Major, 5 Minor, 3 Nit.
 **Dependencies:** P0a-04.3
 **Files likely touched:** floor-guard.mjs, floor-guard.test.mjs
 **Size:** M · **Session:** S2
-**Status:** done 2026-12-18 · **Commit:** b2cdd70, 903a7c0, 89088b4, 602d9d9, f35f3fd
+**Status:** done 2026-12-18 · **Commit:** 52daaf7, 2d0cdd3, 9cad973, 3d38fd8, d9bbde0
 
 ### P0a-04.5: Switch the hooks on and sweep
 
@@ -257,7 +257,7 @@ Standards axis: 1 Critical, 4 Minor, 2 Nit. Spec axis: 1 Major, 5 Minor, 3 Nit.
 **Dependencies:** P0a-04.4
 **Files likely touched:** leak-sweep.test.ts, .githooks/, ratchets.json, package.json, CLAUDE.md
 **Size:** M · **Session:** S2
-**Status:** done 2026-12-18 · **Commit:** f935c39, e131b04, 2add71a, 903a7c0, 89088b4, 602d9d9, f35f3fd
+**Status:** done 2026-12-18 · **Commit:** c4c2d73, 687aec3, 8311bed, 2d0cdd3, 9cad973, 3d38fd8, d9bbde0
 
 #### Checkpoint P0a-E (after 04.4, 04.5)
 - [x] Tests and typecheck that exist are green; `npm run guard` green; local commit made
@@ -271,7 +271,7 @@ C01 tests/tmp-refusal.test.ts:2 test skip
 commit exit 1
 ```
 
-- `floor-guard all` exit 0; `floor-guard range 261494a..HEAD` exit 0 (the commits made before the hooks, and after).
+- `floor-guard all` exit 0; `floor-guard range 6e5d9d7..HEAD` exit 0 (the commits made before the hooks, and after).
 - One context-blind review of the guard: 1 Critical, 7 Major, 8 Minor. All fixed with a failing test first (guard tests 18 to 31): UTF-16 secrets; amends, merges and commented messages (`post-commit`, `pre-merge-commit`); lint and tests run on the staged copy; test counts compared from the runners at task end; `CREATE TABLE candles` allowed; the C11, C14 and C16 gaps; inapplicable scopes and empty ranges exit 2; expired exceptions. The fixes were not re-reviewed.
 - Limit that remains: `post-commit` cannot block, it reports; `range` at task end is the backstop (DEC-46).
 
@@ -290,7 +290,7 @@ Evidence: `docs/ref/platform.md`. `node:sqlite` and async `safeStorage` pass unp
 **Dependencies:** P0a-02.4, P0a-04.5
 **Files likely touched:** scripts/verify/harness/, docs/ref/platform.md
 **Size:** M · **Session:** S3
-**Status:** done 2026-12-18 · **Commit:** 1c80656, 6680090, eafa58b
+**Status:** done 2026-12-18 · **Commit:** ca5b5df, f4d4e3e, d280eb3
 
 ### P0a-05.2: Prove the WebSocket stream
 
@@ -307,7 +307,7 @@ Evidence: `docs/ref/platform.md`. 90 seconds, at least one closed candle, unpack
 **Dependencies:** P0a-05.1
 **Files likely touched:** harness, platform.md
 **Size:** S · **Session:** S3
-**Status:** done 2026-12-18 · **Commit:** 1c80656, 6680090, eafa58b
+**Status:** done 2026-12-18 · **Commit:** ca5b5df, f4d4e3e, d280eb3
 
 ### P0a-06.1: Prove charts and read the indicator library
 
@@ -324,7 +324,7 @@ Evidence: `docs/ref/platform.md`, `market-data-and-libs.md` L1 and L5. The chart
 **Dependencies:** P0a-05.1
 **Files likely touched:** harness, platform.md, market-data-and-libs.md
 **Size:** S · **Session:** S3
-**Status:** done 2026-12-18 · **Commit:** 1c80656, 6680090, eafa58b
+**Status:** done 2026-12-18 · **Commit:** ca5b5df, f4d4e3e, d280eb3
 
 #### Checkpoint P0a-F (after 05.1–06.1)
 - [x] Tests and typecheck that exist are green; `npm run guard` green; local commit made
@@ -344,7 +344,7 @@ Evidence: `docs/ref/platform.md`, `market-data-and-libs.md` L1 and L5. The chart
 **Dependencies:** P0a-05.2, P0a-06.1
 **Files likely touched:** electron-builder.yml, harness config, tests
 **Size:** M · **Session:** S3
-**Status:** done 2026-12-18 · **Commit:** 1c80656, 6680090, eafa58b, 46e9d51, b40e7d2, e0638b8
+**Status:** done 2026-12-18 · **Commit:** ca5b5df, f4d4e3e, d280eb3, 1960872, 0707c25, 3c93c3e
 
 ### P0a-07.2: Run the installer check (owner)
 
@@ -361,7 +361,7 @@ Run by the owner in their own PowerShell on 2026-12-18 (build after DEC-53): eve
 **Dependencies:** P0a-07.1
 **Files likely touched:** installer.mjs, platform.md
 **Size:** S · **Session:** S3
-**Status:** done 2026-12-18 · **Commit:** 1c80656, 6680090, eafa58b, 46e9d51, e0638b8, 9e1010b
+**Status:** done 2026-12-18 · **Commit:** ca5b5df, f4d4e3e, d280eb3, 1960872, 3c93c3e, c87d0fe
 
 ### P0a-08.1: Prove the two market hosts
 
@@ -378,7 +378,7 @@ Evidence: `docs/ref/market-data-and-libs.md` D4, D6, D10: both hosts answered 20
 **Dependencies:** P0a-01.1
 **Files likely touched:** scripts/verify/, market-data-and-libs.md
 **Size:** XS · **Session:** S3
-**Status:** done 2026-12-18 · **Commit:** 1c80656, eafa58b
+**Status:** done 2026-12-18 · **Commit:** ca5b5df, d280eb3
 
 #### Checkpoint P0a-G (after 07.1–08.1)
 - [x] Tests and typecheck that exist are green; `npm run guard` green; local commit made
@@ -402,7 +402,7 @@ Evidence: `scripts/verify/claude-api.mjs` with `claude-api-lib.mts`; the tests i
 **Dependencies:** P0a-04.5
 **Files likely touched:** scripts/verify/claude-api.mjs and test
 **Size:** M · **Session:** S4
-**Status:** done 2026-12-18 · **Commit:** c0413b8, 7018fc9, 81cf9ba, 300fdf6
+**Status:** done 2026-12-18 · **Commit:** 2b635c7, f39ea8e, 1ed418b, b85f64b
 
 ### P0a-09.2: Run the billed spike (owner, after a go)
 
@@ -417,7 +417,7 @@ Evidence: `scripts/verify/claude-api.mjs` with `claude-api-lib.mts`; the tests i
 **Dependencies:** P0a-09.1
 **Files likely touched:** docs/ref/claude-api.md
 **Size:** S · **Session:** S4
-**Status:** done 2026-12-18 · **Commit:** b1eb95c
+**Status:** done 2026-12-18 · **Commit:** 1eed99b
 
 Run by the owner in their own PowerShell on 2026-12-18T14:12Z: models.list 14 models (ours 3 of 3), made-up key refused with 401, 9 of 9 calls ok, caching 2435 written then read, total $0.0403 counted (planned worst case $0.235, cap $0.50). Results file `scripts/verify/out/claude-api.json` holds no key.
 
@@ -439,7 +439,7 @@ Done by a builder agent, then checked by the coordinator: 54 rows in `design/moc
 **Dependencies:** P0a-02.1
 **Files likely touched:** design/mock-site/index.html, CHANGES.md
 **Size:** M · **Session:** S5
-**Status:** done 2026-12-18 · **Commit:** cb686be, 69009f7
+**Status:** done 2026-12-18 · **Commit:** 98ac192, 6c083bd
 
 ### P0a-10.2: Screenshot and republish
 
@@ -456,7 +456,7 @@ Done by a builder agent, then checked by the coordinator: 54 rows in `design/moc
 **Dependencies:** P0a-10.1
 **Files likely touched:** scripts/tools/mock-screens.mjs, design/
 **Size:** M · **Session:** S5
-**Status:** done 2026-12-18 (the owner looked at the mock site after the R53 update: "No concerns") · **Commit:** 8b97735
+**Status:** done 2026-12-18 (the owner looked at the mock site after the R53 update: "No concerns") · **Commit:** c08fe42
 
 ### P0a-11.1: Name the pattern files
 
@@ -473,7 +473,7 @@ Three existing paths named in `CLAUDE.md` "Pattern files": `app:getVersion` acro
 **Dependencies:** P0a-03.1
 **Files likely touched:** CLAUDE.md
 **Size:** XS · **Session:** S5
-**Status:** done 2026-12-18 · **Commit:** cb686be
+**Status:** done 2026-12-18 · **Commit:** 98ac192
 
 #### Checkpoint P0a-I (after 10.1–11.1)
 - [ ] Tests and typecheck that exist are green; `npm run guard` green; local commit made
@@ -521,6 +521,6 @@ Filled by P0a-12.1, one entry per exit row of the plan's §5. All commands were 
 | 10 | Commands and patterns written down | PASS | all 10 commands and the 3 pattern paths are in `CLAUDE.md`; `lessons:check` exit 0; `deps:check` exits 2 as intended until P0b |
 | 11 | Process files read HTML plans | PASS | search for `plans/Pn-<slug>.md` in `CLAUDE.md`, `AGENTS.md` and `.claude`: no hits |
 
-`floor-guard all` exit 0 and `floor-guard range 261494a..HEAD` exit 0. Ratchets: tests 110, e2eTests 11 (DEC-47).
+`floor-guard all` exit 0 and `floor-guard range 6e5d9d7..HEAD` exit 0. Ratchets: tests 110, e2eTests 11 (DEC-47).
 
-Final reviews (two context-blind reviewers on everything changed since the phase review, `7e69f6d~1..HEAD`): spec axis: no Critical or Major; two Minors (a comment and a note said more than the tests prove) and a Nit (the harness header did not list the new check). Standards axis: one Critical (the second-launch test still passed with the focus call removed), found by the reviewer's own mutation. All fixed in commit 2c89ef4: the test now minimises the real window and requires it restored, and a mutation that minimises instead of restoring turns it red; the harness header names the `window` check; the wording in `docs/ref/platform.md` PL32 and PL33 was corrected (AM row). The fixes themselves were checked by the mutation and the full test run, not by a third review.
+Final reviews (two context-blind reviewers on everything changed since the phase review, `cad0b01~1..HEAD`): spec axis: no Critical or Major; two Minors (a comment and a note said more than the tests prove) and a Nit (the harness header did not list the new check). Standards axis: one Critical (the second-launch test still passed with the focus call removed), found by the reviewer's own mutation. All fixed in commit b87fb46: the test now minimises the real window and requires it restored, and a mutation that minimises instead of restoring turns it red; the harness header names the `window` check; the wording in `docs/ref/platform.md` PL32 and PL33 was corrected (AM row). The fixes themselves were checked by the mutation and the full test run, not by a third review.
