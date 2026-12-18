@@ -1,6 +1,6 @@
 import { join, resolve, sep } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { APP_URL, contentType, resolveAppFile } from '../../src/main/appProtocol'
+import { APP_URL, contentType, isInside, resolveAppFile } from '../../src/main/appProtocol'
 
 const root = resolve('out', 'renderer')
 
@@ -30,6 +30,15 @@ describe('app:// files (DEC-52)', () => {
     ]) {
       expect(resolveAppFile(bad, root), bad).toBeNull()
     }
+  })
+
+  it('counts a file as inside only when it is below the folder, not a sibling that starts like it', () => {
+    // out/renderer-x begins with out/renderer, so only the separator check keeps it out.
+    expect(isInside(root, join(root, 'a.js'))).toBe(true)
+    expect(isInside(root, join(root, 'assets', 'a.js'))).toBe(true)
+    expect(isInside(root, `${root}-x${sep}a.js`)).toBe(false)
+    expect(isInside(root, root)).toBe(false)
+    expect(isInside(root, resolve(root, '..', 'package.json'))).toBe(false)
   })
 
   it('keeps an encoded parent folder inside the root', () => {

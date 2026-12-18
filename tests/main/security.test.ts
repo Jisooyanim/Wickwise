@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { denyPermissions, focusExisting, lockNavigation } from '../../src/main/security'
+import { denyDownloads, denyPermissions, focusExisting, lockNavigation } from '../../src/main/security'
 
 describe('permissions', () => {
   it('denies every request, check and device', () => {
@@ -19,6 +19,18 @@ describe('permissions', () => {
     expect(done).toHaveBeenCalledWith(false)
     expect(check?.()).toBe(false)
     expect(device?.()).toBe(false)
+  })
+})
+
+describe('downloads', () => {
+  it('cancels every download the page starts and says so', () => {
+    let listener: ((event: { preventDefault: () => void }) => void) | undefined
+    const log = vi.fn()
+    denyDownloads({ on: (_name, handler) => (listener = handler) }, log)
+    const preventDefault = vi.fn()
+    listener?.({ preventDefault })
+    expect(preventDefault).toHaveBeenCalled()
+    expect(log).toHaveBeenCalledWith('download denied')
   })
 })
 

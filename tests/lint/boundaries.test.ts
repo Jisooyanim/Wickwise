@@ -33,6 +33,15 @@ describe('import boundaries (K5)', () => {
     expect(await restricted("void import('../../shared/ipc/contract')\n", page)).toBe(false)
   })
 
+  it('keeps shared code free of main-process, preload, renderer, Electron and Node imports', async () => {
+    const file = 'src/shared/ipc/contract.ts'
+    for (const source of ['../../main/window', '../preload/index', '../../renderer/src/App', 'electron', 'node:fs']) {
+      expect(await restricted(`import '${source}'\n`, file), source).toBe(true)
+    }
+    expect(await restricted("void import('electron')\n", file)).toBe(true)
+    expect(await restricted("import 'zod'\n", file)).toBe(false)
+  })
+
   it('allows the shared contract', async () => {
     expect(await restricted("import '../../shared/ipc/contract'\n", 'src/renderer/src/App.tsx')).toBe(false)
   })

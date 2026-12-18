@@ -11,6 +11,7 @@ import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { FuseV1Options, getCurrentFuseWire } from '@electron/fuses'
+import { expectedFuses } from './fuse-list.mts'
 import { findUninstallEntry } from './uninstall-entry.mts'
 
 const root = resolve(import.meta.dirname, '../..')
@@ -74,19 +75,13 @@ async function uninstall(entry) {
 
 const removeData = () => rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 })
 
-/** The fuses of the program that was actually installed, each exactly on ('1') or off ('0'). */
+/** Every switch electron-builder.yml sets, as read back from the program that was actually installed. */
 async function fusesOf(exe) {
   const wire = await getCurrentFuseWire(exe)
-  return Object.fromEntries(
-    Object.entries({
-      runAsNode: 'RunAsNode',
-      nodeOptions: 'EnableNodeOptionsEnvironmentVariable',
-      inspectArguments: 'EnableNodeCliInspectArguments',
-      asarIntegrity: 'EnableEmbeddedAsarIntegrityValidation',
-      onlyLoadAppFromAsar: 'OnlyLoadAppFromAsar',
-      fileProtocolPrivileges: 'GrantFileProtocolExtraPrivileges'
-    }).map(([name, option]) => [name, String.fromCharCode(wire[FuseV1Options[option]])])
-  )
+  const expected = expectedFuses(readFileSync(join(root, 'electron-builder.yml'), 'utf8'))
+  const installed = Object.fromEntries(Object.keys(expected).map((name) => [name, String.fromCharCode(wire[FuseV1Options[name]])]))
+  const wrong = Object.keys(expected).filter((name) => installed[name] !== expected[name])
+  return { installed, wrong }
 }
 
 async function check() {
@@ -98,13 +93,8 @@ async function check() {
   const exe = entry ? join(entry.installDir, 'Wickwise.exe') : ''
   record('install', install.status === 0 && existsSync(exe), { status: install.status, installDir: entry?.installDir })
 
-  const fuses = await fusesOf(exe)
-  record(
-    'fuses',
-    fuses.runAsNode === '0' && fuses.nodeOptions === '0' && fuses.inspectArguments === '0' &&
-      fuses.asarIntegrity === '1' && fuses.onlyLoadAppFromAsar === '1' && fuses.fileProtocolPrivileges === '0',
-    fuses
-  )
+  const { installed: fuses, wrong } = await fusesOf(exe)
+  record('fuses', wrong.length === 0, { ...fuses, wrong })
 
   const first = spawn(exe, [], { detached: true, stdio: 'ignore' })
   first.unref()

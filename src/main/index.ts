@@ -3,7 +3,7 @@ import { app, BrowserWindow, ipcMain, session } from 'electron'
 import { APP_URL, registerAppScheme, serveAppFiles } from './appProtocol'
 import { handlerImpls } from './ipc/handlers'
 import { createHandler, isTrustedUrl, rendererTarget } from './ipc/register'
-import { denyPermissions, focusExisting, lockNavigation } from './security'
+import { denyDownloads, denyPermissions, focusExisting, lockNavigation } from './security'
 import { resolveUserData } from './userData'
 import { createWindow } from './window'
 
@@ -35,6 +35,7 @@ function start(): void {
 
   void app.whenReady().then(() => {
     denyPermissions(session.defaultSession, (message) => console.warn(message))
+    denyDownloads(session.defaultSession, (message) => console.warn(message))
     serveAppFiles(join(__dirname, '../renderer'))
 
     const impls = handlerImpls({ version: () => app.getVersion() })

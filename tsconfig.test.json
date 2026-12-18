@@ -12,6 +12,7 @@
   },
   "include": [
     "tests/**/*.ts",
+    "tests/**/*.tsx",
     "vitest.config.ts",
     "playwright.config.ts",
     "electron.vite.config.ts",

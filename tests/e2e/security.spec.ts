@@ -168,6 +168,18 @@ test('denies a permission request through the handler', async () => {
   expect((await logged).text()).toBe('permission denied: notifications')
 })
 
+test('cancels a download the page starts', async () => {
+  const cancelled = app.waitForEvent('console', { predicate: (message) => message.text() === 'download denied' })
+  await page.evaluate(() => {
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(new Blob(['x']))
+    link.download = 'note.bat'
+    document.body.append(link)
+    link.click()
+  })
+  expect((await cancelled).text()).toBe('download denied')
+})
+
 test('the built page carries the source security policy', () => {
   const policy = (path: string) =>
     /http-equiv="Content-Security-Policy"\s+content="([^"]+)"/.exec(readFileSync(join(root, path), 'utf8'))?.[1]

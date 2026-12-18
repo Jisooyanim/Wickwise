@@ -24,6 +24,11 @@ export function contentType(file: string): string {
 // Windows opens these as devices, and silently drops a trailing dot or space.
 const UNSAFE_NAME = /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)|[. ]$/i
 
+/** True when `file` is below `folder`. A sibling whose name starts the same (out/renderer-x) is not. */
+export function isInside(folder: string, file: string): boolean {
+  return resolve(file).startsWith(resolve(folder) + sep)
+}
+
 /** The file an app:// address names inside `root`, or null when it may not be served. */
 export function resolveAppFile(url: string, root: string): string | null {
   try {
@@ -32,9 +37,8 @@ export function resolveAppFile(url: string, root: string): string | null {
     const path = decodeURIComponent(parsed.pathname).slice(1)
     if (!path || /[\\:\0]/.test(path)) return null
     if (path.split('/').some((part) => UNSAFE_NAME.test(part))) return null
-    const base = resolve(root)
-    const file = resolve(base, path)
-    return file.startsWith(base + sep) ? file : null
+    const file = resolve(root, path)
+    return isInside(root, file) ? file : null
   } catch {
     return null
   }

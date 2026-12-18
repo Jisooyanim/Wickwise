@@ -15,6 +15,18 @@ export function denyPermissions(session: PermissionSession, log: (message: strin
   session.setDevicePermissionHandler(() => false)
 }
 
+interface DownloadSession {
+  on(event: 'will-download', listener: (event: { preventDefault: () => void }) => void): unknown
+}
+
+/** The page may not write files: a download it starts is cancelled (a CSP does not govern downloads). */
+export function denyDownloads(session: DownloadSession, log: (message: string) => void): void {
+  session.on('will-download', (event) => {
+    log('download denied')
+    event.preventDefault()
+  })
+}
+
 interface GuardedContents {
   on(event: string, listener: (event: { preventDefault: () => void }) => void): unknown
   setWindowOpenHandler(handler: () => { action: 'deny' }): void
