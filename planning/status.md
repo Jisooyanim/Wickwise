@@ -34,3 +34,5 @@ The skill that changes a phase's state updates its row, in the same edit as the 
 | P7 Curriculum levels 4–12 | — | `spec` | |
 | P8 Live mode, stats, display, installer | — | `spec` | |
 | P9 Stocks (later) | — | `spec` | |
+
+**Owner reminders (raise at the start of the next session, from 2026-12-19):** (1) the owner deletes the test API key made for the paid spike if not done yet; (2) the owner compares the Console usage total with the spike total ($0.0403; the Console showed $0.04 on 2026-12-18) and tells Claude, then docs/ref/claude-api.md row A27 and the free/billing rows (A3, A5, A14) can be settled.
