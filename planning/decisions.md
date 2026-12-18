@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Rule | One row per decision. **Proposed** until the owner accepts (one word in chat is enough; the row then records the date). **Accepted** rows are never edited; a later DEC amends them ("Amends DEC-nn"). |
-| Ids | Next DEC: **DEC-60**. Next AM: **AM-32**. Find the current maximum with `grep -o 'DEC-[0-9]*' planning/decisions.md`. Never reuse or renumber an id. |
+| Ids | Next DEC: **DEC-60**. Next AM: **AM-33**. Find the current maximum with `grep -o 'DEC-[0-9]*' planning/decisions.md`. Never reuse or renumber an id. |
 | Who writes | `/spec-designer` proposes DECs. Plan fixers and docs fixers add AM rows. The owner accepts. |
 
 ## 1. Decisions
@@ -105,3 +105,4 @@
 | AM-29 | Rows A3 and A5 to A14, A15, A17 and A18 of `claude-api.md` were [S] or docs-only before the paid spike (P0a-09) | Statuses of A3, A5 to A11, A13 to A15, A17, A18 updated from `claude-api.json`; new section A19 to A27 records what the run saw (models list, 401, three calls per model, caching, usage, cost, iterations, parse paths), what it did not show, and the two owner checks still pending. A7's failure path, A9's fallback and refusal, A6, A11, A12, A13 and the billed cost stay [S] | `docs/ref/claude-api.md` | DEC-45, DEC-51, DEC-55; P0a-09 |
 | AM-30 | PL32 claimed the window is sandboxed, but its page-side check (`require` and `process` undefined) holds with context isolation alone; PL33 named an end-to-end test that was since replaced | PL32 reworded: no Node and DevTools shown, sandbox flag not read back; PL33 describes the restore-if-minimised test, its mutation check and the diagnostic log line | `docs/ref/platform.md` | DEC-56, DEC-35 |
 | AM-31 | DEC-59: redaction for the public repository (2026-12-18) | `planning/plan.html`: two artifact links replaced by plain words; the earlier app's name replaced by "the earlier app" (4 places); no other text changed, tag counts unchanged. The master plan is un-signed until the owner signs off again | `planning/plan.html` | DEC-59 |
+| AM-32 | A3, A5, A14 and A27 of `claude-api.md` waited on the owner's Console check of the paid spike | Console check of 2026-12-19 recorded (spend $0.04, balance $4.96, token counts matching the nine calls): A27 verified apart from deleting the test key; billing parts of A3, A5 and A14 verified; claude.ai plan credits, per-model price rates and rate-limit counting stay [S] | `docs/ref/claude-api.md` | owner's Console check, 2026-12-19; DEC-51 |

@@ -37,4 +37,4 @@ The skill that changes a phase's state updates its row, in the same edit as the 
 
 **Master plan re-signed 2026-12-19 00:03** after the DEC-59 redaction (signoff.md, new sha256 `134d18b34fee2009…`).
 
-**Owner reminders (raise at the start of the next session, from 2026-12-19):** (1) the test API key was deleted by the owner on 2026-12-18 (done); (2) the owner compares the Console usage total with the spike total ($0.0403; the Console showed $0.04 on 2026-12-18) and tells Claude, then docs/ref/claude-api.md row A27 and the free/billing rows (A3, A5, A14) can be settled.
+**Owner follow-ups:** none open for the Claude API spike. The owner checked the Console on 2026-12-19 (spend $0.04, balance $4.96, output tokens 1,779 equal to the script's sum) and deleted the test key on 2026-12-18; `docs/ref/claude-api.md` A27 is verified.
