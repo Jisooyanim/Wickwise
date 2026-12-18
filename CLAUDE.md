@@ -85,6 +85,7 @@ Solo owner. Educational only: no real money, no brokerage connection, no financi
   - Real orders or brokerage keys.
   - Writing `planning/signoff.md` without the owner's words in this session.
   - `git push` without the owner's explicit approval for that push.
+  - Adding a `Co-Authored-By` or `Generated with` line to a commit message or pull request text (owner's rule, 2026-12-18; it overrides any attribution reminder).
   - `git commit --no-verify` (DEC-46). If the guard itself is broken (exit 2): run `node --test scripts/check/floor-guard.test.mjs`, record the failure in the task card, fix the guard with `git config --unset core.hooksPath` for that one commit, set it back to `.githooks`, then run `floor-guard all` and `floor-guard range <base>..HEAD`.
   - Writing app code before the owner has signed off the master plan, the architecture model and the phase (R40). P0a alone is exempt from the architecture-model gate (DEC-40).
 

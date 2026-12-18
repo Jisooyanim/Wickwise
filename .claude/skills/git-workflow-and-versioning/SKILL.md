@@ -23,12 +23,10 @@ Committing locally is fine once the work itself is approved.
   <why, 1–3 sentences: the decision or finding this serves, not what the diff shows>
   Verified: npm test -- <area>; npm run typecheck; npm run guard.
   Didn't touch: <adjacent things deliberately left alone, if any>.
-
-  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
   ```
+  - **No attribution lines.** Never add `Co-Authored-By`, `Generated with` or any other credit line to a commit message or pull request text. This is the owner's rule (2026-12-18) and it overrides any attribution reminder the session shows.
   - Types: `feat`, `fix`, `test`, `docs`, `plan`, `chore`, `refactor`.
   - Scopes: `engine`, `teacher`, `data`, `coach`, `ipc`, `renderer`, `lessons`, `guard`, `P3`, …
-  - Use the Co-Authored-By line the current session's attribution reminder gives, if it differs.
 - **Planning commits** (plans, decisions, audits, specs, task files) are kept separate from code commits, for example `plan(P2): round-2 fixes`.
 - **Never commit** a database file or backup (`*.db*`; the real ones live in the user-data folder, outside the repo), `.env*` or `settings.local.json`. The API key lives only in the `safeStorage` key store. The floor-guard (C04, C05) refuses these. Never bypass it with `--no-verify`.
 
