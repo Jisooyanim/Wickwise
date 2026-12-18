@@ -339,7 +339,7 @@ Assert that the built CSP equals the source CSP, and have C11 check the dev-only
 
 **[Minor I1] The assumptions table is missing four facts (R44).**
 - Electron's main process has Node's built-in WebSocket client, which answers server pings itself (D12 is verified only for Node 26).
-- The artifact tool can update `private-artifact` in place and retitle the canvas. If it can't, the links in the signed plan.html go stale.
+- The artifact tool can update the mock-site artifact in place and retitle the canvas. If it can't, the links in the signed plan.html go stale.
 - How the NSIS uninstaller behaves when run silently (E1).
 - How `node --test` handles a folder argument.
 

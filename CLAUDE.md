@@ -37,7 +37,7 @@ Solo owner. Educational only: no real money, no brokerage connection, no financi
 | `docs/ref/` | Verified facts: `claude-api.md`, `market-data-and-libs.md`, `platform.md` (from P0a), `curriculum-sources.md` (DEC-25), `grading-model.md` (DEC-26); `claude-cli.md` is historical only | source-driven-development |
 | `docs/adr/` | Architecture decision records | documentation-and-adrs |
 | `design/prototype/` | Clickable prototype (look taken from the earlier app) and its findings (`FINDINGS.md`). Design reference only | The owner, via Claude |
-| `design/mock-site/index.html` | Working mock website of the whole app (one page, shared state, made-up data); published at #private-artifact. Design reference only | The owner, via Claude |
+| `design/mock-site/index.html` | Working mock website of the whole app (one page, shared state, made-up data); published as a private claude.ai artifact (the link is kept out of the public repo). Design reference only | The owner, via Claude |
 | `GLOSSARY.md` | Trading and project terms (created when the first term needs it) | documentation-and-adrs |
 | `CONSTRAINTS.md` | Mechanically checked quality floor | constraint-driven-development |
 | `AGENTS.md` | Development agents | The coordinator |
