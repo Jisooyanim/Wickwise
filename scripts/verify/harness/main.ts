@@ -1,4 +1,4 @@
-// P0a-05 and 06 spikes inside Electron. Which run is chosen by WICKWISE_SPIKE, results go to
+// P0a-05 and 06 spikes. WICKWISE_SPIKE names: sqlite, safestorage, websocket, charts, window (the real window from the app's factory: DevTools and Node access). inside Electron. Which run is chosen by WICKWISE_SPIKE, results go to
 // WICKWISE_SPIKE_OUT. A check that throws or does not finish is a fail.
 //
 // Build:    npx electron-vite build --config scripts/verify/harness/electron.vite.config.ts

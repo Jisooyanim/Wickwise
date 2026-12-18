@@ -187,9 +187,11 @@ test('the built page carries the source security policy', () => {
   expect(policy('out/renderer/index.html')).toBe(policy('src/renderer/index.html'))
 })
 
-test('a second launch exits, and the first window is told to come forward', async () => {
-  // The real handler runs on the real window; whether Windows then lets it to the front is the system's call.
-  const told = app.waitForEvent('console', { predicate: (message) => message.text() === 'second instance: focusing the first window' })
+test('a second launch exits and restores the first window if it was minimised', async () => {
+  // The real handler on the real window. Whether Windows then lets it to the front is the system's call and is not asserted.
+  const minimised = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.isMinimized())
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.minimize())
+  await expect.poll(minimised).toBe(true)
   const second = spawn(electronPath, ['.'], { cwd: root, env: env(), stdio: 'ignore' })
   const code = await new Promise<number | null>((done, fail) => {
     const timer = setTimeout(() => {
@@ -202,6 +204,6 @@ test('a second launch exits, and the first window is told to come forward', asyn
     })
   })
   expect(code).toBe(0)
-  expect((await told).text()).toBe('second instance: focusing the first window')
+  await expect.poll(minimised).toBe(false)
   expect(app.windows()).toHaveLength(1)
 })
