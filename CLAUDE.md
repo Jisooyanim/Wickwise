@@ -90,4 +90,9 @@ Solo owner. Educational only: no real money, no brokerage connection, no financi
 
 ## Pattern files
 
-None yet. Name one per component kind (IPC channel, engine module, teacher rule, renderer page, test, lesson) when Phase 0 lands.
+Copy the shape of the existing example; one per kind that exists.
+
+- **IPC channel:** `app:getVersion` end to end: `src/shared/ipc/contract.ts` (schemas), `src/main/ipc/handlers.ts` (what it does), `src/main/ipc/register.ts` (validation wrapper), `tests/security/leak-sweep.test.ts` (its sweep case).
+- **Renderer page:** `src/renderer/src/App.tsx` (uses only the preload method).
+- **Test:** `tests/main/ipc.test.ts` (a failing case for every refusal, written first).
+- Not yet written, named by the phase that writes the first one (DEC-44): engine module, teacher rule, lesson.
