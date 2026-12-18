@@ -28,6 +28,7 @@ const html = (csp = "default-src 'none'") => `<meta http-equiv="Content-Security
 const lock = `export function lock(c) { c.on('will-navigate', (e) => e.preventDefault()); c.setWindowOpenHandler(() => ({ action: 'deny' })) }\n`
 const preload = `import { contextBridge, ipcRenderer } from 'electron'\nimport { apiMethods } from '../shared/ipc/contract'\nconst api = Object.fromEntries(Object.entries(apiMethods).map(([method, channel]) => [method, (r) => ipcRenderer.invoke(channel, r)]))\ncontextBridge.exposeInMainWorld('wickwise', api)\n`
 const main = `ipcMain.handle('app:getVersion', createHandler('app:getVersion', run, trusted))\n`
+const IGNORE = ['node_modules/', 'out/', 'dist/', '*.db', '*.db-wal', '*.db-shm', '.env*', 'settings.local.json', 'scripts/verify/out/'].join('\n') + '\n'
 
 const base = {
   'src/shared/ipc/contract.ts': contract,
@@ -36,7 +37,8 @@ const base = {
   'src/main/security.ts': lock,
   'src/main/index.ts': main,
   'src/preload/index.ts': preload,
-  'src/renderer/index.html': html()
+  'src/renderer/index.html': html(),
+  '.gitignore': IGNORE
 }
 
 function git(dir, ...args) {
@@ -46,7 +48,7 @@ function git(dir, ...args) {
 
 function put(dir, files) {
   for (const [path, text] of Object.entries(files)) {
-    if (text === null) rmSync(join(dir, path))
+    if (text === null) rmSync(join(dir, path), { force: true })
     else {
       mkdirSync(dirname(join(dir, path)), { recursive: true })
       writeFileSync(join(dir, path), text)
@@ -65,6 +67,8 @@ function repo(files = {}) {
 function commit(dir, files, message = 'change') {
   put(dir, files)
   git(dir, 'add', '-A')
+  // Files the test names are tracked even when the ignore rules would skip them.
+  for (const [path, text] of Object.entries(files)) if (text !== null) git(dir, 'add', '-f', '--', path)
   git(dir, 'commit', '-q', '--allow-empty', '-m', message)
 }
 
@@ -109,7 +113,13 @@ describe('floor-guard', () => {
   })
 
   it('C04 tracked data and env files', () => {
-    for (const path of ['wickwise.db', 'a/x.db-wal', '.env.local', 'settings.local.json']) pair('C04', { [path]: 'x' })
+    for (const path of ['wickwise.db', 'a/x.db-wal', '.env.local', 'settings.local.json']) {
+      const dir = repo()
+      put(dir, { [path]: 'x' })
+      git(dir, 'add', '-f', '--', path)
+      assert.equal(run(dir, 'all', 'C04').code, 1, path)
+    }
+    assert.equal(run(repo(), 'all', 'C04').code, 0)
   })
 
   it('C05 secret shapes, without printing them', () => {
@@ -173,6 +183,44 @@ describe('floor-guard', () => {
     ]) {
       pair('C11', bad, { 'electron.vite.config.ts': "export default { plugins: [{ apply: 'serve', transformIndexHtml: (h) => h }] }\n" })
     }
+  })
+
+  it('C11 allows data: only for images and fonts, and no nonce', () => {
+    for (const csp of [
+      "default-src 'none'; script-src 'self' data:",
+      'default-src data:',
+      "default-src 'none'; style-src data:",
+      "default-src 'none'; script-src 'nonce-abc123'"
+    ]) {
+      pair('C11', { 'src/renderer/index.html': html(csp) })
+    }
+    const ok = repo({ 'src/renderer/index.html': html("default-src 'none'; img-src data:; font-src 'self' data:") })
+    assert.equal(run(ok, 'all', 'C11').code, 0)
+  })
+
+  it('C11 allows no other window settings and no command-line switches', () => {
+    for (const extra of [", partition: 'persist:x'", ', session: s', ", enableBlinkFeatures: 'x'", ", additionalArguments: ['--x']"]) {
+      pair('C11', { 'src/main/window.ts': window(extra) })
+    }
+    for (const call of ["app.commandLine.appendSwitch('no-sandbox')\n", "electron.app.commandLine.appendArgument('--x')\n"]) {
+      pair('C11', { 'src/main/switches.ts': call })
+    }
+  })
+
+  it('C16 allows exactly one exposure, named wickwise and built from the generated api', () => {
+    const bad = [
+      preload + "contextBridge.exposeInMainWorld('dev', api)\n",
+      preload.replace("'wickwise'", "'other'"),
+      preload.replace("exposeInMainWorld('wickwise', api)", "exposeInMainWorld('wickwise', { open: () => 1 })"),
+      preload.replace("contextBridge.exposeInMainWorld('wickwise', api)", '')
+    ]
+    for (const body of bad) pair('C16', { 'src/preload/index.ts': body })
+  })
+
+  it('C04 keeps the ignore rules for data, keys and spike output', () => {
+    const lines = IGNORE.trim().split('\n')
+    for (const gone of lines) pair('C04', { '.gitignore': lines.filter((l) => l !== gone).join('\n') + '\n' })
+    pair('C04', { '.gitignore': null })
   })
 
   it('C12 a lesson without a source, or outside its folder', () => {

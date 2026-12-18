@@ -244,7 +244,8 @@ function checkPreferences(node, report) {
     const joined = ts.isCallExpression(given) && given.expression.getText() === 'join' && given.arguments.length === 2 &&
       given.arguments[0].getText() === '__dirname' && text(given.arguments[1]) !== null
     if (name === 'preload' && !joined) report(property, 'preload must be join(__dirname, <literal>)')
-    if (['nodeIntegrationInWorker', 'nodeIntegrationInSubFrames', 'allowRunningInsecureContent', 'webviewTag', 'experimentalFeatures'].includes(name) && given.getText() !== 'false') report(property, `${name} must stay off`)
+    // Anything else (a partition or session that skips the permission handlers, extra Blink features or arguments) needs a guard change first.
+    if (![...Object.keys(LITERALS), 'preload', 'devTools'].includes(name)) report(property, `${name} is not an allowed window setting`)
   }
   for (const name of [...Object.keys(LITERALS), 'preload', 'devTools']) if (!seen.has(name)) report(value, `${name} is missing`)
 }
@@ -308,6 +309,13 @@ const RULES = {
     const files = present(view)
     for (const f of files) {
       if (/\.(db|db-wal|db-shm|sqlite)$|(^|\/)\.env[^/]*$|(^|\/)settings\.local\.json$|(^|\/)backups\//.test(f)) report(f, 1, 'user data or local settings tracked')
+    }
+    // Spike results hold local paths and the spending ledger; user data and keys must stay ignored.
+    if (view.scope === 'all' || view.changed.includes('.gitignore')) {
+      const ignored = (view.read('.gitignore') ?? '').split(/\r?\n/).map((line) => line.trim())
+      for (const line of ['node_modules/', 'out/', 'dist/', '*.db', '*.db-wal', '*.db-shm', '.env*', 'settings.local.json', 'scripts/verify/out/']) {
+        if (!ignored.includes(line)) report('.gitignore', 1, `no longer ignores ${line}`)
+      }
     }
     return files.length
   } },
@@ -430,6 +438,7 @@ const RULES = {
             inWindowFile.preferences += 1
           }
         }
+        if (ts.isCallExpression(node) && /commandLine\.(appendSwitch|appendArgument)$/.test(node.expression.getText())) here_(node, 'command-line switches are not allowed')
         if (text(node) === 'will-navigate' && source.text.includes('.preventDefault()')) navigation = true
         if (ts.isCallExpression(node) && node.expression.getText().endsWith('.setWindowOpenHandler')) {
           const denies = /^\(\)\s*=>\s*\(\s*\{\s*action:\s*['"]deny['"]\s*\}\s*\)$/.test(node.arguments[0]?.getText() ?? '')
@@ -455,9 +464,12 @@ const RULES = {
         const directives = value.split(';').map((d) => d.trim().split(/\s+/)).filter((d) => d[0])
         if (!directives.some((d) => d[0] === 'default-src')) report(page, 1, 'the policy has no default-src')
         // Only these sources are local; anything else, with or without a scheme, is refused.
-        const local = /^('none'|'self'|data:|'(sha256|sha384|sha512|nonce)-[^']+')$/
+        // A fixed nonce in a page that never changes protects nothing, so only hashes are allowed.
+        const local = /^('none'|'self'|'(sha256|sha384|sha512)-[^']+')$/
         for (const [name, ...sources] of directives) {
-          if (sources.some((source) => !local.test(source))) report(page, 1, `remote or unsafe source in ${name}`)
+          // data: can carry script and style, so it is allowed for pictures and fonts only.
+          const dataOk = name === 'img-src' || name === 'font-src'
+          if (sources.some((source) => !local.test(source) && !(dataOk && source === 'data:'))) report(page, 1, `remote or unsafe source in ${name}`)
         }
       }
     }
@@ -537,8 +549,12 @@ const RULES = {
   C16: { name: 'ipc', run(view, report) {
     const known = new Set(channels(view))
     let used = 0
+    const exposures = []
     for (const f of codeUnder(view, 'src/preload/')) {
       const source = parse(f, view.read(f))
+      walk(source, (node) => {
+        if (ts.isCallExpression(node) && /\.exposeInMainWorld$/.test(node.expression.getText())) exposures.push({ f, node })
+      })
       walk(source, (node) => {
         if (!ts.isIdentifier(node) || node.text !== 'ipcRenderer' || ts.isImportSpecifier(node.parent)) return
         const access = node.parent
@@ -556,6 +572,11 @@ const RULES = {
         }
         if (!fromContract) report(f, lineOf(node), 'channel does not come from the contract')
       })
+    }
+    // The page gets one object, built from the contract; a second global would be a second door.
+    if (codeUnder(view, 'src/preload/').length && exposures.length !== 1) report('src/preload/', 1, `the preload must expose exactly once (found ${exposures.length})`)
+    for (const { f, node } of exposures) {
+      if (text(node.arguments[0]) !== 'wickwise' || node.arguments[1]?.getText() !== 'api') report(f, lineOf(node), "expose only the generated api, as 'wickwise'")
     }
     for (const f of codeUnder(view, 'src/main/')) {
       const source = parse(f, view.read(f))
