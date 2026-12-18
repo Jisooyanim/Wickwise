@@ -35,4 +35,6 @@ The skill that changes a phase's state updates its row, in the same edit as the 
 | P8 Live mode, stats, display, installer | — | `spec` | |
 | P9 Stocks (later) | — | `spec` | |
 
+**Master plan is `review` again (DEC-59, 2026-12-18):** `planning/plan.html` was redacted for the public repository and its sha256 changed. It counts as signed only after the owner types "sign off master plan"; then write the new row in `planning/signoff.md` and update the old hash quoted in `planning/tasks/P0a-tasks.md` (exit row 9).
+
 **Owner reminders (raise at the start of the next session, from 2026-12-19):** (1) the test API key was deleted by the owner on 2026-12-18 (done); (2) the owner compares the Console usage total with the spike total ($0.0403; the Console showed $0.04 on 2026-12-18) and tells Claude, then docs/ref/claude-api.md row A27 and the free/billing rows (A3, A5, A14) can be settled.
