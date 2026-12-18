@@ -43,6 +43,13 @@ The chart check passes only if the app's policy is on the page, canvases are dra
 | PL10 | The same page with `'sha256-3pRED1tOXas1FXFoPb9TGCjmYe9XQsmO9OV23khV2nY='` added to `style-src` | `lightweight-charts` 5.4.0 | HU, HP | Hash on the page's policy; 2 panes, 1 marker, 11 canvases, logo styled, no violations, no console errors. DEC-54 (Accepted) allows this hash; it is applied in P1, so the app's CSP is unchanged and PL9 stays a fail until then | pass (harness page only) |
 | PL11 | The app page served from `app://wickwise/` works from inside `app.asar` (DEC-52) | Electron 45.8.1 | HP | Both harness pages loaded and drew their charts from the packaged build | pass |
 
+## Window settings and single instance
+
+| # | Fact | Version | Command | Observed | Status |
+|---|---|---|---|---|---|
+| PL32 | The real window from the app's own factory (`src/main/window.ts`, loading `about:blank`) is sandboxed with no Node, and DevTools open only when unpackaged. Judged by behaviour, because Electron 45.8.1 has no typed way to read a window's settings back | Electron 45.8.1 | HU, HP with `WICKWISE_SPIKE=window` (`windowSettings` in `scripts/verify/harness/main.ts`); output `harness-unpackaged-window.json`, `harness-packaged-window.json` (2026-12-18T09:03Z, 09:04Z) | Both runs: a page in the window sees `typeof require` and `typeof process` both `undefined`. Unpackaged: `devToolsOpened` true. Packaged: `devToolsOpened` false after `openDevTools` and a 1.5 s wait | pass |
+| PL33 | Single instance on the unpackaged build: a second launch exits with code 0, and the first window's handler runs on the real window | Electron 45.8.1 | `npm run test:e2e`, test "a second launch exits, and the first window is told to come forward" in `tests/e2e/security.spec.ts` | Passes (11 of 11 end-to-end tests passed; observed in session, no file). The second copy exits 0 and the first window logs `second instance: focusing the first window`; one window remains. Whether Windows then brings the window to the front is not asserted (the system's foreground lock). The installed build's single instance is PL28 | pass |
+
 ## Fuses and tampering
 
 Each attack is shown on the fused harness (FU, with the DEC-53 switches) beside the control build (FC, from before DEC-53). Status is about the fused build.
