@@ -81,4 +81,12 @@ These two rows are the trial build tried before the switches went into `electron
 
 | # | Fact | Version | Command | Observed | Status |
 |---|---|---|---|---|---|
-| PL26 | Silent install, launch, second launch exits, close, uninstall, and the data folder survives | Wickwise 0.0.1 | `node scripts/verify/installer.mjs`, run by the owner in their own terminal (task P0a-07.2) | not run yet | **PENDING** [S] |
+Run by the owner in their own PowerShell on 2026-12-18T04:07:57Z (`installer.json`), on the build made after DEC-53. Command (IN): `node scripts/verify/installer.mjs` (task P0a-07.2). The script refuses to start if Wickwise is installed or its data folder exists.
+
+| # | Fact | Version | Command | Observed | Status |
+|---|---|---|---|---|---|
+| PL26 | Silent install of the unsigned NSIS installer, and the fuses of the installed exe | Wickwise 0.0.1 | IN | Install exit 0, into `C:\Users\USER\AppData\Local\Programs\wickwise`. Fuses read back from the installed exe: RunAsNode=0, NodeOptions=0, InspectArguments=0, AsarIntegrity=1, OnlyLoadAppFromAsar=1, GrantFileProtocolExtraPrivileges=0 | pass |
+| PL28 | Launch, then a second launch | Wickwise 0.0.1 | IN | The first launch created `C:\Users\USER\AppData\Roaming\Wickwise`. The second launch exited with code 0 while the first kept running: single instance works when installed | pass |
+| PL29 | Closing the installed app | Wickwise 0.0.1 | IN | **Needed force.** The script's polite `taskkill /PID` (no `/F`, on a detached process) did not close the app within 20 s, so it was forced. This is a limit of that method, not shown to be a fault of the app. Observed in session (no file): closing the unpackaged app's window the way the X button does (`BrowserWindow.close()` through Playwright) ended the process with exit code 0. The installed app's X button was not tested | pass (forced) |
+| PL30 | Silent uninstall keeps the user's data | Wickwise 0.0.1 | IN | The uninstall finished; the install folder and the uninstall registry entry were gone; the marker `spike-marker.txt` in `Roaming\Wickwise` survived; the owner saw it in Explorer; the script's cleanup removed the folder and left nothing behind. Observed in session afterwards: no Wickwise process, install folder, registry entry or data folder | pass |
+| PL31 | Windows SmartScreen on the unsigned installer | Windows 10 | IN | Not recorded either way: the script cannot see it and no output mentions it | [S] |

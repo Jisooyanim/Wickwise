@@ -327,7 +327,7 @@ Evidence: `docs/ref/platform.md`, `market-data-and-libs.md` L1 and L5. The chart
 **Status:** done 2026-12-18 · **Commit:** —
 
 #### Checkpoint P0a-F (after 05.1–06.1)
-- [ ] Tests and typecheck that exist are green; `npm run guard` green; local commit made
+- [x] Tests and typecheck that exist are green; `npm run guard` green; local commit made
 
 ### P0a-07.1: Configure packaging and fuses
 
@@ -352,16 +352,16 @@ Evidence: `docs/ref/platform.md`, `market-data-and-libs.md` L1 and L5. The chart
 **Description:** The owner installs and uninstalls; data survives.
 
 **Acceptance criteria:**
-- [ ] Fuse readback, second launch and marker recorded
-- [ ] Fail closed: an existing data folder refuses
+- [x] Fuse readback, second launch and marker recorded
+- [x] Fail closed: an existing data folder refuses
 
-Script written and reviewed; it refuses without a terminal. Waiting for the owner to run `npm run package` then `node scripts/verify/installer.mjs`.
+Run by the owner in their own PowerShell on 2026-12-18 (build after DEC-53): every step passed (`scripts/verify/out/installer.json`, recorded in `docs/ref/platform.md` PL26 to PL31). The polite close needed force (a limit of the script's `taskkill` call; closing the window ends the unpackaged app with exit 0). Nothing was left on the PC.
 
 **Verification:** owner runs `node scripts/verify/installer.mjs`
 **Dependencies:** P0a-07.1
 **Files likely touched:** installer.mjs, platform.md
 **Size:** S · **Session:** S3
-**Status:** in progress (step 1 of 2) · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** —
 
 ### P0a-08.1: Prove the two market hosts
 
@@ -381,7 +381,7 @@ Evidence: `docs/ref/market-data-and-libs.md` D4, D6, D10: both hosts answered 20
 **Status:** done 2026-12-18 · **Commit:** —
 
 #### Checkpoint P0a-G (after 07.1–08.1)
-- [ ] Tests and typecheck that exist are green; `npm run guard` green; local commit made
+- [x] Tests and typecheck that exist are green; `npm run guard` green; local commit made
 
 #### S3 review (2026-12-18)
 

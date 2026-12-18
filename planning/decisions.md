@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Rule | One row per decision. **Proposed** until the owner accepts (one word in chat is enough; the row then records the date). **Accepted** rows are never edited; a later DEC amends them ("Amends DEC-nn"). |
-| Ids | Next DEC: **DEC-55**. Next AM: **AM-26**. Find the current maximum with `grep -o 'DEC-[0-9]*' planning/decisions.md`. Never reuse or renumber an id. |
+| Ids | Next DEC: **DEC-55**. Next AM: **AM-27**. Find the current maximum with `grep -o 'DEC-[0-9]*' planning/decisions.md`. Never reuse or renumber an id. |
 | Who writes | `/spec-designer` proposes DECs. Plan fixers and docs fixers add AM rows. The owner accepts. |
 
 ## 1. Decisions
@@ -94,3 +94,4 @@
 | AM-23 | D4, D6, D10, L1, L2 and L5 predated the spikes, and L1's licence was [S] (P0a-06.1, P0a-08.1) | Both market hosts recorded as checked live; L1 licence verified, NOTICE file absent from the npm package, logo style noted; L2 adds Electron 45.8.1; L5 adds MACD behaviour | `docs/ref/market-data-and-libs.md` | DEC-12, DEC-24; P0a-06.1, P0a-08.1 (DEC-54 still Proposed) |
 | AM-24 | The S3 review found the spikes proved less than `platform.md` said: tamper results had no control, the NODE_OPTIONS test used `--require` (refused by packaged apps anyway), and the stream and chart checks could pass with no closed candle or nothing drawn | Tamper rows shown beside a control build; NODE_OPTIONS row replaced; run-as-Node row added (PL27); Playwright cause recorded; stream and chart rows updated from the reruns; harness build, run and package commands recorded; unfiled observations marked "observed in session" | `docs/ref/platform.md` | DEC-35, DEC-49; S3 review; P0a-05.1..07.1 |
 | AM-25 | `platform.md` predated the acceptance of DEC-53 and DEC-54 and the rebuild with the two new switches: it showed the planted folder running on the normal build and called both decisions Proposed | Fuse readback, replaced-archive row and packaged run updated to the rebuilt app; the switch-off result kept as the reason for DEC-53; variant rows labelled as the earlier trial; DEC-53 and DEC-54 marked Accepted, with the chart row under the app policy still a fail until P1 | `docs/ref/platform.md` | DEC-53, DEC-54 |
+| AM-26 | The installer row of `platform.md` was PENDING until the owner ran the check (P0a-07.2) | Installer rows PL26, PL28 to PL31 record the owner's run: install, fuses of the installed exe, single instance, forced close, uninstall keeps data; SmartScreen stays [S] | `docs/ref/platform.md` | DEC-35, DEC-50; P0a-07.2 |
