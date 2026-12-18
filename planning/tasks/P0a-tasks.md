@@ -74,10 +74,10 @@ Reviewed with the S1 diff.
 **Dependencies:** P0a-00.1
 **Files likely touched:** `.gitignore`, `.gitattributes`
 **Size:** XS · **Session:** S1
-**Status:** done 2026-12-18 · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** cd511b9
 
 #### Checkpoint P0a-A (after 00.1, 01.1)
-- [ ] Tests and typecheck that exist are green; checked by hand (guard not yet on)
+- [x] Tests and typecheck that exist are green; checked by hand (guard not yet on)
 
 ### P0a-02.1: Pin versions and set up the toolchain
 
@@ -95,7 +95,7 @@ Install-script review (2026-12-18): no installed package declares a preinstall, 
 **Dependencies:** P0a-01.1
 **Files likely touched:** package.json, tsconfig*, electron.vite.config.ts, contract.ts
 **Size:** M · **Session:** S1
-**Status:** done 2026-12-18 · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** 4d77394
 
 ### P0a-02.2: Lock down the window and data folder
 
@@ -112,7 +112,7 @@ Unit tests green. The fuse-list test moves to P0a-07.1. Reviewed 2026-12-18.
 **Dependencies:** P0a-02.1
 **Files likely touched:** src/main/index.ts, window.ts, index.html, tests
 **Size:** M · **Session:** S1
-**Status:** done 2026-12-18 · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** 4d77394
 
 ### P0a-02.3: Wire the one channel and page
 
@@ -129,10 +129,10 @@ Unit tests green. Reviewed 2026-12-18.
 **Dependencies:** P0a-02.2
 **Files likely touched:** ipc/register.ts, preload/index.ts, renderer, tests
 **Size:** M · **Session:** S1
-**Status:** done 2026-12-18 · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** 4d77394
 
 #### Checkpoint P0a-B (after 02.1–02.3)
-- [ ] Tests and typecheck that exist are green; checked by hand (guard not yet on)
+- [x] Tests and typecheck that exist are green; checked by hand (guard not yet on)
 
 ### P0a-02.4: Prove the security boundary end to end
 
@@ -149,7 +149,7 @@ Under `file://` a script from outside the app loaded and ran; DEC-52 (accepted) 
 **Dependencies:** P0a-02.3
 **Files likely touched:** tests/e2e/security.spec.ts, playwright.config.ts
 **Size:** S · **Session:** S1
-**Status:** done 2026-12-18 · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** 7a7ac57
 
 ### P0a-03.1: Add the npm scripts and check tools
 
@@ -167,7 +167,7 @@ Under `file://` a script from outside the app loaded and ran; DEC-52 (accepted) 
 **Dependencies:** P0a-02.4
 **Files likely touched:** package.json, scripts/tools/, src/shared/lessons/schema.ts, eslint.config.mjs, vitest.config.ts
 **Size:** M · **Session:** S1
-**Status:** done 2026-12-18 · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** 66650aa
 
 #### Checkpoint P0a-C (after 02.4, 03.1)
 - [x] Tests and typecheck that exist are green; checked by hand (guard not yet on)
@@ -194,7 +194,7 @@ Standards axis: 1 Critical, 4 Minor, 2 Nit. Spec axis: 1 Major, 5 Minor, 3 Nit.
 **Dependencies:** P0a-03.1
 **Files likely touched:** CONSTRAINTS.md
 **Size:** XS · **Session:** S2
-**Status:** done 2026-12-18 · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** fd3e35d, d32263c, b63af60, e50d6c2, e9cc2bb
 
 ### P0a-04.2: Build the guard core and rules C01–C05
 
@@ -209,7 +209,7 @@ Standards axis: 1 Critical, 4 Minor, 2 Nit. Spec axis: 1 Major, 5 Minor, 3 Nit.
 **Dependencies:** P0a-04.1
 **Files likely touched:** floor-guard.mjs, floor-guard.test.mjs
 **Size:** M · **Session:** S2
-**Status:** done 2026-12-18 · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** e208201, d32263c, b63af60, e50d6c2, e9cc2bb
 
 ### P0a-04.3: Add rules C06–C10 and ratchets
 
@@ -224,7 +224,7 @@ Standards axis: 1 Critical, 4 Minor, 2 Nit. Spec axis: 1 Major, 5 Minor, 3 Nit.
 **Dependencies:** P0a-04.2
 **Files likely touched:** floor-guard.mjs, floor-guard.test.mjs
 **Size:** M · **Session:** S2
-**Status:** done 2026-12-18 · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** e208201, d32263c, b63af60, e50d6c2, e9cc2bb
 
 #### Checkpoint P0a-D (after 04.1–04.3)
 - [x] Tests and typecheck that exist are green; checked by hand (guard not yet on)
@@ -242,7 +242,7 @@ Standards axis: 1 Critical, 4 Minor, 2 Nit. Spec axis: 1 Major, 5 Minor, 3 Nit.
 **Dependencies:** P0a-04.3
 **Files likely touched:** floor-guard.mjs, floor-guard.test.mjs
 **Size:** M · **Session:** S2
-**Status:** done 2026-12-18 · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** e208201, d32263c, b63af60, e50d6c2, e9cc2bb
 
 ### P0a-04.5: Switch the hooks on and sweep
 
@@ -257,14 +257,14 @@ Standards axis: 1 Critical, 4 Minor, 2 Nit. Spec axis: 1 Major, 5 Minor, 3 Nit.
 **Dependencies:** P0a-04.4
 **Files likely touched:** leak-sweep.test.ts, .githooks/, ratchets.json, package.json, CLAUDE.md
 **Size:** M · **Session:** S2
-**Status:** done 2026-12-18 · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** 99ffb3a, ab23ea3, d80d910, d32263c, b63af60, e50d6c2, e9cc2bb
 
 #### Checkpoint P0a-E (after 04.4, 04.5)
 - [x] Tests and typecheck that exist are green; `npm run guard` green; local commit made
 
 #### S2 evidence and review (2026-12-18)
 
-Refused commit (P0a-04.5), a test file with a skip:
+Refused commit (P0a-04.5), a test file with a skip (the guard's own header line `floor-guard pre-commit: C01=1 … C16=1` printed before it):
 
 ```
 C01 tests/tmp-refusal.test.ts:2 test skip
@@ -290,7 +290,7 @@ Evidence: `docs/ref/platform.md`. `node:sqlite` and async `safeStorage` pass unp
 **Dependencies:** P0a-02.4, P0a-04.5
 **Files likely touched:** scripts/verify/harness/, docs/ref/platform.md
 **Size:** M · **Session:** S3
-**Status:** done 2026-12-18 · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** 057ada1, 4de6bec, b40f53e
 
 ### P0a-05.2: Prove the WebSocket stream
 
@@ -307,7 +307,7 @@ Evidence: `docs/ref/platform.md`. 90 seconds, at least one closed candle, unpack
 **Dependencies:** P0a-05.1
 **Files likely touched:** harness, platform.md
 **Size:** S · **Session:** S3
-**Status:** done 2026-12-18 · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** 057ada1, 4de6bec, b40f53e
 
 ### P0a-06.1: Prove charts and read the indicator library
 
@@ -324,7 +324,7 @@ Evidence: `docs/ref/platform.md`, `market-data-and-libs.md` L1 and L5. The chart
 **Dependencies:** P0a-05.1
 **Files likely touched:** harness, platform.md, market-data-and-libs.md
 **Size:** S · **Session:** S3
-**Status:** done 2026-12-18 · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** 057ada1, 4de6bec, b40f53e
 
 #### Checkpoint P0a-F (after 05.1–06.1)
 - [x] Tests and typecheck that exist are green; `npm run guard` green; local commit made
@@ -344,7 +344,7 @@ Evidence: `docs/ref/platform.md`, `market-data-and-libs.md` L1 and L5. The chart
 **Dependencies:** P0a-05.2, P0a-06.1
 **Files likely touched:** electron-builder.yml, harness config, tests
 **Size:** M · **Session:** S3
-**Status:** done 2026-12-18 · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** 057ada1, 4de6bec, b40f53e, 3827d9e, da50165, 3cb4171
 
 ### P0a-07.2: Run the installer check (owner)
 
@@ -361,7 +361,7 @@ Run by the owner in their own PowerShell on 2026-12-18 (build after DEC-53): eve
 **Dependencies:** P0a-07.1
 **Files likely touched:** installer.mjs, platform.md
 **Size:** S · **Session:** S3
-**Status:** done 2026-12-18 · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** 057ada1, 4de6bec, b40f53e, 3827d9e, 3cb4171, b8f34e6
 
 ### P0a-08.1: Prove the two market hosts
 
@@ -378,7 +378,7 @@ Evidence: `docs/ref/market-data-and-libs.md` D4, D6, D10: both hosts answered 20
 **Dependencies:** P0a-01.1
 **Files likely touched:** scripts/verify/, market-data-and-libs.md
 **Size:** XS · **Session:** S3
-**Status:** done 2026-12-18 · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** 057ada1, b40f53e
 
 #### Checkpoint P0a-G (after 07.1–08.1)
 - [x] Tests and typecheck that exist are green; `npm run guard` green; local commit made
@@ -396,13 +396,13 @@ One context-blind review of the spikes and the installer script: 4 Major, 7 Mino
 - [x] Prices checked; mock run passes; code-reviewer has no Critical
 - [x] Fail closed: non-TTY or a set variable stops it
 
-Evidence: `scripts/verify/claude-api.mjs` with `claude-api-lib.mts`; 34 tests in `tests/verify/` run it against a fake server on this machine (free). Prices re-read from the official page on 2026-12-18: Opus 5.5 $4/$20, Sonnet 5.5 $2/$10, Haiku 5.5 $0.10/$0.50 per million tokens (A5 matches). One context-blind review (T4): no key leak path and no billed call without GO found; 3 Major (a cut-off run left its call uncounted; the per-call cap check was untested; the results could not prove A7/A10/A17), 6 Minor and 5 Nit, all fixed with tests; the fixes were not re-reviewed. Per model: call 1 raw `beta.messages.create` (keeps stop reason and usage), call 2 `beta.messages.parse` with fallbacks (cache read, A9 together with parse), call 3 stable `messages.parse` (A7, A17), the fourth slot only for retrying a rejected setting. Findings from the SDK 1.22.0 sources for P5: it sends the key as `Authorization: Bearer`; `parse()` throws on a cut-off reply instead of returning null; the SDK can also read credentials from profiles and config files unless `apiKey` is given (it is, DEC-45); `fallbacks` exists only on the beta call; Haiku 5.5 has no server-side fallback; Opus 5.5 cannot have thinking turned off. Not in the task card's list: `package.json` and `package-lock.json` (the SDK was added as a development package, approved in the plan's §1).
+Evidence: `scripts/verify/claude-api.mjs` with `claude-api-lib.mts`; the tests in `tests/verify/` check its guards (18) and the uninstall-entry reader (4), and 12 run the whole script against a fake server on this machine (free). Prices re-read from the official page on 2026-12-18: Opus 5.5 $4/$20, Sonnet 5.5 $2/$10, Haiku 5.5 $0.10/$0.50 per million tokens (A5 matches). One context-blind review (T4): no key leak path and no billed call without GO found; 3 Major (a cut-off run left its call uncounted; the per-call cap check was untested; the results could not prove A7/A10/A17), 6 Minor and 5 Nit, all fixed with tests; the fixes were not re-reviewed. Per model: call 1 raw `beta.messages.create` (keeps stop reason and usage), call 2 `beta.messages.parse` with fallbacks (cache read, A9 together with parse), call 3 stable `messages.parse` (A7, A17), the fourth slot only for retrying a rejected setting. Findings from the SDK 1.22.0 sources for P5: it sends the key as `Authorization: Bearer`; `parse()` throws on a cut-off reply instead of returning null; the SDK can also read credentials from profiles and config files unless `apiKey` is given (it is, DEC-45); `fallbacks` exists only on the beta call; Haiku 5.5 has no server-side fallback; Opus 5.5 cannot have thinking turned off. Not in the task card's list: `package.json` and `package-lock.json` (the SDK was added as a development package, approved in the plan's §1).
 
 **Verification:** mock mode run
 **Dependencies:** P0a-04.5
 **Files likely touched:** scripts/verify/claude-api.mjs and test
 **Size:** M · **Session:** S4
-**Status:** done 2026-12-18 · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** c7d5c88, 6ef318b, 0b60771, 3204f45
 
 ### P0a-09.2: Run the billed spike (owner, after a go)
 
@@ -437,7 +437,7 @@ Done by a builder agent, then checked by the coordinator: 54 rows in `design/moc
 **Dependencies:** P0a-02.1
 **Files likely touched:** design/mock-site/index.html, CHANGES.md
 **Size:** M · **Session:** S5
-**Status:** done 2026-12-18 · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** 6dd0bf8, 0d22aba
 
 ### P0a-10.2: Screenshot and republish
 
@@ -448,7 +448,7 @@ Done by a builder agent, then checked by the coordinator: 54 rows in `design/moc
 - [ ] A screenshot per change; published copy matches
 - [ ] No "Trading Coach" under design/ or in either title
 
-31 pictures in `design/mock-site/screens/` made by `scripts/tools/mock-screens.mjs` (exit 0). Before replacing the live page it was compared with the committed version: same version id as when first seen, 757 lines both, key strings equal (a careful read, not a byte diff; the tools cannot do one). The private mock page was then updated in place at the same link (version `1797571480-8362`, title "Wickwise mock app"). The prototype canvas was renamed with three one-phrase edits plus its title (version `1797571550-c508`). Still open: the owner looks at the page.
+31 pictures in `design/mock-site/screens/` made by `scripts/tools/mock-screens.mjs` (exit 0). Before replacing the live page it was compared with the committed version: same version id as when first seen, 757 lines both, key strings equal (a careful read, not a byte diff; the tools cannot do one). The private mock page was then updated in place at the same link (version `1797571480-8362`, title "Wickwise mock app"). The prototype canvas was renamed with three one-phrase edits plus its title (version `1797571550-c508`). Afterwards the published page was read back to disk and compared with the local file: byte-identical (sha256 `b0375805af433cb81a861d92f3cd8581b664c59a2cb415ae0bd4da059203f122`). Still open: the owner looks at the page.
 
 **Verification:** `mock-screens.mjs`; search
 **Dependencies:** P0a-10.1
@@ -471,10 +471,20 @@ Three existing paths named in `CLAUDE.md` "Pattern files": `app:getVersion` acro
 **Dependencies:** P0a-03.1
 **Files likely touched:** CLAUDE.md
 **Size:** XS · **Session:** S5
-**Status:** done 2026-12-18 · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** 6dd0bf8
 
 #### Checkpoint P0a-I (after 10.1–11.1)
 - [ ] Tests and typecheck that exist are green; `npm run guard` green; local commit made
+
+#### Phase review (2026-12-18): two context-blind reviewers over the whole of P0a
+
+Spec axis: 1 Major, 5 Minor, 5 Nit. Standards axis: 1 Major, 9 Minor, several Nit.
+
+- Fixed with a test each: the guard let `data:` and fixed nonces into `script-src` (C11 now allows `data:` only in `img-src` and `font-src` and no nonce); the preload may expose only one object, `wickwise` (C16); a window may have no setting beyond the six listed, and no command-line switch may be set (C11); `.gitignore` may not drop the data, key and spike-output rules (C04); a download the page starts is cancelled (unit and end-to-end test); `.tsx` tests run and are type-checked; shared code may not import main, preload, renderer, Electron or Node (lint, with a test); tests never inherit `ANTHROPIC_*` variables (setup file and a test); the folder-boundary check of the `app://` handler is now its own function, with a test that fails when the check is broken (a first version of that test passed even with the check removed, found by mutation); the installer check reads the fuse list from `electron-builder.yml` instead of a second copy; `.npmrc` sets `ignore-scripts`; stale text in `CONSTRAINTS.md`, `CLAUDE.md`, `platform.md`, `status.md` and this file corrected; the published mock page was compared with the local file (byte-identical); commit ids are recorded on every done task.
+- Recorded as proposed decisions for the owner at the exit sign-off: DEC-55 (the paid spike's call shape, one more client option), DEC-56 (how the security behaviour is tested, the second-instance restore).
+- Accepted as residuals (by design or later): test-count floors are compared only by `floor-guard all` at task end, not at each commit (DEC-47, CONSTRAINTS C09); the spike script keeps its own price table until `src/main/coach/prices.ts` exists in P5 (then one list, C03); every IPC channel is registered by hand in `index.ts` and a missing one fails closed (nothing is reachable); the ledger of the paid test sits in the ignored folder `scripts/verify/out/`, so `git clean -X` would reset the $0.50 limit: do not run it before the test.
+- The installer check on this PC ran on the build made after DEC-53; the app code changed slightly since (download denial, boundary function). The fuse list and the packaging are unchanged, so it was not repeated; a rebuild and rerun at the end is optional.
+- The fixes after the review were not reviewed again.
 
 ### P0a-12.1: Close the phase
 

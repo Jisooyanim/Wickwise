@@ -79,8 +79,6 @@ These two rows are the trial build tried before the switches went into `electron
 
 ## Installer
 
-| # | Fact | Version | Command | Observed | Status |
-|---|---|---|---|---|---|
 Run by the owner in their own PowerShell on 2026-12-18T04:07:57Z (`installer.json`), on the build made after DEC-53. Command (IN): `node scripts/verify/installer.mjs` (task P0a-07.2). The script refuses to start if Wickwise is installed or its data folder exists.
 
 | # | Fact | Version | Command | Observed | Status |
