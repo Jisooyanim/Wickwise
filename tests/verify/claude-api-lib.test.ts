@@ -1,5 +1,5 @@
 // The guards around the one billed spike (P0a-09, DEC-45, DEC-51). Nothing here calls the network.
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import Anthropic from '@anthropic-ai/sdk'
@@ -7,13 +7,16 @@ import { afterAll, describe, expect, it } from 'vitest'
 import {
   BASE_URL,
   CAP_USD,
-  appendSpend,
+  acquireLock,
   assertLoopback,
   clientOptions,
   costUsd,
   forbiddenEnv,
   paramToDrop,
+  reserveSpend,
+  settleSpend,
   spentUsd,
+  stripControls,
   withholdLeaks,
   worstCaseUsd
 } from '../../scripts/verify/claude-api-lib.mts'
@@ -35,10 +38,12 @@ describe('environment', () => {
       https_proxy: 'x',
       ALL_PROXY: 'x',
       SSL_CERT_FILE: 'x',
+      openssl_conf: 'x',
+      SSLKEYLOGFILE: 'x',
       USERNAME: 'x'
     }
     expect(forbiddenEnv(env).sort()).toEqual(
-      ['ALL_PROXY', 'ANTHROPIC_PROFILE', 'NODE_EXTRA_CA_CERTS', 'Node_Options', 'SSL_CERT_FILE', 'anthropic_base_url', 'https_proxy'].sort()
+      ['ALL_PROXY', 'ANTHROPIC_PROFILE', 'NODE_EXTRA_CA_CERTS', 'Node_Options', 'SSLKEYLOGFILE', 'SSL_CERT_FILE', 'anthropic_base_url', 'https_proxy', 'openssl_conf'].sort()
     )
     expect(forbiddenEnv({ PATH: 'x', TEMP: 'y' })).toEqual([])
   })
@@ -69,6 +74,7 @@ describe('client options (DEC-45)', () => {
       authToken: null,
       baseURL: BASE_URL,
       logLevel: 'off',
+      openTelemetry: false,
       timeout: 180_000,
       maxRetries: 0
     })
@@ -79,6 +85,13 @@ describe('client options (DEC-45)', () => {
     const client = new Anthropic({ ...clientOptions(KEY), baseURL: 'http://127.0.0.1:9' })
     expect(client.maxRetries).toBe(0)
     expect(client.timeout).toBe(180_000)
+  })
+
+  it('shows the SDK defaults that docs/ref A11 rests on', () => {
+    // Without our options the SDK retries twice by itself; the timeout is in milliseconds.
+    const plain = new Anthropic({ apiKey: KEY, baseURL: 'http://127.0.0.1:9' })
+    expect(plain.maxRetries).toBe(2)
+    expect(plain.timeout).toBe(600_000)
   })
 
   it('allows another address only on this machine', () => {
@@ -111,26 +124,59 @@ describe('cost', () => {
 })
 
 describe('spend ledger', () => {
-  it('adds up across runs', () => {
+  const fresh = () => {
     const dir = mkdtempSync(join(tmpdir(), 'ww-ledger-'))
     dirs.push(dir)
-    const file = join(dir, 'spend.json')
+    return join(dir, 'spend.json')
+  }
+
+  it('counts a reserved call at its worst case at once, then settles to the real cost', () => {
+    const file = fresh()
     expect(spentUsd(file)).toBe(0)
-    appendSpend(file, 0.12, '2026-12-18T00:00:00Z')
-    appendSpend(file, 0.05, '2026-12-18T01:00:00Z')
-    expect(spentUsd(file)).toBeCloseTo(0.17, 6)
+    const id = reserveSpend(file, 0.05, '2026-12-18T00:00:00Z')
+    expect(spentUsd(file)).toBeCloseTo(0.05, 6)
+    settleSpend(file, id, 0.01)
+    expect(spentUsd(file)).toBeCloseTo(0.01, 6)
+    reserveSpend(file, 0.02, 'later')
+    expect(spentUsd(file)).toBeCloseTo(0.03, 6)
     expect(JSON.parse(readFileSync(file, 'utf8')).runs).toHaveLength(2)
   })
 
+  it('keeps a call that was cut off at its worst case', () => {
+    const file = fresh()
+    reserveSpend(file, 0.05, 'x')
+    // The run ended before settling: the reservation stays.
+    expect(spentUsd(file)).toBeCloseTo(0.05, 6)
+  })
+
+  it('records a settlement even if another writer replaced the file', () => {
+    const file = fresh()
+    const id = reserveSpend(file, 0.05, 'x')
+    writeFileSync(file, JSON.stringify({ runs: [{ id: 'other', at: 'y', usd: 0.3 }] }))
+    settleSpend(file, id, 0.01)
+    expect(spentUsd(file)).toBeCloseTo(0.31, 6)
+  })
+
   it('refuses a damaged ledger instead of starting from zero', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'ww-ledger-'))
-    dirs.push(dir)
-    const file = join(dir, 'spend.json')
-    appendSpend(file, 0.1, 'x')
-    appendSpend(join(dir, 'other.json'), 0, 'y')
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    require('node:fs').writeFileSync(file, '{ not json')
+    const file = fresh()
+    writeFileSync(file, '{ not json')
     expect(() => spentUsd(file)).toThrow()
+    expect(() => reserveSpend(file, 0.1, 'x')).toThrow()
+  })
+
+  it('lets only one run work at a time', () => {
+    const file = fresh()
+    const release = acquireLock(file)
+    expect(() => acquireLock(file)).toThrow(/already running|delete/i)
+    release()
+    expect(existsSync(`${file}.lock`)).toBe(false)
+    acquireLock(file)()
+  })
+})
+
+describe('terminal text', () => {
+  it('removes control characters and escape sequences', () => {
+    expect(stripControls('ok \u001b[31mred\u001b[0m\u0007 done\r\n')).toBe('ok red done')
   })
 })
 

@@ -1,5 +1,5 @@
 // Guards for the one billed spike (P0a-09, DEC-45, DEC-51). Pure and offline, so they are tested.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 
 export const BASE_URL = 'https://api.anthropic.com'
@@ -50,7 +50,7 @@ export function worstCaseUsd(family: Family, promptChars: number, maxTokens: num
 
 /** Variables that could send the key somewhere else, change what the program loads, or log it. */
 export function forbiddenEnv(env: Record<string, string | undefined>): string[] {
-  return Object.keys(env).filter((name) => /^(ANTHROPIC_|NODE_|SSL_CERT_|(ALL|HTTPS?|NO)_PROXY$)/i.test(name))
+  return Object.keys(env).filter((name) => /^(ANTHROPIC_|NODE_|SSL_CERT_|OPENSSL_|SSLKEYLOGFILE$|(ALL|HTTPS?|NO)_PROXY$)/i.test(name))
 }
 
 const secretPart = (key: string) => key.replace(/^sk-ant-[a-z0-9]+-/i, '')
@@ -72,7 +72,7 @@ export function withholdLeaks(text: string, key: string | null): string {
 
 /** DEC-45: the address, the credential and the logging are set explicitly, never read from the environment. */
 export function clientOptions(apiKey: string, baseURL: string = BASE_URL) {
-  return { apiKey, authToken: null, baseURL, logLevel: 'off' as const, timeout: 180_000, maxRetries: 0 }
+  return { apiKey, authToken: null, baseURL, logLevel: 'off' as const, openTelemetry: false as const, timeout: 180_000, maxRetries: 0 }
 }
 
 /** The only other address allowed: a mock server on this machine, over plain http. */
@@ -89,8 +89,20 @@ export function paramToDrop(message: string): 'fallbacks' | 'thinking' | 'effort
   return null
 }
 
+/** Text that is safe to print: no escape sequences or other control characters from a server or a terminal. */
+export function stripControls(text: string): string {
+  // eslint-disable-next-line no-control-regex
+  return text.replace(/\u001b\[[0-9;?]*[ -/]*[@-~]/g, '').replace(/[\u0000-\u001f\u007f]/g, '')
+}
+
+interface Entry {
+  id: string
+  at: string
+  usd: number
+}
+
 interface Ledger {
-  runs: { at: string; usd: number }[]
+  runs: Entry[]
 }
 
 function readLedger(file: string): Ledger {
@@ -100,14 +112,45 @@ function readLedger(file: string): Ledger {
   return parsed
 }
 
+function writeLedger(file: string, ledger: Ledger): void {
+  mkdirSync(dirname(file), { recursive: true })
+  writeFileSync(file, JSON.stringify(ledger, null, 2) + '\n')
+}
+
 /** Total recorded across every run so far. A damaged ledger throws; it is never read as zero. */
 export function spentUsd(file: string): number {
   return readLedger(file).runs.reduce((sum, run) => sum + run.usd, 0)
 }
 
-export function appendSpend(file: string, usd: number, at: string): void {
+/**
+ * Written before a call is made, at its worst-case cost. A run that is cut off mid-call therefore
+ * leaves the worst case counted, never nothing.
+ */
+export function reserveSpend(file: string, worstUsd: number, at: string): string {
   const ledger = readLedger(file)
-  ledger.runs.push({ at, usd })
-  mkdirSync(dirname(file), { recursive: true })
-  writeFileSync(file, JSON.stringify(ledger, null, 2) + '\n')
+  const id = `${Date.now().toString(36)}-${ledger.runs.length}`
+  ledger.runs.push({ id, at, usd: worstUsd })
+  writeLedger(file, ledger)
+  return id
+}
+
+/** Replaces a reservation with the real cost. If the entry is gone, the cost is added as a new one. */
+export function settleSpend(file: string, id: string, usd: number): void {
+  const ledger = readLedger(file)
+  const entry = ledger.runs.find((run) => run.id === id)
+  if (entry) entry.usd = usd
+  else ledger.runs.push({ id, at: 'settled without its reservation', usd })
+  writeLedger(file, ledger)
+}
+
+/** One run at a time. A run that crashes leaves the lock behind on purpose; the message says how to clear it. */
+export function acquireLock(ledgerFile: string): () => void {
+  const lock = `${ledgerFile}.lock`
+  mkdirSync(dirname(lock), { recursive: true })
+  try {
+    closeSync(openSync(lock, 'wx'))
+  } catch {
+    throw new Error(`another run is already running, or one stopped without finishing. If none is running, delete ${lock} and look at the ledger first.`)
+  }
+  return () => rmSync(lock, { force: true })
 }
