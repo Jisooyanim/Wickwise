@@ -31,6 +31,7 @@ Each row is tagged **E** (explicit: the owner said it or accepted it) or **I** (
 | R18 | The coach **only reviews**, after a trade; it never guides the owner during a trade. Owner, Q-R2: "only review". (Pre-trade warnings computed by code are not the coach) | E |
 | R19 | The Claude API is called only for coaching, and only when the owner personally starts it; coaching happens in a chat pane. "the api call would only be when u are coaching and this will be triggered by me personally and not u right? so like there will be a chat pane of some sort" | E |
 | R52 | After a **winning trade with a poor process** (a "lucky win", graded C or lower), the coach also offers an interview; as with R7, the owner starts it (R19). Owner, Q-R6: "Yes, keep it" | E |
+| R53 | Several trade sessions can stay open at once, each paused and resumed, keeping its own chart position, practice account and open trade, and a tracker lists every ongoing trade. Option B of three that Claude offered; one open position per session stays. "Can we support multiple trade sessions? And have a tracker for these ongoing trades?"; "go with B then" (2026-12-18) | E |
 
 ## Platform, name, look and stack
 
