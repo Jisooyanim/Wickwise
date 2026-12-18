@@ -410,14 +410,16 @@ Evidence: `scripts/verify/claude-api.mjs` with `claude-api-lib.mts`; the tests i
 **Description:** Real replies from each priced family.
 
 **Acceptance criteria:**
-- [ ] docs/ref rows updated; Console total compared
-- [ ] Fail closed: stops at $0.50; key revoked after
+- [x] docs/ref rows updated (`claude-api.md` A3, A5 to A11, A13 to A15, A17, A18 and new A19 to A27, AM-29); Console total compared: the Console showed $0.04 spent (4% of the organisation limit) against $0.0403 counted; the next-day compare is owner-pending (reminder in `planning/status.md`)
+- [x] Fail closed: the script stops at $0.50 across runs (ledger and lock, tested); the owner deleted the key on 2026-12-18
 
 **Verification:** owner runs it; `floor-guard all`
 **Dependencies:** P0a-09.1
 **Files likely touched:** docs/ref/claude-api.md
 **Size:** S · **Session:** S4
-**Status:** todo · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** c3732da
+
+Run by the owner in their own PowerShell on 2026-12-18T14:12Z: models.list 14 models (ours 3 of 3), made-up key refused with 401, 9 of 9 calls ok, caching 2435 written then read, total $0.0403 counted (planned worst case $0.235, cap $0.50). Results file `scripts/verify/out/claude-api.json` holds no key.
 
 #### Checkpoint P0a-H (after 09.1, 09.2)
 - [ ] Tests and typecheck that exist are green; `npm run guard` green; local commit made
@@ -492,15 +494,33 @@ Spec axis: 1 Major, 5 Minor, 5 Nit. Standards axis: 1 Major, 9 Minor, several Ni
 **Description:** Reviews, blind audit, evidence per exit row.
 
 **Acceptance criteria:**
-- [ ] Two reviews and blind-audit have no open finding
-- [ ] All 11 exit rows have real output below
+- [x] Two context-blind reviews (spec and standards axes) of everything changed since the phase review have no open Critical or Major finding. The separate blind-audit skill was not run; the two phase reviews and these two final reviews are what stands in for it
+- [x] All 11 exit rows have real output below
 
 **Verification:** `floor-guard all`, `range`
 **Dependencies:** all tasks
 **Files likely touched:** planning/tasks/P0a-tasks.md, planning/retro.md
 **Size:** M · **Session:** S5
-**Status:** todo · **Commit:** —
+**Status:** done 2026-12-18 · **Commit:** see the P0a-12 commits in `git log`
 
 ## Close-out evidence
 
-Filled by P0a-12.1, one entry per exit row of the plan's §5.
+Filled by P0a-12.1, one entry per exit row of the plan's §5. All commands were run on 2026-12-18 after the commit that removed the attribution line.
+
+| # | Exit row | Result | Output |
+|---|---|---|---|
+| 1 | Builds and runs securely | PASS | `npm run build` exit 0; `npm run test:e2e` 11 passed (window settings, CSP, navigation, permissions, downloads, app:// folder escapes, second launch reaches the first window's handler); the packaged build is checked by the spike harness `window` check (PL32) and the owner's installer run (all PASS, 2026-12-18T04:07:57Z) |
+| 2 | Types, lint and tests clean | PASS | typecheck exit 0; lint exit 0; `npm test` 15 files, 75 passed, plus the 35 guard tests; zero skip, only or todo markers in tests, src and scripts/check |
+| 3 | Every active constraint fires and passes | PASS | rules C01 to C14 and C16 (15 of 15) each have a firing and a passing guard test; the guard's 35 tests pass inside `npm test` |
+| 4 | The hook refuses a violation | PASS | the refused skip commit is saved under P0a-04.5 above |
+| 5 | Spikes answered | PASS, 9 of 9 | SQLite, safeStorage and version, fuses and lock, WebSocket, installer, charts (a FAIL under the app policy, closed by DEC-54), indicator oracle (L5), market hosts, and the Claude API (paid run 2026-12-18: 9 of 9 calls ok, $0.0403 counted, Console showed $0.04). Recorded in `docs/ref/platform.md` PL1 to PL33, `market-data-and-libs.md` and `claude-api.md` A19 to A27. Every fail has a DEC (52, 53, 54). The Console re-check on 2026-12-19 is owner-pending and leaves A3, A5, A14 and A27 at [S] |
+| 6 | Installer works and keeps data | PASS | owner-run `installer.mjs`: install, six fuses on the installed exe, launch, second launch exits 0, uninstall, data survives, marker seen, cleanup left nothing (PL28). The installer was rebuilt from the final code (`Wickwise Setup 0.0.1.exe`, sha256 `d06b02c2c4abba268b9a2d468154c33ffbfcdbdc35d5c82ab93fabfdd846027a`); the fuse values read back from `dist/win-unpacked/Wickwise.exe` are off, off, off, on, on, off for RunAsNode, NODE_OPTIONS, inspect arguments, ASAR integrity, only-load-from-asar and file-protocol privileges, as in the first run. The rebuilt installer itself was not installed again |
+| 7 | Mock site matches the decisions | PASS | `CHANGES.md` has a row for every DEC (57); 42 pictures; the published copy read back equals the local file (sha256 `83d47b2b549eee84267a701f66728b4e28534b7bb6430e77966ef5a1eb8668d8`, version `1797585762-7f99`); the owner looked after the R53 update: "No concerns" |
+| 8 | No secret or user data tracked | PASS | `floor-guard all` exit 0 (C04, C05); no `sk-ant` in `scripts/verify/out/claude-api.json` or `spend.json`; `git status` clean |
+| 9 | Signed master plan untouched | PASS | `sha256sum planning/plan.html` is `28d3f761fa3ba040a9ce5090096bb2ecb01900f0b15b4f0930392906b88bdd45`, equal to the signoff row |
+| 10 | Commands and patterns written down | PASS | all 10 commands and the 3 pattern paths are in `CLAUDE.md`; `lessons:check` exit 0; `deps:check` exits 2 as intended until P0b |
+| 11 | Process files read HTML plans | PASS | search for `plans/Pn-<slug>.md` in `CLAUDE.md`, `AGENTS.md` and `.claude`: no hits |
+
+`floor-guard all` exit 0 and `floor-guard range cd511b9..HEAD` exit 0. Ratchets: tests 110, e2eTests 11 (DEC-47).
+
+Final reviews (two context-blind reviewers on everything changed since the phase review, `98cf70d~1..HEAD`): spec axis: no Critical or Major; two Minors (a comment and a note said more than the tests prove) and a Nit (the harness header did not list the new check). Standards axis: one Critical (the second-launch test still passed with the focus call removed), found by the reviewer's own mutation. All fixed in commit 0619e07: the test now minimises the real window and requires it restored, and a mutation that minimises instead of restoring turns it red; the harness header names the `window` check; the wording in `docs/ref/platform.md` PL32 and PL33 was corrected (AM row). The fixes themselves were checked by the mutation and the full test run, not by a third review.

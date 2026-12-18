@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Rule | One row per decision. **Proposed** until the owner accepts (one word in chat is enough; the row then records the date). **Accepted** rows are never edited; a later DEC amends them ("Amends DEC-nn"). |
-| Ids | Next DEC: **DEC-58**. Next AM: **AM-30**. Find the current maximum with `grep -o 'DEC-[0-9]*' planning/decisions.md`. Never reuse or renumber an id. |
+| Ids | Next DEC: **DEC-58**. Next AM: **AM-31**. Find the current maximum with `grep -o 'DEC-[0-9]*' planning/decisions.md`. Never reuse or renumber an id. |
 | Who writes | `/spec-designer` proposes DECs. Plan fixers and docs fixers add AM rows. The owner accepts. |
 
 ## 1. Decisions
@@ -101,3 +101,4 @@
 | AM-27 | The owner asked for several open trade sessions and a tracker (2026-12-18) | `docs/requirements.md` gains R53, drafted from the owner's own words and confirmed by "go with B then"; DEC-57 records the design. `planning/plan.html` is not edited (it is signed); where its §2 wording differs, DEC-57 wins | `docs/requirements.md`, `planning/decisions.md` | owner request |
 | AM-28 | `platform.md` had no result for the window's own settings (sandbox, no Node, DevTools only unpackaged) or for single instance on the real window (DEC-35, P0a-02.2) | Rows PL32 (harness `window` check, unpackaged and packaged) and PL33 (end-to-end second launch) | `docs/ref/platform.md` | DEC-35, DEC-47 |
 | AM-29 | Rows A3 and A5 to A14, A15, A17 and A18 of `claude-api.md` were [S] or docs-only before the paid spike (P0a-09) | Statuses of A3, A5 to A11, A13 to A15, A17, A18 updated from `claude-api.json`; new section A19 to A27 records what the run saw (models list, 401, three calls per model, caching, usage, cost, iterations, parse paths), what it did not show, and the two owner checks still pending. A7's failure path, A9's fallback and refusal, A6, A11, A12, A13 and the billed cost stay [S] | `docs/ref/claude-api.md` | DEC-45, DEC-51, DEC-55; P0a-09 |
+| AM-30 | PL32 claimed the window is sandboxed, but its page-side check (`require` and `process` undefined) holds with context isolation alone; PL33 named an end-to-end test that was since replaced | PL32 reworded: no Node and DevTools shown, sandbox flag not read back; PL33 describes the restore-if-minimised test, its mutation check and the diagnostic log line | `docs/ref/platform.md` | DEC-56, DEC-35 |
