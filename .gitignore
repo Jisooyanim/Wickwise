@@ -10,3 +10,24 @@ settings.local.json
 test-results/
 playwright-report/
 scripts/verify/out/
+
+# Safety net for a public repo: logs, keys, certificates, local databases, editor and OS files, dumps
+*.log
+npm-debug.log*
+*.pem
+*.pfx
+*.p12
+*.key
+secrets.json
+*.sqlite
+*.sqlite3
+*.db-journal
+*.dmp
+.vscode/
+.idea/
+.DS_Store
+.tmp-*
+.tmp/
+coverage/
+release/
+userData/
