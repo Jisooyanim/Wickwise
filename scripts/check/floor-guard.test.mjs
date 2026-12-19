@@ -185,6 +185,17 @@ describe('floor-guard', () => {
     assert.equal(run(dir, 'pre-commit', 'C18').code, 1)
     git(dir, 'symbolic-ref', 'HEAD', 'refs/heads/phase/P9-example')
     assert.equal(run(dir, 'pre-commit', 'C18').code, 0)
+    for (const good of ['fix/null-price', 'feat/P1-chart', 'docs/readme', 'chore/branch-policy']) {
+      git(dir, 'symbolic-ref', 'HEAD', `refs/heads/${good}`)
+      assert.equal(run(dir, 'pre-commit', 'C18').code, 0, good)
+    }
+    for (const bad of ['wip', 'my-branch', 'fix', 'bugfix/x', 'feat/-lead', 'feat/a@b']) {
+      git(dir, 'symbolic-ref', 'HEAD', `refs/heads/${bad}`)
+      const named = run(dir, 'pre-commit', 'C18')
+      assert.equal(named.code, 1, bad)
+      assert.match(named.out, /DEC-63/)
+    }
+    git(dir, 'symbolic-ref', 'HEAD', 'refs/heads/phase/P9-example')
     // A merge of a phase branch into main is how work reaches main.
     commit(dir, {}, 'start')
     const sha = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: dir, encoding: 'utf8' }).stdout.trim()

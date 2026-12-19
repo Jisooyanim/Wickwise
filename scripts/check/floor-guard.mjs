@@ -363,6 +363,10 @@ const RULES = {
     const branch = git(view.root, ['symbolic-ref', '--short', '-q', 'HEAD'], true)?.trim() ?? ''
     const merging = process.env.WICKWISE_MERGE === '1' || git(view.root, ['rev-parse', '-q', '--verify', 'MERGE_HEAD'], true)?.trim()
     if (/^(main|master)$/.test(branch) && !merging) report('git branch', 1, `build on a phase or feature branch in a worktree, never commit directly on ${branch} (DEC-60)`)
+    // DEC-63: <type>/<slug>. An empty name is a detached head (a rebase), which is left alone.
+    else if (branch && !/^(main|master)$/.test(branch) && !/^(phase|feat|fix|docs|chore|refactor|test|spike)\/[A-Za-z0-9][A-Za-z0-9._-]*$/.test(branch)) {
+      report('git branch', 1, `name the branch <type>/<slug> with a type of phase, feat, fix, docs, chore, refactor, test or spike, not ${branch} (DEC-63)`)
+    }
     return 1
   } },
 
