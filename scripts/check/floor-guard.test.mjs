@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path'
 import { after, describe, it } from 'node:test'
 
 // Inside a git hook these point at the real repository; fixtures must never inherit them.
-for (const name of Object.keys(process.env)) if (name.startsWith('GIT_')) delete process.env[name]
+for (const name of Object.keys(process.env)) if (name.startsWith('GIT_') || name === 'WICKWISE_MERGE') delete process.env[name]
 
 const guard = join(import.meta.dirname, 'floor-guard.mjs')
 const made = []
@@ -172,6 +172,40 @@ describe('floor-guard', () => {
     commit(dir, {}, 'old')
     assert.equal(run(dir, 'range', 'HEAD~1..HEAD', 'C17').code, 1)
     assert.ok(!run(dir, 'range', 'HEAD~1..HEAD', 'C17').out.includes('example.test'))
+  })
+
+  it('C18 refuses a commit made directly on main, but not on a branch or while a merge is being concluded', () => {
+    const dir = repo({ 'docs/a.md': 'x\n' })
+    git(dir, 'add', '-A')
+    git(dir, 'symbolic-ref', 'HEAD', 'refs/heads/main')
+    const direct = run(dir, 'pre-commit', 'C18')
+    assert.equal(direct.code, 1)
+    assert.match(direct.out, /DEC-60/)
+    git(dir, 'symbolic-ref', 'HEAD', 'refs/heads/master')
+    assert.equal(run(dir, 'pre-commit', 'C18').code, 1)
+    git(dir, 'symbolic-ref', 'HEAD', 'refs/heads/phase/P9-example')
+    assert.equal(run(dir, 'pre-commit', 'C18').code, 0)
+    for (const good of ['fix/null-price', 'feat/P1-chart', 'docs/readme', 'chore/branch-policy']) {
+      git(dir, 'symbolic-ref', 'HEAD', `refs/heads/${good}`)
+      assert.equal(run(dir, 'pre-commit', 'C18').code, 0, good)
+    }
+    for (const bad of ['wip', 'my-branch', 'fix', 'bugfix/x', 'feat/-lead', 'feat/a@b']) {
+      git(dir, 'symbolic-ref', 'HEAD', `refs/heads/${bad}`)
+      const named = run(dir, 'pre-commit', 'C18')
+      assert.equal(named.code, 1, bad)
+      assert.match(named.out, /DEC-63/)
+    }
+    git(dir, 'symbolic-ref', 'HEAD', 'refs/heads/phase/P9-example')
+    // A merge of a phase branch into main is how work reaches main.
+    commit(dir, {}, 'start')
+    const sha = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: dir, encoding: 'utf8' }).stdout.trim()
+    git(dir, 'symbolic-ref', 'HEAD', 'refs/heads/main')
+    // The merge hook runs before git writes MERGE_HEAD, so it tells the guard through the environment.
+    const hook = spawnSync(process.execPath, [guard, '--root', dir, 'pre-commit', 'C18'], { encoding: 'utf8', env: { ...process.env, WICKWISE_MERGE: '1' } })
+    assert.equal(hook.status, 0)
+    writeFileSync(join(dir, '.git', 'MERGE_HEAD'), `${sha}\n`)
+    assert.equal(run(dir, 'pre-commit', 'C18').code, 0)
+    assert.equal(run(dir, 'all', 'C18').code, 2)
   })
 
   it('C06 an unswept channel, a missing builder case, coach reading data', () => {

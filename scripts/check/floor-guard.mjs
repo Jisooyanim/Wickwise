@@ -6,6 +6,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, posix, resolve } from 'node:path'
 import ts from 'typescript'
+import { SECRET_SHAPES } from './secret-shapes.mts'
 import { withStagedCopy } from './staged.mjs'
 
 const here = createRequire(import.meta.url)
@@ -322,12 +323,7 @@ const RULES = {
 
   C05: { name: 'secrets', diff: true, run(view, report) {
     const files = present(view)
-    const key = new RegExp([
-      'sk-ant-[A-Za-z0-9_-]{20,}', 'ANTHROPIC_API_KEY=[A-Za-z0-9_-]',
-      // Other vendors (DEC-58): the shapes of GitHub, AWS, Slack, Google, Stripe and OpenAI-style keys, and private-key blocks.
-      'gh[pousr]_[A-Za-z0-9]{20,}', 'github_pat_[A-Za-z0-9_]{20,}', 'AKIA[0-9A-Z]{16}', 'xox[baprs]-[A-Za-z0-9-]{10,}',
-      'AIza[0-9A-Za-z_-]{30,}', 'sk_live_[A-Za-z0-9]{16,}', '-----BEGIN [A-Z ]*PRIVATE KEY-----', '\\bsk-[A-Za-z0-9]{32,}'
-    ].join('|'))
+    const key = new RegExp(SECRET_SHAPES.join('|'))
     for (const f of files) {
       // UTF-16 (the PowerShell default) reads as ASCII once the NUL bytes are dropped.
       const body = view.read(f).replaceAll('\0', '')
@@ -356,6 +352,18 @@ const RULES = {
       if (emails.some((email) => !/@users\.noreply\.github\.com$/.test(email))) report('git identity', 1, 'author or committer email is not a GitHub noreply address')
     }
     return files.length
+  } },
+
+  // DEC-60: every phase and feature is built on its own branch in its own worktree; only a merge reaches main.
+  C18: { name: 'branch', run(view, report) {
+    const branch = git(view.root, ['symbolic-ref', '--short', '-q', 'HEAD'], true)?.trim() ?? ''
+    const merging = process.env.WICKWISE_MERGE === '1' || git(view.root, ['rev-parse', '-q', '--verify', 'MERGE_HEAD'], true)?.trim()
+    if (/^(main|master)$/.test(branch) && !merging) report('git branch', 1, `build on a phase or feature branch in a worktree, never commit directly on ${branch} (DEC-60)`)
+    // DEC-63: <type>/<slug>. An empty name is a detached head (a rebase), which is left alone.
+    else if (branch && !/^(main|master)$/.test(branch) && !/^(phase|feat|fix|docs|chore|refactor|test|spike)\/[A-Za-z0-9][A-Za-z0-9._-]*$/.test(branch)) {
+      report('git branch', 1, `name the branch <type>/<slug> with a type of phase, feat, fix, docs, chore, refactor, test or spike, not ${branch} (DEC-63)`)
+    }
+    return 1
   } },
 
   C06: { name: 'leak-sweep', run(view, report) {
@@ -638,7 +646,7 @@ function main(argv) {
   const range = scope === 'range' ? rest.shift() : null
   if (scope === 'range' && !/^[^.]+.*\.\..+$/.test(range ?? '')) throw new CannotRun('range needs <base>..HEAD')
   // Rules that need something a scope does not have are never reported as clean there.
-  const unable = { all: ['C03', 'C10'], range: ['C02'], 'pre-commit': [] }[scope]
+  const unable = { all: ['C03', 'C10', 'C18'], range: ['C02', 'C18'], 'pre-commit': [] }[scope]
   const ids = rest.length
     ? rest.map((wanted) => {
         const id = Object.keys(RULES).find((k) => k === wanted || RULES[k].name === wanted)

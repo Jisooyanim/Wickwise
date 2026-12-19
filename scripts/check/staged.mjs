@@ -26,7 +26,7 @@ if (import.meta.url === pathToFileURL(resolve(process.argv[1] ?? '')).href) {
   const root = resolve(import.meta.dirname, '../..')
   try {
     process.exitCode = withStagedCopy(root, (dir) => {
-      const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^GIT_|^ANTHROPIC_/i.test(name)))
+      const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^GIT_|^ANTHROPIC_|^WICKWISE_MERGE$/i.test(name)))
       return spawnSync(process.argv[2], { cwd: dir, shell: true, stdio: 'inherit', env }).status ?? 2
     })
   } catch (error) {

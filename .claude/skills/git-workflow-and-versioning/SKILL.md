@@ -38,13 +38,41 @@ Committing locally is fine once the work itself is approved.
 4. The touched area's tests must be green; run the full suite at the end of the task.
 5. Tick the task card in the same commit.
 
-## Branches
+## Branches and worktrees (DEC-60)
 
-The trunk is `main`. Work on `main` with atomic commits. Use a branch only for a spike (`spike/<question>`, deleted once the answer is recorded) or a risky rewrite.
+`main` only receives merges of finished work; the guard (C18) refuses a commit made directly on it. Every phase and every new feature is built on its own branch in its own worktree:
+
+Create the worktree in Orca (DEC-67), always from `main`:
+
+```
+orca worktree create --repo path:<the main Wickwise folder> --name <type>/<slug> --base-branch main --activate
+git -C <the new worktree folder> branch -m <the branch Orca made> <type>/<slug>
+```
+
+- Orca puts the GitHub user name in front of the branch (`<user>/<slug>`), which the guard refuses: rename it with the second command before the first commit. `orca worktree list` shows the folder and the branch it made.
+- Check the new folder has `node_modules`; run `npm install` there if it does not.
+- If Orca is not running, `git worktree add ../wickwise-<id> -b <type>/<slug> main` does the same.
+- **One level only (DEC-67).** Every worktree starts from `main`. A branch that truly needs the code of another unmerged branch waits for that branch's merge; if waiting costs too much, it may be one child of that branch, its pull request targets the parent branch and is re-targeted to `main` once the parent merges, and nothing is built on a child. If a task would need a grandchild, split it or wait. Orca's "parent" field is display only: set it only for such a child.
+
+- **Branch names (DEC-63):** `<type>/<slug>`, lowercase words joined by hyphens; a phase or task id may lead the slug. The guard (C18) refuses any other name.
+  - `phase/<id>-<slug>`: a planned phase (`phase/P0b-architecture`)
+  - `feat/<slug>`: a new feature outside the phase plan (`feat/open-trades-tracker`)
+  - `fix/<slug>`: a bug fix (`fix/stale-price-banner`)
+  - `docs/<slug>`: documentation or decision records only; `chore/<slug>`: housekeeping, tooling, config
+  - `refactor/<slug>`: no behaviour change; `test/<slug>`: tests only; `spike/<question>`: a throwaway experiment
+- Commit there, atomically as above. Records that belong to the work (a decision row, a status line, a task tick) ride on the same branch.
+- Done means the phase's exit checks pass, the reviews have no open Critical or Major, and `floor-guard all` and `floor-guard range <base>..HEAD` are clean on the branch.
+- Then Claude opens the pull request (DEC-64): write the title and body (no `Co-Authored-By` or `Generated with` line, no personal path, email or private link) to a file in the scratchpad and run `npm run pr -- "<title>" <body-file>`. The script refuses bad text, a branch on `main`, a dirty tree or a failing `floor-guard all` / `range`, then pushes the branch (DEC-62) and runs `gh pr create --base main --head <branch>` with the assignee set to whoever opens it and the owner as reviewer when that is somebody else (DEC-65). The owner merges the pull request on GitHub; afterwards `git switch main`, `git pull`, `git worktree remove ../wickwise-<id>`, `git branch -d <branch>`. Claude never merges into `main`, locally or on GitHub.
+- **Pull request wording (DEC-66):** written for a person who is not a developer. The title is one short sentence in the imperative saying what changes (72 characters at most), with no DEC, AM or R id, no rule code such as C18 and no file name; the script refuses such a title. The body has these headings in this order: `## What this does`, `## Why`, `## What changed`, `## How it was checked`, `## Technical details` (the ids, rule codes and file names go only here).
+- **Reviewer (DEC-68):** the reviewer box stays empty while the owner's own account opens the pull requests. That is a GitHub limitation, not a bug in the script: GitHub refuses a review request for the author of a pull request (error 422, "Review cannot be requested from pull request author"), and the author is whoever opens it. The owner is the assignee, and merging is the review. Do not try to fix this in code; the only ways round it (a second account, a GitHub App or Copilot) were declined on 2026-12-19.
+- **The merge switch (DEC-60):** git has not written its `MERGE_HEAD` marker yet when the `pre-merge-commit` hook runs, so that hook sets `WICKWISE_MERGE=1` for one run of the guard, and rule C18 then lets a merge commit onto `main` through. Nothing else sets it: never export it by hand to get a direct commit on `main` past the guard (that is what C18 is there to stop), and the staged-copy checks and the guard's own tests strip it.
+- A spike uses `spike/<question>` in a worktree and is deleted once the answer is recorded.
+- Git settings (hooks path, noreply identity) are shared by all worktrees; `node_modules` is not.
+- Pushing is limited to the branch rule above (DEC-62). Everything else, including `main`, a force-push or a rewrite of pushed history, still needs the owner's approval for that specific push.
 
 ## Parallel agents
 
-When two agents write at once, give each its own worktree (`git worktree add ../wickwise-<task> main`) and disjoint files. Never rebase a worktree another agent is using.
+When two agents write at once, give each its own worktree and branch (see above) and disjoint files. Never rebase a worktree another agent is using.
 
 ## Regressions
 
