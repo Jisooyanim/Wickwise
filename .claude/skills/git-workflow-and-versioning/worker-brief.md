@@ -26,6 +26,7 @@ HOW
 - Test first, with a fail-closed case. Run the matching mutation to see the test fail without the code.
 - Commit atomically on this branch. Decision and status rows for this work ride on this branch.
 - Run `npm run guard`, `npm run typecheck`, `npm run lint`, `npm test` before you finish.
+- Push only through `npm run pr`. If you must push by hand, the whole command is exactly `git push origin BRANCH` and nothing else: you are already in the worktree, so no `cd`, no `&&` or `;`, no pipe, no `2>&1`, no `git -C`. The push guard blocks anything longer. If it blocks you, do not retry or work around it: ask the owner in your own session.
 - Log anything you could not verify as an assumption.
 
 DONE WHEN
