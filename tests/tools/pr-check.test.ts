@@ -14,10 +14,17 @@ describe('checkPrText', () => {
     expect(checkPrText(text)).toEqual([])
   })
 
-  it('refuses attribution lines', () => {
+  it('refuses attribution lines and names the phrase it found', () => {
     expect(checkPrText(`${['Co-Authored-', 'By'].join('')}: someone`)).toHaveLength(1)
-    expect(checkPrText(`${['Generated', 'with'].join(' ')} a tool`)).toHaveLength(1)
+    expect(checkPrText(`Adds a thing.\n\n${['Generated', 'with'].join(' ')} a tool`)).toHaveLength(1)
+    expect(checkPrText(`\u{1F916} ${['Generated', 'with'].join(' ')} a tool`)).toHaveLength(1)
     expect(checkPrText('made by \u{1F916}')).toHaveLength(1)
+    expect(checkPrText(`${['Co-Authored-', 'By'].join('')}: someone`)[0]).toContain(['Co-Authored-', 'By:'].join(''))
+  })
+
+  it('lets an ordinary sentence use the same words', () => {
+    expect(checkPrText(`The table is ${['generated', 'with'].join(' ')} the new script.`)).toEqual([])
+    expect(checkPrText(`Pairs well ${['co-authored-', 'by'].join('')} nobody.`)).toEqual([])
   })
 
   it('refuses a personal folder path on Windows and on macOS', () => {
@@ -52,8 +59,25 @@ describe('checkPrText', () => {
     expect(reviewerFor('a-bot', '')).toBeNull()
   })
 
-  it('refuses a key-shaped string and reports each problem once', () => {
-    expect(checkPrText(`token ${key}`)).toHaveLength(1)
+  it('refuses every key shape in the guard\'s list, one each, and never prints the key', () => {
+    const word = (n: number) => 'A1b2C3d4'.repeat(Math.ceil(n / 8)).slice(0, n)
+    const shapes = {
+      anthropic: ['sk', 'ant', 'api03', word(24)].join('-'),
+      anthropicEnv: ['ANTHROPIC', 'API', 'KEY='].join('_') + word(12),
+      github: ['gh', 'p_'].join('') + word(24),
+      githubFine: ['github', 'pat_'].join('_') + word(24),
+      aws: ['AK', 'IA'].join('') + word(16).toUpperCase(),
+      slack: ['xo', 'xb-'].join('') + word(14),
+      google: ['AI', 'za'].join('') + word(34),
+      stripe: ['sk', 'live', ''].join('_') + word(20),
+      privateKey: ['-----BEGIN', 'RSA PRIVATE KEY-----'].join(' '),
+      openai: ['sk', word(40)].join('-'),
+    }
+    for (const [name, value] of Object.entries(shapes)) {
+      const found = checkPrText(`token ${value} end`)
+      expect(found, name).toEqual(['a secret-looking key'])
+      expect(found.join(' ')).not.toContain(value)
+    }
     expect(checkPrText(`${key} ${winPath} ${email}`)).toHaveLength(3)
   })
 })

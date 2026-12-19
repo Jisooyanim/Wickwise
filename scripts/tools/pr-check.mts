@@ -1,14 +1,20 @@
+import { SECRET_SHAPES } from '../check/secret-shapes.mts'
+
 // What a pull request's title and text must not contain. The repository is public (DEC-58) and the owner forbids
 // attribution lines (CLAUDE.md "Never"), so open-pr.mts runs this before anything is sent to GitHub.
 const SAFE_NAMES = '(?:USER|x|Public|Default)\\b'
 const HOME = ['Us', 'ers'].join('') // not written in one piece, so the guard's path rule does not flag this file
 
+// An attribution line starts its line ("Co-Authored-By: ...", "Generated with ..."), so the same words inside an ordinary
+// sentence are fine. The robot emoji marks the usual "Generated with" footer, so it is refused anywhere.
+const ATTRIBUTION = /^[ \t]*(?:co-authored-by:|\u{1F916}?[ \t]*generated with\b)|\u{1F916}/imu
+
 const RULES: readonly (readonly [string, RegExp])[] = [
-  ['an attribution line (Co-Authored-By or Generated with)', /co-authored-by|generated with|\u{1F916}/iu],
   ['a personal folder path (use USER)', new RegExp(`[A-Za-z]:[\\\\/]${HOME}[\\\\/](?!${SAFE_NAMES})[^\\\\/\\s]+|(?:^|[\\s("'\`])/${HOME}/(?!${SAFE_NAMES})[^/\\s]+`)],
   ['an email address that is not a GitHub noreply address', /[\w.+-]+@(?!users\.noreply\.github\.com\b)[\w-]+(?:\.[\w-]+)+/],
   ['a private claude.ai link', /claude\.ai\/(?:artifact|code|chat|share)/i],
-  ['a secret-looking key', new RegExp(['sk-ant-[A-Za-z0-9_-]{8,}', 'gh[pousr]_[A-Za-z0-9]{20,}', 'github_pat_[A-Za-z0-9_]{20,}', 'AKIA[0-9A-Z]{16}'].join('|'))],
+  // The guard's own list (scripts/check/secret-shapes.mts), so a key the guard would refuse in a commit is refused here too.
+  ['a secret-looking key', new RegExp(SECRET_SHAPES.join('|'))],
 ]
 
 // A title is read by a person (DEC-66): short, in plain words. Ids, rule codes, file names and code belong in the details.
@@ -34,5 +40,8 @@ export function reviewerFor(author: string, owner: string): string | null {
 
 // Returns what is wrong, one phrase each; an empty list means the text may be sent.
 export function checkPrText(text: string): string[] {
-  return RULES.filter(([, pattern]) => pattern.test(text)).map(([problem]) => problem)
+  // Only the attribution phrase is quoted back: quoting a key or a path would print what the check is there to keep out.
+  const phrase = ATTRIBUTION.exec(text)?.[0].trim()
+  const problems = phrase ? [`an attribution line ("${phrase}")`] : []
+  return [...problems, ...RULES.filter(([, pattern]) => pattern.test(text)).map(([problem]) => problem)]
 }
