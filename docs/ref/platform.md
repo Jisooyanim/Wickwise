@@ -84,6 +84,19 @@ These two rows are the trial build tried before the switches went into `electron
 | PL24 | TypeScript is pinned at 6.0.3 | `typescript-eslint` 8.76.0 | read its `peerDependencies` | requires `typescript >=4.8.4 <6.1.0` | verified (local) |
 | PL25 | Electron's program is downloaded by hand with `node node_modules/electron/install.js` | Electron 45.8.1 | recorded in task P0a-02.1 | Electron declares no install script (PL23 scan) | verified (local) |
 
+## Dependabot alerts and the npm overrides
+
+Dependabot raised 21 security alerts on 2026-12-18 (18 `tar`, 2 `minimatch`, 1 `glob`). All 21 are in development-only build tools that `electron-builder` pulls in; none is in the shipped app, and `npm audit --omit=dev` reports 0. `electron-builder` 26.18.0 and 26.18.1 still ask for the old versions and the only newer line is the 27 alpha, so the fix is an `overrides` block in `package.json`, not a version bump. It is housekeeping, not a design decision: the owner chose to record it here and not as a DEC row (2026-12-19).
+
+| Override | Why | Safe because |
+|---|---|---|
+| `tar` 8.0.2 | the 18 `tar` alerts; fixed in 8.0.0 and 8.0.2 | needs Node 22 or newer; the project requires 22.18 |
+| `minimatch@>=7.0.0 <11.0.0` to 11.0.10 | the two copies under `app-builder-lib` and `@electron/universal`; 11.0.10 also clears GHSA-3924-r96c-gp9w | keyed on the requested range, so the 3.x and 5.x copies other packages need are left alone |
+| `@electron/asar` 4.3.2 | moves it to `glob` 14; asar 3 uses the callback style `glob` 14 dropped, so `glob` cannot be forced alone | `app-builder-lib` loads asar through a dynamic import, which an ESM-only asar 4 needs; `npm run package` and the installer check pass |
+| `temp` then `rimraf` 6.1.4 | the last `glob` 7.2.3, used only by the Squirrel chain (`electron-winstaller`) | the project builds NSIS, not Squirrel; checked against the installed `temp` 0.9.4: its sync and exit-time cleanup work with rimraf 6.1.4, but its async `temp.cleanup()` throws `rimraf is not a function` (rimraf 6 is no longer a plain function). Nothing in `electron-winstaller` or `electron-builder-squirrel-windows` calls `cleanup`; they only use `temp.track` and `temp.mkdir`. Squirrel itself was not run [S] |
+
+When to look at them again: every time `electron-builder` is bumped, remove an override once the new release asks for a fixed version itself (`npm ls tar minimatch glob rimraf @electron/asar`), then run `npm ci`, `npm audit`, `npm run package` and the installer check. Do not use `npm audit fix --force`: it proposes downgrading `electron-builder`. Left open on purpose: 5 moderate `npm audit` findings, one `semver` advisory (GHSA-rfgr-cjwv-66j6) inside `app-builder-lib`, which is not one of the 21.
+
 ## Installer
 
 Run by the owner in their own PowerShell on 2026-12-18T04:07:57Z (`installer.json`), on the build made after DEC-53. Command (IN): `node scripts/verify/installer.mjs` (task P0a-07.2). The script refuses to start if Wickwise is installed or its data folder exists.

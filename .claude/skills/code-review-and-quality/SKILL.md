@@ -6,7 +6,7 @@ argument-hint: '[task id | git range, default: working tree vs HEAD]'
 
 # Code review and quality on Wickwise
 
-There are no pull requests and no second human. Review is a self-review with a fixed checklist, plus one context-blind `code-reviewer` agent per axis. The point is not approval; it is to find what the author can't see.
+This skill reviews a diff before a task is ticked or committed. For a whole pull request (its range, its claims, the public-repo sweep), use `pr-review`, which calls this skill for the two axes. There is no second human, so review is a self-review with a fixed checklist, plus one context-blind `code-reviewer` agent per axis. The point is not approval; it is to find what the author can't see.
 
 ## Step 0: pin the diff
 

@@ -29,6 +29,7 @@ Work arrives
     │     └── A new rule, gate or "closed by …" claim? → doubt-driven-development
     ├── Something broke? ─────────────────────────→ debugging-and-error-recovery
     ├── Task done, before "done"? ────────────────→ code-review-and-quality
+    ├── A pull request to review before the owner merges it? → pr-review
     ├── A decision changed mid-build? ────────────→ documentation-and-adrs (DEC + AM row)
     ├── Setting up or tempted to lower a check? ──→ constraint-driven-development
     ├── Spawning an agent? ───────────────────────→ agent-routing
@@ -95,6 +96,7 @@ security-and-hardening       → attack written first for boundary, coach, repla
 doubt-driven-development     → fresh-context attack on every new rule or closure claim
 debugging-and-error-recovery → reproduce → localise → fix → guard
 code-review-and-quality      → before any task is ticked
+pr-review                    → a pull request, whole range, before the owner merges
 documentation-and-adrs       → DEC/AM rows; an ADR for each hard-to-reverse boundary
 git-workflow-and-versioning  → one task per commit; never push unasked
 retro                        → friction turned into checks and pointers
@@ -134,6 +136,7 @@ A bug fix usually needs only `debugging-and-error-recovery`, then `test-driven-d
 | Verify | test-driven-development | Red, green, then refactor; literal expectations |
 | Verify | debugging-and-error-recovery | Reproduce, localise, fix, guard |
 | Review | code-review-and-quality | Spec axis + standards axis + mutation check |
+| Review | pr-review | Pin the PR range, check its claims, run the gates and the public-repo sweep, call code-review-and-quality, judge against twelve blockers |
 | Review | security-and-hardening | Attack first; local-only; untrusted inputs |
 | Ship | documentation-and-adrs | DEC, AM, ADR, glossary |
 | Ship | git-workflow-and-versioning | Atomic commits; push only on approval |
