@@ -1,0 +1,44 @@
+# Worker brief (DEC-70)
+
+The coordinator fills this in and passes it as the `--prompt` of `orca agent launch`. A worker starts with an empty context, so the brief is the whole of what it knows about the task. Built with `context-engineering`: only what this task needs, nothing about other work, and pointers to files instead of pasted text.
+
+Keep it under about 40 lines. Write the goal in plain words first: the owner reads it too.
+
+```
+GOAL
+<One or two plain sentences: what is true when this is done, and why it matters.>
+
+YOUR WORKTREE
+You are in a worktree on branch <type>/<slug>, created from main. Work only here. Never switch branches, never touch main.
+
+READ FIRST
+- CLAUDE.md (loaded already) and planning/handoff.md if the task is a phase.
+- <the task card or spec section, with its path>
+- <only the DEC rows and docs/ref rows this task rests on, by id>
+- <the pattern file to copy, by path>
+
+SCOPE
+- Files likely touched: <at most about five paths>
+- Out of scope: <what a reasonable worker might wander into, named>
+- If the task turns out to need a change outside this scope or a new decision, stop and say so in your report. Do not decide it yourself.
+
+HOW
+- Test first, with a fail-closed case. Run the matching mutation to see the test fail without the code.
+- Commit atomically on this branch. Decision and status rows for this work ride on this branch.
+- Run `npm run guard`, `npm run typecheck`, `npm run lint`, `npm test` before you finish.
+- Log anything you could not verify as an assumption.
+
+DONE WHEN
+- <the specific checks or behaviour that must hold>
+- The branch is committed and clean, and you have run `npm run pr -- "<plain title>" <body file>` (the title and body follow DEC-66: plain words, ids only under "Technical details").
+- You have NOT merged, and you have not pushed anything but this branch.
+
+REPORT BACK (your last message, under 150 words)
+The pull request link, what you changed in plain words, what you did not verify, and anything you decided that the owner should know.
+```
+
+Notes for the coordinator:
+
+- One worker per worktree, one task per worker. A review finding to fix is a new worker with a new brief that quotes the finding, started in the same worktree with `orca agent launch --worktree`.
+- The coordinator does not edit in a worker's worktree while the worker runs.
+- Never put the API key, a personal path or a private link in a brief: the brief is passed on a command line.

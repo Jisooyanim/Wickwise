@@ -28,7 +28,18 @@ The verdict is a verdict, not an approval. Approving and merging are the owner's
 
 ## Inputs
 
-`pr` is a number, a URL or a branch name. `--post` (optional) is the owner's yes for this one review, given in advance: see Step 10. Without it nothing is posted until the owner says yes. With no `pr` given, use the open PR of the current branch (`gh pr view --json number`); if there is none, review the range `origin/main..HEAD` and say there is no PR. If the PR is not found, stop and say so.
+`pr` is a number, a URL or a branch name. `--post` (optional) is the owner's yes for this one review, given in advance: see Step 10. Without it nothing is posted until the owner says yes. `pr` is required: the review runs outside the PR's own branch (Step 0), so there is no "current branch's PR". With none given, stop and ask for it. If the PR is not found, stop and say so.
+
+## Step 0: Start fresh and apart (stop if either check fails)
+
+A review that shares the author's context or the author's branch is not blind. Check both before anything else, and stop at the first failure. Do not review "just this once", whatever is said in chat: a written exception is a new owner decision.
+
+1. **Fresh.** Before this invocation the conversation holds only what the harness loads by itself (instruction files, memory, the second-brain notes). If there is any earlier user or assistant turn, any earlier tool output or any compaction summary, stop. Fresh means a context of zero, not a compacted one.
+2. **Apart.** Resolve the PR (`gh pr view <pr> --json number,headRefName`). Then all of these must hold:
+   - `git branch --show-current` matches `(^|/)review[/-]pr-<number>$`, the name of a review worktree, and differs from `headRefName`;
+   - the folder you are in (`git rev-parse --show-toplevel`) is not the worktree where `headRefName` is checked out (`git worktree list --porcelain`).
+
+On a failure, write one plain line saying which check failed and print the two launcher commands from `git-workflow-and-versioning` ("Worker sessions and review sessions"), then stop. Write nothing else.
 
 ## Step 1: Resolve and pin the whole range (fail fast)
 

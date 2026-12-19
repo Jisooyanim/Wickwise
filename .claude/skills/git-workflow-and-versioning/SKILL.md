@@ -70,6 +70,31 @@ git -C <the new worktree folder> branch -m <the branch Orca made> <type>/<slug>
 - Git settings (hooks path, noreply identity) are shared by all worktrees; `node_modules` is not.
 - Pushing is limited to the branch rule above (DEC-62). Everything else, including `main`, a force-push or a rewrite of pushed history, still needs the owner's approval for that specific push.
 
+## Worker sessions and review sessions (DEC-70)
+
+The session in the main folder is the **coordinator**: it talks with the owner, plans, records decisions, starts workers and merges nothing. The work of one branch is done by a **worker**: a separate Claude session started inside that branch's worktree, with an empty context that holds only that task. The coordinator starts it; it is part of the workflow, not an option.
+
+Start a worker (the worktree exists and its branch is already named `<type>/<slug>`, see above):
+
+```
+orca agent launch --agent claude --worktree path:<the worktree folder> --prompt "<the brief>"
+```
+
+- The brief comes from `worker-brief.md` in this folder. It is written with `context-engineering`: the goal, the files to read, the scope, the checks that mean done, and nothing else.
+- The worker ends by running `npm run pr` and reporting the pull request link. It does not merge and does not start other work.
+- A finding to fix later is a new worker with a new brief that quotes the finding, started in the same worktree.
+- Orca starts the agent with the Claude account Orca has selected for it: check in Orca's settings that it is the one the owner wants used for this project.
+
+**A pull request is reviewed only in a separate, fresh session in a review worktree**, never by the session that wrote it and never inside the PR's own branch:
+
+```
+orca worktree create --repo path:<the main Wickwise folder> --name review/pr-<n> --base-branch main
+orca agent launch --agent claude --worktree path:<the review folder> --prompt "/pr-review <n>"
+```
+
+- "Fresh" means a context of zero: a new session, not a compacted one. The launcher gives that; the `pr-review` skill checks it again in its Step 0 and refuses to start otherwise.
+- The review worktree makes no commits. Remove it when the review is posted: `orca worktree rm`.
+
 ## Parallel agents
 
 When two agents write at once, give each its own worktree and branch (see above) and disjoint files. Never rebase a worktree another agent is using.
