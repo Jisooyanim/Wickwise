@@ -20,6 +20,12 @@ describe('checkPrText', () => {
     expect(checkPrText(`\u{1F916} ${['Generated', 'with'].join(' ')} a tool`)).toHaveLength(1)
     expect(checkPrText('made by \u{1F916}')).toHaveLength(1)
     expect(checkPrText(`${['Co-Authored-', 'By'].join('')}: someone`)[0]).toContain(['Co-Authored-', 'By:'].join(''))
+    // Markdown decoration before the phrase (a bullet, a quote, bold, a heading), and the footer's link in mid-line.
+    const phrase = ['Generated', 'with'].join(' ')
+    const trailer = ['Co-Authored-', 'By:'].join('')
+    for (const line of [`- ${phrase} a tool`, `> ${trailer} someone`, `**${phrase}** a tool`, `## ${phrase} a tool`, `  * ${trailer} someone`, `Made. ${phrase} [Tool](https://example.invalid)`]) {
+      expect(checkPrText(`Adds a thing.\n${line}\n`), line).toHaveLength(1)
+    }
   })
 
   it('lets an ordinary sentence use the same words', () => {

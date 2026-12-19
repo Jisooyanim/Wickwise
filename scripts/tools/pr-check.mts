@@ -5,9 +5,10 @@ import { SECRET_SHAPES } from '../check/secret-shapes.mts'
 const SAFE_NAMES = '(?:USER|x|Public|Default)\\b'
 const HOME = ['Us', 'ers'].join('') // not written in one piece, so the guard's path rule does not flag this file
 
-// An attribution line starts its line ("Co-Authored-By: ...", "Generated with ..."), so the same words inside an ordinary
-// sentence are fine. The robot emoji marks the usual "Generated with" footer, so it is refused anywhere.
-const ATTRIBUTION = /^[ \t]*(?:co-authored-by:|\u{1F916}?[ \t]*generated with\b)|\u{1F916}/imu
+// An attribution line starts its line ("Co-Authored-By: ...", "Generated with ..."), possibly after markdown decoration
+// (a bullet, a quote, bold, a heading), so the same words inside an ordinary sentence are fine. The footer's own form,
+// "Generated with [Name](link)", is refused in mid-line too, and the robot emoji anywhere.
+const ATTRIBUTION = /^[ \t>*_#+-]*(?:co-authored-by:|\u{1F916}?[ \t]*generated with\b)|generated with[ \t]+\[|\u{1F916}/imu
 
 const RULES: readonly (readonly [string, RegExp])[] = [
   ['a personal folder path (use USER)', new RegExp(`[A-Za-z]:[\\\\/]${HOME}[\\\\/](?!${SAFE_NAMES})[^\\\\/\\s]+|(?:^|[\\s("'\`])/${HOME}/(?!${SAFE_NAMES})[^/\\s]+`)],
