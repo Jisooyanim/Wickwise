@@ -16,6 +16,7 @@
     "typecheck": "tsc -p tsconfig.main.json && tsc -p tsconfig.preload.json && tsc -p tsconfig.renderer.json && tsc -p tsconfig.shared.json && tsc -p tsconfig.test.json",
     "lint": "eslint .",
     "guard": "node scripts/check/floor-guard.mjs all",
+    "pr": "node scripts/tools/open-pr.mts",
     "deps:check": "node scripts/tools/deps-check.mjs",
     "lessons:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/tools/lessons-check.mjs",
     "package": "electron-vite build && electron-builder --publish never"
