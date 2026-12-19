@@ -275,6 +275,36 @@ describe('floor-guard', () => {
     assert.equal(run(dir, 'range', 'HEAD~1..HEAD', 'C10').code, 1)
   })
 
+  /** A repository whose last commit merges a side branch and adds `own` in the merge commit itself (a hand-resolved conflict). */
+  function mergeCarrying(own) {
+    const dir = repo()
+    commit(dir, {}, 'start')
+    git(dir, 'switch', '-q', '-c', 'side')
+    commit(dir, { 'docs/side.md': 'side\n' }, 'side')
+    git(dir, 'switch', '-q', '-')
+    commit(dir, { 'docs/main.md': 'main\n' }, 'main')
+    git(dir, 'merge', '-q', '--no-ff', '--no-commit', 'side')
+    put(dir, own)
+    git(dir, 'add', '-A')
+    git(dir, 'commit', '-q', '-m', 'merge')
+    return dir
+  }
+
+  it('C17 a merge commit is judged by what it adds itself: a personal path in the merge is refused, a clean merge passes (DEC-69)', () => {
+    const bad = mergeCarrying({ 'docs/resolved.md': `see ${j('C:', '\\Users\\', 'alice', '\\Desktop')}\n` })
+    // The fixture commits use an example address, so the identity half of C17 fires too: look for the path line itself.
+    assert.match(run(bad, 'range', 'HEAD^1..HEAD', 'C17').out, /docs\/resolved\.md:\d+ a personal folder path/)
+    assert.doesNotMatch(run(mergeCarrying({}), 'range', 'HEAD^1..HEAD', 'C17').out, /personal folder path/)
+  })
+
+  it('C05 a merge commit is judged by what it adds itself: a secret in the merge is refused, without printing it (DEC-69)', () => {
+    const refused = run(mergeCarrying({ 'docs/resolved.md': `key ${KEY}\n` }), 'range', 'HEAD^1..HEAD', 'C05')
+    assert.equal(refused.code, 1, refused.out)
+    assert.match(refused.out, /C05/)
+    assert.ok(!refused.out.includes(KEY))
+    assert.equal(run(mergeCarrying({}), 'range', 'HEAD^1..HEAD', 'C05').code, 0)
+  })
+
   it('C11 window and policy settings', () => {
     const flags = 'contextIsolation: true, nodeIntegration: false, sandbox: false, webSecurity: true'
     for (const bad of [
