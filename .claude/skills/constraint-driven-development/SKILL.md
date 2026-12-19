@@ -10,7 +10,7 @@ There is no CI and one builder. The only thing that stops a tired session from d
 
 This skill owns two things:
 
-- `CONSTRAINTS.md`, the bar, in rows C01–C18 (C17, privacy, is the public-repo rule, DEC-58; C18, branch, refuses commits directly on main, DEC-60);
+- `CONSTRAINTS.md`, the bar, in rows C01–C18 (C17, privacy, is the public-repo rule, DEC-58; C18, branch, refuses commits directly on main and badly named branches, DEC-60, DEC-63);
 - `scripts/check/floor-guard.mjs`, the guard.
 
 Both are built in Phase 0 and run from a git pre-commit hook and at the end of every task. Until the guard exists, run each row's check by hand before committing.

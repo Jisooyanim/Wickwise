@@ -49,12 +49,18 @@ cd ../wickwise-<id>
 npm install                                                   # each worktree has its own node_modules
 ```
 
+- **Branch names (DEC-63):** `<type>/<slug>`, lowercase words joined by hyphens; a phase or task id may lead the slug. The guard (C18) refuses any other name.
+  - `phase/<id>-<slug>`: a planned phase (`phase/P0b-architecture`)
+  - `feat/<slug>`: a new feature outside the phase plan (`feat/open-trades-tracker`)
+  - `fix/<slug>`: a bug fix (`fix/stale-price-banner`)
+  - `docs/<slug>`: documentation or decision records only; `chore/<slug>`: housekeeping, tooling, config
+  - `refactor/<slug>`: no behaviour change; `test/<slug>`: tests only; `spike/<question>`: a throwaway experiment
 - Commit there, atomically as above. Records that belong to the work (a decision row, a status line, a task tick) ride on the same branch.
 - Done means the phase's exit checks pass, the reviews have no open Critical or Major, and `floor-guard all` and `floor-guard range <base>..HEAD` are clean on the branch.
-- Then the owner pushes the branch and opens a pull request into `main` on GitHub (DEC-61): `git push -u origin <branch>` and `gh pr create --base main --head <branch>`, with no `Co-Authored-By` or `Generated with` line in the text. Claude prepares the exact commands and never pushes. The owner merges the pull request on GitHub; afterwards `git switch main`, `git pull`, `git worktree remove ../wickwise-<id>`, `git branch -d <branch>`. Claude never merges into `main` locally.
+- Then Claude pushes the finished branch (DEC-62): `git push -u origin <branch>`, only after `floor-guard all`, `floor-guard range <base>..HEAD` and the tests are clean, never `main` or `master`, never a force-push. The owner opens the pull request (`gh pr create --base main --head <branch>`; Claude prepares the text, with no `Co-Authored-By` or `Generated with` line) and merges it on GitHub; afterwards `git switch main`, `git pull`, `git worktree remove ../wickwise-<id>`, `git branch -d <branch>`. Claude never merges into `main`, locally or on GitHub.
 - A spike uses `spike/<question>` in a worktree and is deleted once the answer is recorded.
 - Git settings (hooks path, noreply identity) are shared by all worktrees; `node_modules` is not.
-- Pushing is separate and always needs the owner's approval for that push.
+- Pushing is limited to the branch rule above (DEC-62). Everything else, including `main`, a force-push or a rewrite of pushed history, still needs the owner's approval for that specific push.
 
 ## Parallel agents
 

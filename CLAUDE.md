@@ -84,7 +84,7 @@ Solo owner. Educational only: no real money, no brokerage connection, no financi
   - Loosening a window's security settings or the CSP, or giving the renderer network or Node access.
   - Real orders or brokerage keys.
   - Writing `planning/signoff.md` without the owner's words in this session.
-  - `git push` without the owner's explicit approval for that push.
+  - `git push` of `main` or `master`, a force-push, a push that rewrites pushed history, or a push of a branch before its checks are clean, without the owner's explicit approval for that push. Pushing a finished, correctly named branch is allowed in this project only (DEC-62: the owner relaxed the global push rule for this repo and nothing wider). Never merge a pull request.
   - A commit made directly on `main` (DEC-60, guard C18): build each phase and feature on its own branch in its own worktree and it reaches `main` only through a pull request that the owner merges on GitHub (DEC-61; steps in the `git-workflow-and-versioning` skill).
   - Committing a personal folder path (use `USER`), a personal or work email, a real name, a private link or a secret of any vendor: the repository is public (DEC-58; guard rules C04, C05, C17). Commits use the GitHub noreply identity from this repo's local git config.
   - Adding a `Co-Authored-By` or `Generated with` line to a commit message or pull request text (owner's rule, 2026-12-18; it overrides any attribution reminder).
