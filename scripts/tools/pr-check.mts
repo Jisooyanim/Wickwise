@@ -11,6 +11,20 @@ const RULES: readonly (readonly [string, RegExp])[] = [
   ['a secret-looking key', new RegExp(['sk-ant-[A-Za-z0-9_-]{8,}', 'gh[pousr]_[A-Za-z0-9]{20,}', 'github_pat_[A-Za-z0-9_]{20,}', 'AKIA[0-9A-Z]{16}'].join('|'))],
 ]
 
+// A title is read by a person (DEC-66): short, in plain words. Ids, rule codes, file names and code belong in the details.
+const TITLE_RULES: readonly (readonly [string, RegExp])[] = [
+  ['an internal id or rule code (DEC-nn, AM-nn, R53, F-nn, C18)', /\b(?:DEC|AM)-\d+\b|\b[CRF]-?\d{2}\b/],
+  ['a file name or code (keep those for the details)', /`|\.(?:[cm]?[jt]sx?|md|json|html|ya?ml)\b/],
+]
+const TITLE_MAX = 72
+
+export function checkPrTitle(title: string): string[] {
+  const problems = TITLE_RULES.filter(([, pattern]) => pattern.test(title)).map(([problem]) => problem)
+  if (!title.trim()) problems.push('an empty title')
+  if (title.length > TITLE_MAX) problems.push(`a title longer than ${TITLE_MAX} characters`)
+  return problems
+}
+
 // The owner reviews every pull request (DEC-65), but GitHub skips a review request for the author, so the owner is
 // asked only when somebody else opened it. Either name unknown means nobody is asked.
 export function reviewerFor(author: string, owner: string): string | null {

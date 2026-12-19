@@ -4,7 +4,7 @@
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { checkPrText, reviewerFor } from './pr-check.mts'
+import { checkPrText, checkPrTitle, reviewerFor } from './pr-check.mts'
 
 const root = resolve(import.meta.dirname, '../..')
 
@@ -28,7 +28,7 @@ try {
   stop(`cannot read the body file ${bodyFile}`, 2)
 }
 
-const problems = checkPrText(`${title}\n${body}`)
+const problems = [...checkPrTitle(title), ...checkPrText(`${title}\n${body}`)]
 if (problems.length) stop(`the pull request text contains ${problems.join('; ')}`)
 
 const branch = run('git', ['branch', '--show-current']).out

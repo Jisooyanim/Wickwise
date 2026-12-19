@@ -1,7 +1,7 @@
 // The pull request text is judged before it is sent to a public repository (DEC-64). Bad inputs are built from
 // parts so this file does not trip the guard's own secret and path rules.
 import { describe, expect, it } from 'vitest'
-import { checkPrText, reviewerFor } from '../../scripts/tools/pr-check.mts'
+import { checkPrText, checkPrTitle, reviewerFor } from '../../scripts/tools/pr-check.mts'
 
 const winPath = ['C:', 'Users', 'jane', 'Desktop'].join('\\')
 const macPath = `see /${['Users', 'jane'].join('/')}/work`
@@ -31,6 +31,17 @@ describe('checkPrText', () => {
 
   it('refuses a private claude.ai link', () => {
     expect(checkPrText(`see https://claude.ai/${'artifact'}/abc`)).toHaveLength(1)
+  })
+
+  it('keeps a title in plain words: no ids, rule codes, file names or code, and not too long (DEC-66)', () => {
+    expect(checkPrTitle('Build every phase on its own branch and merge through pull requests')).toEqual([])
+    expect(checkPrTitle('Fix the stale price banner')).toEqual([])
+    expect(checkPrTitle('Guard rule C18 and branch naming (DEC-60 to DEC-64)')).toHaveLength(1)
+    expect(checkPrTitle('Update `floor-guard`')).toHaveLength(1)
+    expect(checkPrTitle('Fix the AM-31 row')).toHaveLength(1)
+    expect(checkPrTitle('Change open-pr.mts')).toHaveLength(1)
+    expect(checkPrTitle('Show the open trades tracker on the home screen so that a beginner can see every trade at a glance')).toHaveLength(1)
+    expect(checkPrTitle('')).toHaveLength(1)
   })
 
   it('asks the repository owner to review, but never the author, whom GitHub would silently skip (DEC-65)', () => {
