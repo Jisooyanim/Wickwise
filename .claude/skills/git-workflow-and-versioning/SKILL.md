@@ -42,12 +42,17 @@ Committing locally is fine once the work itself is approved.
 
 `main` only receives merges of finished work; the guard (C18) refuses a commit made directly on it. Every phase and every new feature is built on its own branch in its own worktree:
 
+Create the worktree in Orca (DEC-67), always from `main`:
+
 ```
-git worktree add ../wickwise-<id> -b phase/<id>-<slug> main   # a phase, for example phase/P0b-architecture
-git worktree add ../wickwise-<id> -b feat/<id>-<slug> main    # a feature outside the phase plan
-cd ../wickwise-<id>
-npm install                                                   # each worktree has its own node_modules
+orca worktree create --repo path:<the main Wickwise folder> --name <type>/<slug> --base-branch main --activate
+git -C <the new worktree folder> branch -m <the branch Orca made> <type>/<slug>
 ```
+
+- Orca puts the GitHub user name in front of the branch (`<user>/<slug>`), which the guard refuses: rename it with the second command before the first commit. `orca worktree list` shows the folder and the branch it made.
+- Check the new folder has `node_modules`; run `npm install` there if it does not.
+- If Orca is not running, `git worktree add ../wickwise-<id> -b <type>/<slug> main` does the same.
+- **One level only (DEC-67).** Every worktree starts from `main`. A branch that truly needs the code of another unmerged branch waits for that branch's merge; if waiting costs too much, it may be one child of that branch, its pull request targets the parent branch and is re-targeted to `main` once the parent merges, and nothing is built on a child. If a task would need a grandchild, split it or wait. Orca's "parent" field is display only: set it only for such a child.
 
 - **Branch names (DEC-63):** `<type>/<slug>`, lowercase words joined by hyphens; a phase or task id may lead the slug. The guard (C18) refuses any other name.
   - `phase/<id>-<slug>`: a planned phase (`phase/P0b-architecture`)
