@@ -172,6 +172,20 @@ describe('floor-guard', () => {
     commit(dir, {}, 'old')
     assert.equal(run(dir, 'range', 'HEAD~1..HEAD', 'C17').code, 1)
     assert.ok(!run(dir, 'range', 'HEAD~1..HEAD', 'C17').out.includes('example.test'))
+
+    // A merge made on GitHub has GitHub itself as committer (noreply@github.com): history may hold that, nothing else.
+    const made = (author, committer) => {
+      const env = { ...process.env, GIT_AUTHOR_NAME: 'n', GIT_COMMITTER_NAME: 'n', GIT_AUTHOR_EMAIL: author, GIT_COMMITTER_EMAIL: committer }
+      const result = spawnSync('git', ['-c', 'core.autocrlf=false', 'commit', '-q', '--allow-empty', '-m', 'merge'], { cwd: dir, encoding: 'utf8', env })
+      assert.equal(result.status, 0, result.stderr)
+      return run(dir, 'range', 'HEAD~1..HEAD', 'C17').code
+    }
+    assert.equal(made(noreply, 'noreply@github.com'), 0)
+    assert.equal(made('noreply@github.com', noreply), 1)
+    assert.equal(made(noreply, 'noreply@github.com.example.test'), 1)
+    assert.equal(made(noreply, 'other-noreply@github.com'), 1)
+    // A commit being made now is never by GitHub.
+    assert.equal(clean(dir, { ...ident, GIT_AUTHOR_EMAIL: noreply, GIT_COMMITTER_EMAIL: 'noreply@github.com' }), 1)
   })
 
   it('C18 refuses a commit made directly on main, but not on a branch or while a merge is being concluded', () => {
@@ -244,6 +258,78 @@ describe('floor-guard', () => {
     assert.equal(run(dir, 'range', 'HEAD~1..HEAD', 'C10').code, 1)
     commit(dir, { 'CONSTRAINTS.md': 'b', 'scripts/check/x.mjs': '//\n' })
     assert.equal(run(dir, 'range', 'HEAD~1..HEAD', 'C10').code, 0)
+  })
+
+  it('C10 does not count a merge commit as one commit: its two sides were each checked on their own (DEC-69)', () => {
+    const dir = repo()
+    commit(dir, {}, 'start')
+    git(dir, 'switch', '-q', '-c', 'side')
+    commit(dir, { 'CONSTRAINTS.md': 'x' }, 'guard side')
+    commit(dir, { 'src/a.ts': 'export {}\n' }, 'code side')
+    git(dir, 'switch', '-q', '-')
+    git(dir, 'merge', '-q', '--no-ff', '-m', 'merge', 'side')
+    // Against its first parent the merge shows both files at once; it must still pass, and the sides pass on their own.
+    assert.equal(run(dir, 'range', 'HEAD^1..HEAD', 'C10').code, 0)
+    // The same two files in one ordinary commit are still refused.
+    commit(dir, { 'CONSTRAINTS.md': 'y', 'src/b.ts': 'export {}\n' })
+    assert.equal(run(dir, 'range', 'HEAD~1..HEAD', 'C10').code, 1)
+  })
+
+  /** A repository whose last commit merges a side branch and adds `own` in the merge commit itself (a hand-resolved conflict). */
+  function mergeCarrying(own) {
+    const dir = repo()
+    commit(dir, {}, 'start')
+    git(dir, 'switch', '-q', '-c', 'side')
+    commit(dir, { 'docs/side.md': 'side\n' }, 'side')
+    git(dir, 'switch', '-q', '-')
+    commit(dir, { 'docs/main.md': 'main\n' }, 'main')
+    git(dir, 'merge', '-q', '--no-ff', '--no-commit', 'side')
+    put(dir, own)
+    git(dir, 'add', '-A')
+    git(dir, 'commit', '-q', '-m', 'merge')
+    return dir
+  }
+
+  it('C17 a merge commit is judged by what it adds itself: a personal path in the merge is refused, a clean merge passes (DEC-69)', () => {
+    const bad = mergeCarrying({ 'docs/resolved.md': `see ${j('C:', '\\Users\\', 'alice', '\\Desktop')}\n` })
+    // The fixture commits use an example address, so the identity half of C17 fires too: look for the path line itself.
+    assert.match(run(bad, 'range', 'HEAD^1..HEAD', 'C17').out, /docs\/resolved\.md:\d+ a personal folder path/)
+    assert.doesNotMatch(run(mergeCarrying({}), 'range', 'HEAD^1..HEAD', 'C17').out, /personal folder path/)
+  })
+
+  it('C05 a merge commit is judged by what it adds itself: a secret in the merge is refused, without printing it (DEC-69)', () => {
+    const refused = run(mergeCarrying({ 'docs/resolved.md': `key ${KEY}\n` }), 'range', 'HEAD^1..HEAD', 'C05')
+    assert.equal(refused.code, 1, refused.out)
+    assert.match(refused.out, /C05/)
+    assert.ok(!refused.out.includes(KEY))
+    assert.equal(run(mergeCarrying({}), 'range', 'HEAD^1..HEAD', 'C05').code, 0)
+  })
+
+  /** A repository whose last commit merges two side branches at once (an octopus merge) and adds `own` in the merge commit itself. */
+  function octopusCarrying(own) {
+    const dir = repo()
+    commit(dir, {}, 'start')
+    git(dir, 'switch', '-q', '-c', 'guard-side')
+    commit(dir, { 'CONSTRAINTS.md': 'x' }, 'guard side')
+    git(dir, 'switch', '-q', '-')
+    git(dir, 'switch', '-q', '-c', 'code-side')
+    commit(dir, { 'src/a.ts': 'export {}\n' }, 'code side')
+    git(dir, 'switch', '-q', '-')
+    commit(dir, { 'docs/main.md': 'main\n' }, 'main')
+    git(dir, 'merge', '-q', '--no-ff', '--no-commit', 'guard-side', 'code-side')
+    put(dir, own)
+    git(dir, 'add', '-A')
+    git(dir, 'commit', '-q', '-m', 'merge')
+    return dir
+  }
+
+  it('C10 and C17 treat a merge of three branches like any merge: a clean one passes, one carrying a personal path is refused (DEC-69)', () => {
+    const clean = octopusCarrying({})
+    // Against its first parent the merge shows a guard file and code at once; it is a merge, so it must still pass.
+    assert.equal(run(clean, 'range', 'HEAD^1..HEAD', 'C10').code, 0)
+    assert.doesNotMatch(run(clean, 'range', 'HEAD^1..HEAD', 'C17').out, /personal folder path/)
+    const bad = octopusCarrying({ 'docs/resolved.md': `see ${j('C:', '\\Users\\', 'alice', '\\Desktop')}\n` })
+    assert.match(run(bad, 'range', 'HEAD^1..HEAD', 'C17').out, /docs\/resolved\.md:\d+ a personal folder path/)
   })
 
   it('C11 window and policy settings', () => {

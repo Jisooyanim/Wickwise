@@ -45,9 +45,13 @@ function snapshot(root, scope, { sha, messageFile } = {}) {
   const spec = cached ? '' : sha
   const files = names(git(root, cached ? ['ls-files'] : ['ls-tree', '-r', '--name-only', sha]))
   const hasParent = !cached && git(root, ['rev-parse', '--verify', '-q', `${sha}^`], true) !== null
+  // A merge commit is judged by what it adds on its own: the combined diff, which lists nothing for a clean merge,
+  // because the commits it joins were each checked; a hand-resolved conflict is listed and checked (DEC-69).
+  const merge = !cached && hasParent && (names(git(root, ['rev-list', '--parents', '-n', '1', sha]))[0] ?? '').split(' ').length > 2
   const changed = names(git(root, cached
     ? ['diff', '--cached', '--name-only', '--no-renames']
-    : hasParent ? ['diff', '--name-only', '--no-renames', `${sha}^`, sha] : ['ls-tree', '-r', '--name-only', sha]))
+    : merge ? ['diff-tree', '--cc', '--name-only', '-r', '--no-commit-id', sha]
+      : hasParent ? ['diff', '--name-only', '--no-renames', `${sha}^`, sha] : ['ls-tree', '-r', '--name-only', sha]))
   const known = new Set(files)
   const cache = new Map()
   return {
@@ -345,11 +349,14 @@ const RULES = {
     const files = present(view).filter((f) => !GUARD_OWN(f) && /\.(md|html|ts|tsx|mts|mjs|cjs|js|json|yml|yaml|css|txt)$/.test(f))
     for (const f of files) lines(view.read(f), (line) => personal.test(line), report, f, 'a personal folder path (use USER)')
     if (view.scope !== 'all') {
-      const emails = view.scope === 'pre-commit'
+      const [author = '', committer = ''] = view.scope === 'pre-commit'
         ? ['GIT_AUTHOR_IDENT', 'GIT_COMMITTER_IDENT'].map((name) => /<([^>]*)>/.exec(git(view.root, ['var', name]))?.[1] ?? '')
         : names(git(view.root, ['log', '-1', '--format=%ae%n%ce', view.sha]))
+      const noreply = (email) => /@users\.noreply\.github\.com$/.test(email)
+      // A merge made on GitHub names GitHub itself as committer (DEC-69). Only history can hold that: a commit being made now never does.
+      const committerOk = noreply(committer) || (view.scope !== 'pre-commit' && committer === 'noreply@github.com')
       // The address is not printed: it is the thing being kept private.
-      if (emails.some((email) => !/@users\.noreply\.github\.com$/.test(email))) report('git identity', 1, 'author or committer email is not a GitHub noreply address')
+      if (!noreply(author) || !committerOk) report('git identity', 1, 'author or committer email is not a GitHub noreply address')
     }
     return files.length
   } },
