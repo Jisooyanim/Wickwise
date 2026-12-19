@@ -34,10 +34,12 @@ The verdict is a verdict, not an approval. Approving and merging are the owner's
 
 A review that shares the author's context or the author's branch is not blind. Check both before anything else, and stop at the first failure. Do not review "just this once", whatever is said in chat: a written exception is a new owner decision.
 
-1. **Fresh.** Before this invocation the conversation holds only what the harness loads by itself (instruction files, memory, the second-brain notes). If there is any earlier user or assistant turn, any earlier tool output or any compaction summary, stop. Fresh means a context of zero, not a compacted one.
+1. **Fresh.** Before this invocation the conversation holds only what the harness loads by itself (instruction files, memory, the second-brain notes). If there is any earlier user or assistant turn, any earlier tool output or any compaction summary, stop. Fresh means a context of zero, not a compacted one. This is also checked mechanically: the launcher leaves a one-time start marker, the file `.tmp/review-start/pr-<number>` in the review worktree. Require it, then delete it as the first thing you do. No marker means this session was not started by the launcher for this PR (typed by hand, or a session that already ran a review): stop.
 2. **Apart.** Resolve the PR (`gh pr view <pr> --json number,headRefName`). Then all of these must hold:
    - `git branch --show-current` matches `(^|/)review[/-]pr-<number>$`, the name of a review worktree, and differs from `headRefName`;
    - the folder you are in (`git rev-parse --show-toplevel`) is not the worktree where `headRefName` is checked out (`git worktree list --porcelain`).
+
+A later round gets a new session and a new marker, in the same review worktree or a new one.
 
 On a failure, write one plain line saying which check failed and print the two launcher commands from `git-workflow-and-versioning` ("Worker sessions and review sessions"), then stop. Write nothing else.
 

@@ -93,10 +93,11 @@ orca.exe agent launch --agent claude --worktree path:<the worktree folder> --pro
 
 ```
 orca worktree create --repo path:<the main Wickwise folder> --name review/pr-<n> --base-branch main
+write an empty file <the review folder>/.tmp/review-start/pr-<n>      (the start marker, git-ignored, used once)
 orca agent launch --agent claude --worktree path:<the review folder> --prompt "/pr-review <n>"
 ```
 
-- "Fresh" means a context of zero: a new session, not a compacted one. The launcher gives that; the `pr-review` skill checks it again in its Step 0 and refuses to start otherwise.
+- "Fresh" means a context of zero: a new session, not a compacted one. The launcher gives that, and the start marker proves it: `pr-review` Step 0 requires the marker, deletes it, and refuses to start without it, so a review typed by hand or run in a used session cannot go ahead. A follow-up round is a new session with a new marker; the review worktree may be reused.
 - The review worktree makes no commits. Remove it when the review is posted: `orca worktree rm`.
 
 ## Parallel agents
