@@ -20,7 +20,7 @@ READ FIRST
 SCOPE
 - Files likely touched: <at most about five paths>
 - Out of scope: <what a reasonable worker might wander into, named>
-- If the task turns out to need a change outside this scope or a new decision, stop and say so in your report. Do not decide it yourself.
+- If the task turns out to need a change outside this scope or a new decision, ask the owner right here in your own session (one plain question with your recommended answer) and wait for the answer. Do not decide it yourself, and do not leave the question for the coordinator.
 
 HOW
 - Test first, with a fail-closed case. Run the matching mutation to see the test fail without the code.
