@@ -305,6 +305,33 @@ describe('floor-guard', () => {
     assert.equal(run(mergeCarrying({}), 'range', 'HEAD^1..HEAD', 'C05').code, 0)
   })
 
+  /** A repository whose last commit merges two side branches at once (an octopus merge) and adds `own` in the merge commit itself. */
+  function octopusCarrying(own) {
+    const dir = repo()
+    commit(dir, {}, 'start')
+    git(dir, 'switch', '-q', '-c', 'guard-side')
+    commit(dir, { 'CONSTRAINTS.md': 'x' }, 'guard side')
+    git(dir, 'switch', '-q', '-')
+    git(dir, 'switch', '-q', '-c', 'code-side')
+    commit(dir, { 'src/a.ts': 'export {}\n' }, 'code side')
+    git(dir, 'switch', '-q', '-')
+    commit(dir, { 'docs/main.md': 'main\n' }, 'main')
+    git(dir, 'merge', '-q', '--no-ff', '--no-commit', 'guard-side', 'code-side')
+    put(dir, own)
+    git(dir, 'add', '-A')
+    git(dir, 'commit', '-q', '-m', 'merge')
+    return dir
+  }
+
+  it('C10 and C17 treat a merge of three branches like any merge: a clean one passes, one carrying a personal path is refused (DEC-69)', () => {
+    const clean = octopusCarrying({})
+    // Against its first parent the merge shows a guard file and code at once; it is a merge, so it must still pass.
+    assert.equal(run(clean, 'range', 'HEAD^1..HEAD', 'C10').code, 0)
+    assert.doesNotMatch(run(clean, 'range', 'HEAD^1..HEAD', 'C17').out, /personal folder path/)
+    const bad = octopusCarrying({ 'docs/resolved.md': `see ${j('C:', '\\Users\\', 'alice', '\\Desktop')}\n` })
+    assert.match(run(bad, 'range', 'HEAD^1..HEAD', 'C17').out, /docs\/resolved\.md:\d+ a personal folder path/)
+  })
+
   it('C11 window and policy settings', () => {
     const flags = 'contextIsolation: true, nodeIntegration: false, sandbox: false, webSecurity: true'
     for (const bad of [
