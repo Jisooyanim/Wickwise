@@ -6,6 +6,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, posix, resolve } from 'node:path'
 import ts from 'typescript'
+import { SECRET_SHAPES } from './secret-shapes.mts'
 import { withStagedCopy } from './staged.mjs'
 
 const here = createRequire(import.meta.url)
@@ -322,12 +323,7 @@ const RULES = {
 
   C05: { name: 'secrets', diff: true, run(view, report) {
     const files = present(view)
-    const key = new RegExp([
-      'sk-ant-[A-Za-z0-9_-]{20,}', 'ANTHROPIC_API_KEY=[A-Za-z0-9_-]',
-      // Other vendors (DEC-58): the shapes of GitHub, AWS, Slack, Google, Stripe and OpenAI-style keys, and private-key blocks.
-      'gh[pousr]_[A-Za-z0-9]{20,}', 'github_pat_[A-Za-z0-9_]{20,}', 'AKIA[0-9A-Z]{16}', 'xox[baprs]-[A-Za-z0-9-]{10,}',
-      'AIza[0-9A-Za-z_-]{30,}', 'sk_live_[A-Za-z0-9]{16,}', '-----BEGIN [A-Z ]*PRIVATE KEY-----', '\\bsk-[A-Za-z0-9]{32,}'
-    ].join('|'))
+    const key = new RegExp(SECRET_SHAPES.join('|'))
     for (const f of files) {
       // UTF-16 (the PowerShell default) reads as ASCII once the NUL bytes are dropped.
       const body = view.read(f).replaceAll('\0', '')
