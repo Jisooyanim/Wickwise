@@ -40,6 +40,6 @@ The pull request link, what you changed in plain words, what you did not verify,
 
 Notes for the coordinator:
 
-- One worker per worktree, one task per worker. A review finding to fix is a new worker with a new brief that quotes the finding, started in the same worktree with `orca agent launch --worktree`.
+- One worker per worktree, one task per worker. A review finding to fix is a new worker with a new brief that quotes the finding, started in the same worktree with `orca.exe agent launch --worktree`.
 - The coordinator does not edit in a worker's worktree while the worker runs.
 - Never put the API key, a personal path or a private link in a brief: the brief is passed on a command line.

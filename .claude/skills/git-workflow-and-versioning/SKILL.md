@@ -49,7 +49,7 @@ orca.exe worktree create --repo path:<the main Wickwise folder> --name <type>/<s
 git -C <the new worktree folder> branch -m <the branch Orca made> <type>/<slug>
 ```
 
-- Orca puts the GitHub user name in front of the branch (`<user>/<slug>`), which the guard refuses: rename it with the second command before the first commit. `orca worktree list` shows the folder and the branch it made.
+- Orca puts the GitHub user name in front of the branch (`<user>/<slug>`), which the guard refuses: rename it with the second command before the first commit. `orca.exe worktree list` shows the folder and the branch it made.
 - Check the new folder has `node_modules`; run `npm install` there if it does not.
 - If Orca is not running, `git worktree add ../wickwise-<id> -b <type>/<slug> main` does the same.
 - **One level only (DEC-67).** Every worktree starts from `main`. A branch that truly needs the code of another unmerged branch waits for that branch's merge; if waiting costs too much, it may be one child of that branch, its pull request targets the parent branch and is re-targeted to `main` once the parent merges, and nothing is built on a child. If a task would need a grandchild, split it or wait. Orca's "parent" field is display only: set it only for such a child.
@@ -94,7 +94,7 @@ orca.exe agent launch --agent claude --worktree path:<the worktree folder> --pro
 
 ```
 orca.exe worktree create --repo path:<the main Wickwise folder> --name review/pr-<n> --base-branch main
-write an empty file <the review folder>/.tmp/review-start/pr-<n>      (the start marker, git-ignored, used once)
+write an empty file <the review folder>/.tmp/review-start/pr-<n>      (the start marker, git-ignored, used once; create the review-start folder first, a new worktree has no .tmp)
 orca.exe agent launch --agent claude --worktree path:<the review folder> --prompt "Run the pr-review skill on pull request <n>."
 ```
 
