@@ -11,6 +11,13 @@ const RULES: readonly (readonly [string, RegExp])[] = [
   ['a secret-looking key', new RegExp(['sk-ant-[A-Za-z0-9_-]{8,}', 'gh[pousr]_[A-Za-z0-9]{20,}', 'github_pat_[A-Za-z0-9_]{20,}', 'AKIA[0-9A-Z]{16}'].join('|'))],
 ]
 
+// The owner reviews every pull request (DEC-65), but GitHub skips a review request for the author, so the owner is
+// asked only when somebody else opened it. Either name unknown means nobody is asked.
+export function reviewerFor(author: string, owner: string): string | null {
+  if (!author || !owner || author.toLowerCase() === owner.toLowerCase()) return null
+  return owner
+}
+
 // Returns what is wrong, one phrase each; an empty list means the text may be sent.
 export function checkPrText(text: string): string[] {
   return RULES.filter(([, pattern]) => pattern.test(text)).map(([problem]) => problem)

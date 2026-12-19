@@ -4,7 +4,7 @@
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { checkPrText } from './pr-check.mts'
+import { checkPrText, reviewerFor } from './pr-check.mts'
 
 const root = resolve(import.meta.dirname, '../..')
 
@@ -45,11 +45,17 @@ for (const args of [['all'], ['range', `${base.out}..HEAD`]]) {
 
 if (run('git', ['push', '-u', 'origin', branch], true).status !== 0) stop('the push failed', 2)
 
+// The assignee is whoever opens it; the reviewer is the repository owner when that is somebody else (DEC-65).
+const reviewer = reviewerFor(run('gh', ['api', 'user', '--jq', '.login']).out, run('gh', ['repo', 'view', '--json', 'owner', '--jq', '.owner.login']).out)
+if (!reviewer) console.log('open-pr: no reviewer requested, because GitHub does not allow the author to review their own pull request')
+
 const open = run('gh', ['pr', 'view', branch, '--json', 'url', '--jq', '.url'])
 if (open.status === 0 && open.out) {
+  run('gh', ['pr', 'edit', branch, '--add-assignee', '@me', ...(reviewer ? ['--add-reviewer', reviewer] : [])])
   console.log(`already open: ${open.out}`)
 } else {
-  const made = run('gh', ['pr', 'create', '--base', 'main', '--head', branch, '--title', title, '--body-file', resolve(bodyFile)])
+  const people = ['--assignee', '@me', ...(reviewer ? ['--reviewer', reviewer] : [])]
+  const made = run('gh', ['pr', 'create', '--base', 'main', '--head', branch, '--title', title, '--body-file', resolve(bodyFile), ...people])
   if (made.status !== 0) stop('gh could not create the pull request', 2)
   console.log(made.out)
 }
