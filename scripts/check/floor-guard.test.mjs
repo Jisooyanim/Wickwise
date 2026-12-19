@@ -172,6 +172,20 @@ describe('floor-guard', () => {
     commit(dir, {}, 'old')
     assert.equal(run(dir, 'range', 'HEAD~1..HEAD', 'C17').code, 1)
     assert.ok(!run(dir, 'range', 'HEAD~1..HEAD', 'C17').out.includes('example.test'))
+
+    // A merge made on GitHub has GitHub itself as committer (noreply@github.com): history may hold that, nothing else.
+    const made = (author, committer) => {
+      const env = { ...process.env, GIT_AUTHOR_NAME: 'n', GIT_COMMITTER_NAME: 'n', GIT_AUTHOR_EMAIL: author, GIT_COMMITTER_EMAIL: committer }
+      const result = spawnSync('git', ['-c', 'core.autocrlf=false', 'commit', '-q', '--allow-empty', '-m', 'merge'], { cwd: dir, encoding: 'utf8', env })
+      assert.equal(result.status, 0, result.stderr)
+      return run(dir, 'range', 'HEAD~1..HEAD', 'C17').code
+    }
+    assert.equal(made(noreply, 'noreply@github.com'), 0)
+    assert.equal(made('noreply@github.com', noreply), 1)
+    assert.equal(made(noreply, 'noreply@github.com.example.test'), 1)
+    assert.equal(made(noreply, 'other-noreply@github.com'), 1)
+    // A commit being made now is never by GitHub.
+    assert.equal(clean(dir, { ...ident, GIT_AUTHOR_EMAIL: noreply, GIT_COMMITTER_EMAIL: 'noreply@github.com' }), 1)
   })
 
   it('C18 refuses a commit made directly on main, but not on a branch or while a merge is being concluded', () => {

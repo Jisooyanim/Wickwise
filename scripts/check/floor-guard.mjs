@@ -345,11 +345,14 @@ const RULES = {
     const files = present(view).filter((f) => !GUARD_OWN(f) && /\.(md|html|ts|tsx|mts|mjs|cjs|js|json|yml|yaml|css|txt)$/.test(f))
     for (const f of files) lines(view.read(f), (line) => personal.test(line), report, f, 'a personal folder path (use USER)')
     if (view.scope !== 'all') {
-      const emails = view.scope === 'pre-commit'
+      const [author = '', committer = ''] = view.scope === 'pre-commit'
         ? ['GIT_AUTHOR_IDENT', 'GIT_COMMITTER_IDENT'].map((name) => /<([^>]*)>/.exec(git(view.root, ['var', name]))?.[1] ?? '')
         : names(git(view.root, ['log', '-1', '--format=%ae%n%ce', view.sha]))
+      const noreply = (email) => /@users\.noreply\.github\.com$/.test(email)
+      // A merge made on GitHub names GitHub itself as committer (DEC-69). Only history can hold that: a commit being made now never does.
+      const committerOk = noreply(committer) || (view.scope !== 'pre-commit' && committer === 'noreply@github.com')
       // The address is not printed: it is the thing being kept private.
-      if (emails.some((email) => !/@users\.noreply\.github\.com$/.test(email))) report('git identity', 1, 'author or committer email is not a GitHub noreply address')
+      if (!noreply(author) || !committerOk) report('git identity', 1, 'author or committer email is not a GitHub noreply address')
     }
     return files.length
   } },
