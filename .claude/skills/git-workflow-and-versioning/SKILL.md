@@ -77,12 +77,15 @@ The session in the main folder is the **coordinator**: it talks with the owner, 
 Start a worker (the worktree exists and its branch is already named `<type>/<slug>`, see above):
 
 ```
-orca agent launch --agent claude --worktree path:<the worktree folder> --prompt "<the brief>"
+write the brief to <the worktree folder>/.tmp/brief.md      (git-ignored, never committed)
+orca.exe agent launch --agent claude --worktree path:<the worktree folder> --prompt "Read .tmp/brief.md in full and follow it exactly."
 ```
 
+- **Pass the brief as a file, never as the prompt text.** A long prompt on the command line is cut off at characters such as `<` and `>` (the first worker lost the end of its brief that way, 2026-12-19). Call `orca.exe` directly, not the `orca.cmd` wrapper, and keep the prompt to one short line with no angle brackets, backticks or `$`. Then read the worker's first reply to confirm it has the whole brief.
 - The brief comes from `worker-brief.md` in this folder. It is written with `context-engineering`: the goal, the files to read, the scope, the checks that mean done, and nothing else.
 - The worker ends by running `npm run pr` and reporting the pull request link. It does not merge and does not start other work.
 - A finding to fix later is a new worker with a new brief that quotes the finding, started in the same worktree.
+- Start a watcher with the worker (a polling script run with the Monitor tool): it reports when the worker's pull request appears, changes or merges, when the worker stops working, and when its terminal disappears.
 - Orca starts the agent with the Claude account Orca has selected for it: check in Orca's settings that it is the one the owner wants used for this project.
 
 **A pull request is reviewed only in a separate, fresh session in a review worktree**, never by the session that wrote it and never inside the PR's own branch:

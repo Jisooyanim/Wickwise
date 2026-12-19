@@ -1,6 +1,6 @@
 # Worker brief (DEC-70)
 
-The coordinator fills this in and passes it as the `--prompt` of `orca agent launch`. A worker starts with an empty context, so the brief is the whole of what it knows about the task. Built with `context-engineering`: only what this task needs, nothing about other work, and pointers to files instead of pasted text.
+The coordinator fills this in and saves it as `.tmp/brief.md` inside the worker's worktree (git-ignored). The worker's prompt is only "Read .tmp/brief.md in full and follow it exactly." Do not use angle brackets in the brief's own commands, so that nothing depends on how a shell reads them: write `npm run pr -- "TITLE" BODYFILE`. A worker starts with an empty context, so the brief is the whole of what it knows about the task. Built with `context-engineering`: only what this task needs, nothing about other work, and pointers to files instead of pasted text.
 
 Keep it under about 40 lines. Write the goal in plain words first: the owner reads it too.
 
@@ -30,7 +30,7 @@ HOW
 
 DONE WHEN
 - <the specific checks or behaviour that must hold>
-- The branch is committed and clean, and you have run `npm run pr -- "<plain title>" <body file>` (the title and body follow DEC-66: plain words, ids only under "Technical details").
+- The branch is committed and clean, and you have run `npm run pr -- "PLAIN TITLE" BODYFILE` (the title and body follow DEC-66: plain words, ids only under "Technical details").
 - You have NOT merged, and you have not pushed anything but this branch.
 
 REPORT BACK (your last message, under 150 words)
