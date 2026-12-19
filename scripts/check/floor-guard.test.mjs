@@ -260,6 +260,21 @@ describe('floor-guard', () => {
     assert.equal(run(dir, 'range', 'HEAD~1..HEAD', 'C10').code, 0)
   })
 
+  it('C10 does not count a merge commit as one commit: its two sides were each checked on their own (DEC-69)', () => {
+    const dir = repo()
+    commit(dir, {}, 'start')
+    git(dir, 'switch', '-q', '-c', 'side')
+    commit(dir, { 'CONSTRAINTS.md': 'x' }, 'guard side')
+    commit(dir, { 'src/a.ts': 'export {}\n' }, 'code side')
+    git(dir, 'switch', '-q', '-')
+    git(dir, 'merge', '-q', '--no-ff', '-m', 'merge', 'side')
+    // Against its first parent the merge shows both files at once; it must still pass, and the sides pass on their own.
+    assert.equal(run(dir, 'range', 'HEAD^1..HEAD', 'C10').code, 0)
+    // The same two files in one ordinary commit are still refused.
+    commit(dir, { 'CONSTRAINTS.md': 'y', 'src/b.ts': 'export {}\n' })
+    assert.equal(run(dir, 'range', 'HEAD~1..HEAD', 'C10').code, 1)
+  })
+
   it('C11 window and policy settings', () => {
     const flags = 'contextIsolation: true, nodeIntegration: false, sandbox: false, webSecurity: true'
     for (const bad of [

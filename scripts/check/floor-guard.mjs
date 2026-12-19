@@ -45,7 +45,9 @@ function snapshot(root, scope, { sha, messageFile } = {}) {
   const spec = cached ? '' : sha
   const files = names(git(root, cached ? ['ls-files'] : ['ls-tree', '-r', '--name-only', sha]))
   const hasParent = !cached && git(root, ['rev-parse', '--verify', '-q', `${sha}^`], true) !== null
-  const changed = names(git(root, cached
+  // A merge commit makes no change of its own: the commits it joins were each checked on their own (DEC-69).
+  const merge = !cached && hasParent && (names(git(root, ['rev-list', '--parents', '-n', '1', sha]))[0] ?? '').split(' ').length > 2
+  const changed = merge ? [] : names(git(root, cached
     ? ['diff', '--cached', '--name-only', '--no-renames']
     : hasParent ? ['diff', '--name-only', '--no-renames', `${sha}^`, sha] : ['ls-tree', '-r', '--name-only', sha]))
   const known = new Set(files)
