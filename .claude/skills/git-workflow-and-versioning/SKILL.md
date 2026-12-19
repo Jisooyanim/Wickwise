@@ -45,7 +45,7 @@ Committing locally is fine once the work itself is approved.
 Create the worktree in Orca (DEC-67), always from `main`:
 
 ```
-orca worktree create --repo path:<the main Wickwise folder> --name <type>/<slug> --base-branch main --activate
+orca.exe worktree create --repo path:<the main Wickwise folder> --name <type>/<slug> --base-branch main --activate
 git -C <the new worktree folder> branch -m <the branch Orca made> <type>/<slug>
 ```
 
@@ -93,10 +93,12 @@ orca.exe agent launch --agent claude --worktree path:<the worktree folder> --pro
 **A pull request is reviewed only in a separate, fresh session in a review worktree**, never by the session that wrote it and never inside the PR's own branch:
 
 ```
-orca worktree create --repo path:<the main Wickwise folder> --name review/pr-<n> --base-branch main
+orca.exe worktree create --repo path:<the main Wickwise folder> --name review/pr-<n> --base-branch main
 write an empty file <the review folder>/.tmp/review-start/pr-<n>      (the start marker, git-ignored, used once)
-orca agent launch --agent claude --worktree path:<the review folder> --prompt "/pr-review <n>"
+orca.exe agent launch --agent claude --worktree path:<the review folder> --prompt "Run the pr-review skill on pull request <n>."
 ```
+
+- **The review prompt never starts with a slash.** Git Bash rewrites a leading `/` in a command-line argument into a Windows path (`/pr-review 4` arrived as `C:/Program Files/Git/pr-review 4`, 2026-12-19), so the slash command would not run. The prompt is plain words naming the skill and the PR number (add `--post` only when the owner said so for this review). The launch prompt is the session's first message and does not count against "fresh".
 
 - "Fresh" means a context of zero: a new session, not a compacted one. The launcher gives that, and the start marker proves it: `pr-review` Step 0 requires the marker, deletes it, and refuses to start without it, so a review typed by hand or run in a used session cannot go ahead. A follow-up round is a new session with a new marker; the review worktree may be reused.
 - The review worktree makes no commits. Remove it when the review is posted: `orca worktree rm`.

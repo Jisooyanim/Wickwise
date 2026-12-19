@@ -1,7 +1,7 @@
 ---
 name: pr-review
 description: Review a Wickwise pull request (a branch against main on the public GitHub repository) before the owner merges it. Pins the PR's whole range, reconciles it with the PR's own claims, runs the guard and test gates, sweeps the public-repo rules (privacy, secrets, attribution, signed documents, branch names), then hands the two-axis code review (spec, standards) to code-review-and-quality and judges the result against twelve named blockers. Handles follow-up rounds by reading the previous review's comment on the PR. Delivers a pasteable markdown review and a plain-words summary, and posts it as one comment on the PR when the owner says yes, or at once when invoked with `--post`. Review only: it never fixes findings, never touches the PR's branch, never approves or merges. Built from the ai-assisted-testing review-mr skill (range pinning, claim verification, rounds, tiers, self-audit) and the esg-v3-tenancy-tests reviewer suite (teeth, negative controls, determinism, scope fence, named blockers, binding over any score). Use for "review this PR", "review PR 3", "pre-merge check of this branch".
-argument-hint: '[PR number | PR URL | branch, default: the open PR of the current branch] [--post]'
+argument-hint: '<PR number | PR URL | branch> [--post]'
 ---
 
 # PR review on Wickwise
@@ -34,7 +34,7 @@ The verdict is a verdict, not an approval. Approving and merging are the owner's
 
 A review that shares the author's context or the author's branch is not blind. Check both before anything else, and stop at the first failure. Do not review "just this once", whatever is said in chat: a written exception is a new owner decision.
 
-1. **Fresh.** Before this invocation the conversation holds only what the harness loads by itself (instruction files, memory, the second-brain notes). If there is any earlier user or assistant turn, any earlier tool output or any compaction summary, stop. Fresh means a context of zero, not a compacted one. This is also checked mechanically: the launcher leaves a one-time start marker, the file `.tmp/review-start/pr-<number>` in the review worktree. Require it, then delete it as the first thing you do. No marker means this session was not started by the launcher for this PR (typed by hand, or a session that already ran a review): stop.
+1. **Fresh.** Before this invocation the conversation holds only what the harness loads by itself (instruction files, memory, the second-brain notes). If there is any earlier user or assistant turn, any earlier tool output or any compaction summary, stop. Fresh means a context of zero, not a compacted one. This is also checked mechanically: the coordinator writes a one-time start marker, the file `.tmp/review-start/pr-<number>` in the review worktree, before it launches this session. Require it, then delete it as the first thing you do. The marker is used up even if a later check fails: start again with a new session and a new marker. No marker means this session was not started by the launcher for this PR (typed by hand, or a session that already ran a review): stop.
 2. **Apart.** Resolve the PR (`gh pr view <pr> --json number,headRefName`). Then all of these must hold:
    - `git branch --show-current` matches `(^|/)review[/-]pr-<number>$`, the name of a review worktree, and differs from `headRefName`;
    - the folder you are in (`git rev-parse --show-toplevel`) is not the worktree where `headRefName` is checked out (`git worktree list --porcelain`).
@@ -291,7 +291,7 @@ Label findings F1..Fn once, in tier order; every other place cites the label. Th
 
 Posting is the one outward-facing action this skill has, on a public repository, so it happens only with the owner's explicit yes for **that** review. There are two ways to give it:
 
-- **`--post` on the invocation** (`/pr-review 3 --post`). The flag is the yes, for the review this invocation produces and nothing else: it does not carry over to a later round, another PR, or a re-run without the flag. Do not infer it from an earlier `--post`, from a PR having been posted before, or from the owner saying "review it".
+- **`--post` on the invocation** (for example the launch prompt "Run the pr-review skill on pull request 3 with --post."). The flag is the yes, for the review this invocation produces and nothing else: it does not carry over to a later round, another PR, or a re-run without the flag. Do not infer it from an earlier `--post`, from a PR having been posted before, or from the owner saying "review it".
 - **Asked after the review**, when the flag is absent: offer once, naming the action and the target on a line of its own: "Post this review as a comment on PR #<n>?" and post only on a yes.
 
 Neither way skips the checks below. With `--post`, a failed check means **not posted**: say which check failed and leave the file, because the owner agreed to post a clean review of this revision, not any text at any cost. Under unattended or batch runs, post only with `--post`.
