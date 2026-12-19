@@ -51,7 +51,7 @@ npm install                                                   # each worktree ha
 
 - Commit there, atomically as above. Records that belong to the work (a decision row, a status line, a task tick) ride on the same branch.
 - Done means the phase's exit checks pass, the reviews have no open Critical or Major, and `floor-guard all` and `floor-guard range <base>..HEAD` are clean on the branch.
-- Then, in the main folder: `git switch main`, `git merge --no-ff <branch>` (the merge commit is the only commit allowed on `main`), re-run `npm run guard` and `npm test`, then `git worktree remove ../wickwise-<id>` and `git branch -d <branch>`.
+- Then the owner pushes the branch and opens a pull request into `main` on GitHub (DEC-61): `git push -u origin <branch>` and `gh pr create --base main --head <branch>`, with no `Co-Authored-By` or `Generated with` line in the text. Claude prepares the exact commands and never pushes. The owner merges the pull request on GitHub; afterwards `git switch main`, `git pull`, `git worktree remove ../wickwise-<id>`, `git branch -d <branch>`. Claude never merges into `main` locally.
 - A spike uses `spike/<question>` in a worktree and is deleted once the answer is recorded.
 - Git settings (hooks path, noreply identity) are shared by all worktrees; `node_modules` is not.
 - Pushing is separate and always needs the owner's approval for that push.
