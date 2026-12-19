@@ -54,7 +54,7 @@ Solo owner. Educational only: no real money, no brokerage connection, no financi
 
 ## Conventions
 
-- **Sessions (DEC-70).** The session in the main folder coordinates. The work of a branch is done by a Claude session started in that branch's worktree (`orca agent launch`, brief from `worker-brief.md`). A pull request is reviewed only by a fresh session in a `review/pr-<n>` worktree, never in the PR's own branch. A question for the owner is asked, and answered, in the session it came from; the main session only informs (DEC-71). Steps: the `git-workflow-and-versioning` skill.
+- **Sessions (DEC-70).** The session in the main folder coordinates. The work of a branch is done by a Claude session started in that branch's worktree (`orca.exe agent launch`, brief from `worker-brief.md`). A pull request is reviewed only by a fresh session in a `review/pr-<n>` worktree, never in the PR's own branch. A question for the owner is asked, and answered, in the session it came from; the main session only informs (DEC-71). Steps: the `git-workflow-and-versioning` skill.
 - **One writer per file and per piece of state.** Every number shown to the owner (grade, tag, R, risk, mastery, pass/fail) is computed by code in `engine/` or `teacher/`, never by Claude.
 - **Replay integrity.** All candle, indicator, snapshot and coach-context data leaves the data layer through `src/main/data/visible.ts` `getVisible()` only.
 - **Thresholds in one place.** All thresholds, weights, caps and grade bands live in `src/main/config/rules.ts` (the model is `docs/ref/grading-model.md`, DEC-26). Signals live in the registry in `engine/signals.ts`. Never keep a second list.
