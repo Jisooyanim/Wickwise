@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Rule | One row per decision. **Proposed** until the owner accepts (one word in chat is enough; the row then records the date). **Accepted** rows are never edited; a later DEC amends them ("Amends DEC-nn"). |
-| Ids | Next DEC: **DEC-74**. Next AM: **AM-33**. Find the current maximum with `grep -o 'DEC-[0-9]*' planning/decisions.md`. Never reuse or renumber an id. |
+| Ids | Next DEC: **DEC-74**. Next AM: **AM-34**. Find the current maximum with `grep -o 'DEC-[0-9]*' planning/decisions.md`. Never reuse or renumber an id. |
 | Who writes | `/spec-designer` proposes DECs. Plan fixers and docs fixers add AM rows. The owner accepts. |
 
 ## 1. Decisions
@@ -120,3 +120,4 @@
 | AM-30 | PL32 claimed the window is sandboxed, but its page-side check (`require` and `process` undefined) holds with context isolation alone; PL33 named an end-to-end test that was since replaced | PL32 reworded: no Node and DevTools shown, sandbox flag not read back; PL33 describes the restore-if-minimised test, its mutation check and the diagnostic log line | `docs/ref/platform.md` | DEC-56, DEC-35 |
 | AM-31 | DEC-59: redaction for the public repository (2026-12-18) | `planning/plan.html`: two artifact links replaced by plain words; the earlier app's name replaced by "the earlier app" (4 places); no other text changed, tag counts unchanged. The master plan is un-signed until the owner signs off again | `planning/plan.html` | DEC-59 |
 | AM-32 | A3, A5, A14 and A27 of `claude-api.md` waited on the owner's Console check of the paid spike | Console check of 2026-12-19 recorded (spend $0.04, balance $4.96, token counts matching the nine calls): A27 verified apart from deleting the test key; billing parts of A3, A5 and A14 verified; claude.ai plan credits, per-model price rates and rate-limit counting stay [S] | `docs/ref/claude-api.md` | owner's Console check, 2026-12-19; DEC-51 |
+| AM-33 | `platform.md` listed the `semver` advisory (GHSA-rfgr-cjwv-66j6) as left open on purpose and had no row or re-check for the new `semver@7.7.4` override (PR 6 review, round 1, F1) | Override row added (why, safe because); `semver` added to the re-check command; the "left open on purpose" sentence removed | `docs/ref/platform.md` | PR 6 review round 1, F1 |
